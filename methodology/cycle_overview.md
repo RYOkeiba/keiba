@@ -23,6 +23,8 @@
 - methodology/prediction_prompt.md … どう予想するか
 - methodology/feedback_log.md … 結果との照合・改善提案
 - methodology/cycle_audit.md … 有効/無駄の自動判別
+- methodology/operational_practices.md … Plan Mode・並列Subagentの使い方
+- methodology/troubleshooting_faq.md … よくある詰まり所のFAQ
 - data/races/{レース}/collection.md（一時）, prediction.md（永続）
 - scripts/notify_discord.py, scripts/cleanup_after_race.py
 

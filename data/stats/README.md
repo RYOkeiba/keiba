@@ -18,7 +18,20 @@ data/stats/
   pedigree/           血統統計（未整備）
   course_bias/        枠番・コース別統計（未整備）
   speed_index/        スピード指数（未整備）
+  bets_ledger.jsonl   実レース（テスト除く）の買い目・投資額・払戻を1行1件で記録
+  monthly/            scripts/monthly_review.pyが出力する月次振り返り（YYYY-MM.md）
 ```
+
+### bets_ledger.jsonlの記録ルール
+`methodology/feedback_log.md`に実レースの結果を記録する際、**同じタイミングで**
+1買い目=1行のJSONをここに追記する（テスト手順レースは記録しない）。
+形式（`scripts/compute_backtest_stats.py`の入力形式と同一）:
+```json
+{"race_id": "...", "race_name": "菊花賞", "date": "2026-10-25", "stake": 2000, "payout": 0, "predicted_prob": null}
+```
+feedback_log.mdの自由記述からの事後的な正規表現パースはしない（抜け・誤読のリスクが
+あるため）。記録時に直接ここへ書く運用とし、scripts/monthly_review.pyはこのファイルを
+唯一の入力として集計する。
 
 ## 運用方針
 - 各レースの収集時（collection.md作成時）に、該当カテゴリのスナップショットをここに追記する

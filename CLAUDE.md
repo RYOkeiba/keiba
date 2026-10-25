@@ -33,6 +33,8 @@ keiba/         サーバー版の本番コード（競馬課長管理、クラ�
 2. [methodology/collection_spec.md](methodology/collection_spec.md) — 何を集めるか（対象レース=G3以上）
 3. [methodology/prediction_prompt.md](methodology/prediction_prompt.md) — どう予想するか
 4. [handover/approval_gates.md](handover/approval_gates.md) — 持ち主確認が必要な項目一覧
+5. [methodology/operational_practices.md](methodology/operational_practices.md) — Plan Mode・並列Subagentの使い方
+6. [methodology/troubleshooting_faq.md](methodology/troubleshooting_faq.md) — よくある詰まり所のFAQ
 
 ## 検証コマンド
 ```bash
@@ -40,6 +42,8 @@ python3 scripts/race_data_audit.py <race_id>       # 収集前に必ず実行、
 python3 scripts/probability_model.py                # 自己テスト
 python3 scripts/bet_value_analysis.py               # 自己テスト
 python3 scripts/compute_backtest_stats.py            # 自己テスト
+python3 scripts/monthly_review.py --selftest          # 自己テスト（月次振り返り）
+python3 scripts/monthly_review.py                     # 今月分の振り返りを出力
 ```
 
 ## 運用上の教訓（繰り返さないこと）

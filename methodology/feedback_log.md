@@ -28,6 +28,12 @@
 信頼区間・確率校正）と`scripts/bet_value_analysis.py`（期待値）の入力として使う。
 数値の集計・採点はこれらのスクリプトが唯一の正（methodology/verification_design.md）。
 
+**実レース（テスト手順レースは除く）の記録時は、上記テキストに加えて、
+同じタイミングで`data/stats/bets_ledger.jsonl`に1買い目=1行のJSONを追記する**
+（形式はdata/stats/README.md参照）。`scripts/monthly_review.py`はこのファイルを
+唯一の入力として月次の回収率・信頼区間を集計するため、ここへの追記を忘れると
+月次振り返りに反映されない。
+
 ## ログ
 
 ### 【実手順テスト③】マイルCS2025（過去レースでの手順検証・全頭収集版、2026-10-25実施）
