@@ -13,7 +13,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bet_value_analysis import expected_value  # noqa: E402
+from probability_model import market_implied_probabilities  # noqa: E402
 from compute_backtest_stats import roi, wilson_score_interval, max_drawdown  # noqa: E402
+
+SHRINKAGE = 0.7  # 市場確率への縮小度合い(0=完全に自前スコア、1=完全に市場通り)
+# 反省(2026-10-25): 自前スコアを上位10頭"内だけ"で正規化すると、大穴に不当な確率を
+# 割り振ってしまい、見せかけのプラスEVを量産した。市場の確率を基準(prior)にして、
+# そこからの乖離だけを反映する設計に修正。
 
 CACHE_PATH = Path(__file__).resolve().parent.parent / "data" / "backtest" / "kikuka_cache.json"
 STAKE = 5000
@@ -31,12 +37,22 @@ def recent_form_score(last3: list) -> float:
 
 
 def my_probabilities(horses: list) -> dict:
+    """市場内包確率(prior)に、前走フォームスコアの正規化値を少しだけ混ぜる(shrinkage)。
+    市場の判断を基準にし、形勢で微調整するだけにとどめる(大穴への過剰な確率付与を防ぐ)。"""
+    odds_by_name = {h["name"]: h["odds"] for h in horses}
+    market = market_implied_probabilities(odds_by_name)
+
     scores = {h["name"]: recent_form_score(h.get("last3", [])) for h in horses}
-    total = sum(scores.values())
-    if total == 0:
-        n = len(horses)
-        return {name: 1.0 / n for name in scores}
-    return {name: s / total for name, s in scores.items()}
+    total_score = sum(scores.values())
+    n = len(horses)
+    form_prob = ({name: s / total_score for name, s in scores.items()} if total_score > 0
+                 else {name: 1.0 / n for name in scores})
+
+    blended = {name: SHRINKAGE * market[name] + (1 - SHRINKAGE) * form_prob[name]
+               for name in market}
+    # 正規化(合計1に)
+    total = sum(blended.values())
+    return {name: p / total for name, p in blended.items()}
 
 
 def analyze_year(year_data: dict) -> dict:
