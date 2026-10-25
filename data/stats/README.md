@@ -20,6 +20,7 @@ data/stats/
   speed_index/        スピード指数（未整備）
   bets_ledger.jsonl   実レース（テスト除く）の買い目・投資額・払戻を1行1件で記録
   monthly/            scripts/monthly_review.pyが出力する月次振り返り（YYYY-MM.md）
+  weekly/             scripts/weekly_collection_report.pyが出力する週末収集状況（YYYY-MM-DD.md）
 ```
 
 ### bets_ledger.jsonlの記録ルール
