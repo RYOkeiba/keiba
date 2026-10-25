@@ -55,7 +55,7 @@ collection.md に無い情報は使わない（憶測で補わない）。情報
 ## 検証との接続
 出力した勝率見込みは、`scripts/bet_value_analysis.py`にオッズと一緒に渡してEVを計算する。
 また、レース結果確定後、「30%と見込んだ馬が実際どれくらいの頻度で勝ったか」を
-`scripts/compute_backtest_stats.py`（今後作成）で集計し、確率校正を検証する。
+`scripts/compute_backtest_stats.py`（実装済み・自己テスト済み）で集計し、確率校正を検証する。
 
 ## 改訂履歴
 改訂は1・4・7・10月、最大2箇所、結果10レース以上そろってから（methodology/README.mdのルールに従う）。
