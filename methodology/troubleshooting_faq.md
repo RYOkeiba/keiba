@@ -42,6 +42,14 @@ methodology/cycle_audit.mdには日々の判定ログが時系列で溜まって
 `scripts/race_data_audit.py`のクロスチェック機能（shutuba.html vs
 shutuba_past.html）で検出・停止する。
 
+### Q. race_data_audit.pyが過去レースで実行するとFAILする
+**A.** 2026-10-25の外部監査で「古いオッズをPASS扱いする」設計が情報リーク防止の歯止めに
+ならないと指摘され、オッズが180分（LIKELY_POST_RACE_MINUTES）以上古いと**発走済みの
+疑いが強いためFAIL**する仕様に変更した。手順テスト・バックテストで過去レースを意図的に
+使う場合は`--historical`フラグを付けて実行する（`python3 scripts/race_data_audit.py
+<race_id> --historical`）。本番の収集で古いオッズが出た場合はFAILのまま止めること
+（CLAUDE.mdの絶対ルール「発走済みレースへの事後的な予想は作らない」）。
+
 ### Q. BeautifulSoupで「人気」列と「オッズ」列が正しく区別できない
 **A.** 順位によってハイライト用のCSSクラス（BgYellow・BgBlue02等）が変わるため、
 `class_=re.compile(r"Odds.*BgYellow")`のような固定パターンでは1位以外の行で

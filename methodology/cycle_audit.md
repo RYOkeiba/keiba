@@ -125,6 +125,28 @@
     CLAUDE.md・cycle_overview.md・verification_design.mdを更新、
     scripts/cleanup_after_race.pyは廃止済みとマーク
 
+### 2026-10-25 判定（2回目の外部監査、実コード確認を伴う。3件の実バグを修正、1件を報告）
+- 対象: 持ち主から共有された2回目の外部監査（実リポジトリを読んで評価）
+- 分類: 3件は実装バグとして確認・修正、1件はkeiba/（サーバー版、変更禁止領域）の問題として報告のみ
+- 修正1（統計的誤り）: `scripts/monthly_review.py`のWilson信頼区間が買い目件数（bets）を
+  nとして使っていた。1レースに複数買い目（菊花賞の単勝+馬連2点）があると、同一レースの
+  結果を独立した複数試行として扱うことになり誤り。レース単位（race_idでグループ化し
+  「払戻合計>投資合計」を成功と判定）に修正。菊花賞のみのデータで信頼区間が
+  9.5%-56.2%相当→0.0%-79.3%に変化（正しく広がった）
+- 修正2（Hookの抜け道）: `.claude/hooks/enforce_procedure.py`のcollection.md作成前チェックが
+  Writeツールのみを監視しており、EditツールやBashのheredoc/リダイレクトで作成すれば
+  race_data_audit.py未PASSのままでも素通りできた。Write/Edit/Bashの3ツールを監視するよう
+  拡張し、実際にEdit・Bash経路でブロックされることを実機確認した
+- 修正3（情報リーク防止の歯止め不足）: `scripts/race_data_audit.py`がオッズの古さを
+  警告のみでPASSにしていた（30分超でも素通り）。180分(LIKELY_POST_RACE_MINUTES)超は
+  「発走済みの可能性が高い」としてFAILする仕様に変更。過去レースでの手順テスト・
+  バックテストは`--historical`フラグで明示的に許可する運用に変更。実際に天皇賞秋2025の
+  race_idで--historical無し→FAIL、あり→PASSを確認した
+- 報告のみ（修正せず）: `keiba/make_schedule.py`の`GRADES = {"1": "G1", "2": "G2"}`に
+  G3が含まれておらず、サーバー側の発走予定表自動追加からG3レースが漏れる可能性がある。
+  keiba/はCLAUDE.mdで「クラウド側から変更しない」と明記された競馬課長管理領域のため、
+  修正せずこの判定ログで持ち主に報告するのみとする
+
 ## 適用ルール（重要）
 自動判別はここで常時行うが、**実際の変更適用は既存の承認ゲートを必ず通す**：
 - collection_spec.md / prediction_prompt.md の変更 → methodology/README.mdのルール

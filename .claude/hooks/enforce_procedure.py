@@ -6,9 +6,12 @@ Claudeの自己管理だけでは手順の抜け漏れが起きる。これをHo
 
 2つのチェックを1スクリプトに同居させ、呼び出し元イベント名で分岐する:
 
-1. PreToolUse（Write）: data/races/*/collection.md を新規作成する前に、
+1. PreToolUse（Write/Edit/Bash）: data/races/*/collection.md を新規作成する前に、
    同じrace_idで scripts/race_data_audit.py がPASSしたログ
    (data/.audit_log.jsonl) があるか確認する。無ければブロック。
+   当初はWriteツールのみを監視していたが、EditツールやBashのheredoc/リダイレクト
+   （`cat > .../collection.md <<EOF`等）で作成すればチェックを素通りできる抜け道が
+   あった（2026-10-25の外部監査で指摘、修正）。3ツールとも監視する。
 
 2. Stop: セッション終了時、gitで未コミットの data/races/*/prediction.md が
    あれば、(a) feedback_log.md にそのレースの記載があるか、
@@ -58,31 +61,51 @@ def extract_race_id(text: str) -> str | None:
     return None
 
 
+BASH_COLLECTION_PATH_RE = re.compile(r"[\w./\-　]*data/races/[\w./\-　]*collection\.md")
+
+
+def extract_write_candidates(tool_name: str, tool_input: dict) -> list[tuple[str, str]]:
+    """ツールごとに(対象ファイルパス, 書き込まれるテキスト)の候補を返す。
+    Bashはheredoc/リダイレクトでcollection.mdを作る経路を塞ぐため、コマンド文字列から
+    パスらしき箇所を正規表現で拾う（厳密な構文解析はしない。false negativeより
+    false positiveの方が安全側＝素通りよりブロックの方がまだ良いため）。"""
+    if tool_name == "Write":
+        return [(tool_input.get("file_path", "") or "", tool_input.get("content", "") or "")]
+    if tool_name == "Edit":
+        return [(tool_input.get("file_path", "") or "", tool_input.get("new_string", "") or "")]
+    if tool_name == "Bash":
+        command = tool_input.get("command", "") or ""
+        paths = BASH_COLLECTION_PATH_RE.findall(command)
+        return [(p, command) for p in paths]
+    return []
+
+
 def check_pretooluse_write(payload: dict) -> int:
+    tool_name = payload.get("tool_name", "")
     tool_input = payload.get("tool_input", {}) or {}
-    file_path = tool_input.get("file_path", "") or ""
-    if "collection.md" not in file_path or "data/races" not in file_path.replace("\\", "/"):
-        return 0
 
-    content = tool_input.get("content", "") or ""
-    race_id = extract_race_id(content)
-    if not race_id:
-        # race_idが書かれていない（テスト等の簡易ファイル）は対象外、素通し
-        return 0
+    for file_path, content in extract_write_candidates(tool_name, tool_input):
+        if "collection.md" not in file_path or "data/races" not in file_path.replace("\\", "/"):
+            continue
 
-    entries = read_jsonl(AUDIT_LOG)
-    for e in entries:
-        if e.get("race_id") == race_id and e.get("passed") is True:
-            return 0
+        race_id = extract_race_id(content)
+        if not race_id:
+            # race_idが書かれていない（テスト等の簡易ファイル）は対象外、素通し
+            continue
 
-    print(
-        f"ブロック: race_id={race_id} のcollection.mdを作成しようとしていますが、"
-        f"scripts/race_data_audit.pyのPASSログが見つかりません。"
-        f"先に `python3 scripts/race_data_audit.py {race_id}` を実行してPASSを"
-        f"確認してください（CLAUDE.md: 収集前に必ず実行、異常なら止める）。",
-        file=sys.stderr,
-    )
-    return 2
+        entries = read_jsonl(AUDIT_LOG)
+        if any(e.get("race_id") == race_id and e.get("passed") is True for e in entries):
+            continue
+
+        print(
+            f"ブロック: race_id={race_id} のcollection.mdを作成しようとしていますが、"
+            f"scripts/race_data_audit.pyのPASSログが見つかりません。"
+            f"先に `python3 scripts/race_data_audit.py {race_id}` を実行してPASSを"
+            f"確認してください（CLAUDE.md: 収集前に必ず実行、異常なら止める）。",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
 
 
 def git_unstaged_prediction_files() -> list[Path]:
@@ -162,7 +185,7 @@ def main() -> int:
         return 0
 
     event = payload.get("hook_event_name", "")
-    if event == "PreToolUse" and payload.get("tool_name") == "Write":
+    if event == "PreToolUse" and payload.get("tool_name") in ("Write", "Edit", "Bash"):
         return check_pretooluse_write(payload)
     if event == "Stop":
         return check_stop()

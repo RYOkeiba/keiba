@@ -26,7 +26,12 @@ except ImportError:
     sys.exit(1)
 
 JST = None  # 標準ライブラリのみで簡易対応（タイムゾーン変換はしない。official_datetimeはJST前提）
-STALE_MINUTES = 30  # オッズのofficial_datetimeがこれより古ければ「古いデータ」扱い
+STALE_MINUTES = 30  # オッズのofficial_datetimeがこれより古ければ「古いデータ」扱い（警告のみ）
+# これより古いと「発走済みレースへの事後的な予想」(CLAUDE.mdの絶対ルール)の疑いが強いため、
+# --historical（過去レースでの手順テスト・バックテスト目的と明示した場合）を渡さない限りFAILにする。
+# 以前はSTALE_MINUTESを超えても警告のみでPASSし続ける設計で、情報リーク防止の歯止めが
+# 無かった（2026-10-25の外部監査で指摘、修正）。
+LIKELY_POST_RACE_MINUTES = 180
 
 
 @dataclass
@@ -78,7 +83,7 @@ def fetch_shutuba_past_names(race_id: str) -> dict[str, str]:
     return names
 
 
-def audit(race_id: str) -> AuditResult:
+def audit(race_id: str, historical: bool = False) -> AuditResult:
     result = AuditResult(race_id=race_id)
 
     try:
@@ -121,9 +126,16 @@ def audit(race_id: str) -> AuditResult:
         try:
             dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S")
             age = datetime.now() - dt
-            if age > timedelta(minutes=STALE_MINUTES):
+            age_min = age.total_seconds() / 60
+            if age > timedelta(minutes=LIKELY_POST_RACE_MINUTES) and not historical:
+                result.fail(
+                    f"オッズが{age_min:.0f}分前のデータ＝発走済みの可能性が高い。"
+                    f"事後的な予想はしない（CLAUDE.mdの絶対ルール）。過去レースでの"
+                    f"手順テスト・バックテスト目的なら--historicalを付けて再実行すること。"
+                )
+            elif age > timedelta(minutes=STALE_MINUTES):
                 result.issues.append(f"オッズが古い可能性（official_datetime={dt_str}, "
-                                       f"{age.total_seconds()/60:.0f}分前）")
+                                       f"{age_min:.0f}分前）")
         except ValueError:
             result.issues.append(f"official_datetimeの形式が想定外: {dt_str}")
     else:
@@ -164,10 +176,14 @@ def log_audit_result(r: AuditResult) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("使い方: race_data_audit.py <race_id>", file=sys.stderr)
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    historical = "--historical" in sys.argv
+    if not args:
+        print("使い方: race_data_audit.py <race_id> [--historical]\n"
+              "  --historical: 過去レースでの手順テスト・バックテスト目的であることを明示し、"
+              "古いオッズによる発走済み判定FAILを警告扱いに下げる", file=sys.stderr)
         sys.exit(1)
-    r = audit(sys.argv[1])
+    r = audit(args[0], historical=historical)
     status = "PASS" if r.passed else "FAIL"
     print(f"[{status}] race_id={r.race_id} 頭数={r.horse_count}")
     for issue in r.issues:

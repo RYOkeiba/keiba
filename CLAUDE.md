@@ -41,6 +41,8 @@ keiba/         サーバー版の本番コード（競馬課長管理、クラ�
 ## 検証コマンド
 ```bash
 python3 scripts/race_data_audit.py <race_id>       # 収集前に必ず実行、異常なら止める
+                                                     # 過去レースでの手順テスト/バックテストは
+                                                     # --historicalを付ける（無いと古いオッズでFAILする）
 python3 scripts/probability_model.py                # 自己テスト
 python3 scripts/bet_value_analysis.py               # 自己テスト
 python3 scripts/compute_backtest_stats.py            # 自己テスト

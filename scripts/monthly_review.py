@@ -67,13 +67,26 @@ def build_report(yyyy_mm: str, bets: list[dict], favorite_bets: list[dict] | Non
         return "\n".join(lines) + "\n"
 
     total_roi = roi(bets)
-    successes = sum(1 for b in bets if b["payout"] > 0)
-    lo, hi = wilson_score_interval(successes, len(bets))
     dd = max_drawdown(bets)
 
+    # 信頼区間はレース単位で計算する（買い目単位ではない）。
+    # 1レースに複数買い目（例: 菊花賞の単勝+馬連2点）があっても、同一レースの結果は
+    # 独立した試行ではないため、買い目件数をnにすると標本数を実際より多く見せてしまう
+    # （2026-10-25の外部監査で指摘、実バグとして確認・修正）。
+    # レース単位の成否は「そのレースの払戻合計が投資合計を上回ったか」で判定する。
+    race_success = {}
+    for b in bets:
+        race_success.setdefault(b["race_id"], {"stake": 0, "payout": 0})
+        race_success[b["race_id"]]["stake"] += b["stake"]
+        race_success[b["race_id"]]["payout"] += b["payout"]
+    race_successes = sum(1 for v in race_success.values() if v["payout"] > v["stake"])
+    lo, hi = wilson_score_interval(race_successes, len(races))
+
     lines.append(f"- AI回収率: {total_roi:.1%}")
-    lines.append(f"- 的中件数/買い目件数: {successes}/{len(bets)}")
-    lines.append(f"- 的中率95%信頼区間: {lo:.1%} - {hi:.1%}")
+    lines.append(f"- 的中件数/買い目件数: {sum(1 for b in bets if b['payout'] > 0)}/{len(bets)}"
+                  "（参考値、買い目単位）")
+    lines.append(f"- レース単位の成功率95%信頼区間: {lo:.1%} - {hi:.1%}"
+                  f"（n=レース数{len(races)}、「払戻>投資」のレースを成功と判定）")
     lines.append(f"- 最大ドローダウン: {dd}円")
     if len(bets) >= 2:
         lines.append(f"- 最大払戻1件除外後の回収率: {roi_excluding_max_payout(bets):.1%}（頑健性チェック）")
