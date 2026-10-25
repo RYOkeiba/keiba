@@ -36,6 +36,7 @@ keiba/         サーバー版の本番コード（競馬課長管理、クラ�
 4. [handover/approval_gates.md](handover/approval_gates.md) — 持ち主確認が必要な項目一覧
 5. [methodology/operational_practices.md](methodology/operational_practices.md) — Plan Mode・並列Subagentの使い方
 6. [methodology/troubleshooting_faq.md](methodology/troubleshooting_faq.md) — よくある詰まり所のFAQ
+7. [handover/audit_prompt.md](handover/audit_prompt.md) — 外部エンジニアAIに再評価させるためのプロンプト（改訂月に再利用）
 
 ## 検証コマンド
 ```bash
