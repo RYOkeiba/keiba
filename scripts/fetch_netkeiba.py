@@ -18,6 +18,8 @@ ENCODING_BY_HOST = {
     "race.netkeiba.com": "utf-8",
     "jra.go.jp": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み
     "gkeiba51.com": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み(粗品氏予想の取得元)
+    "youtube.com": "utf-8",  # 2026-10-25 *.youtube.com化で解決・動作確認済み
+    "jbis.or.jp": "utf-8",  # 2026-10-25 *.jbis.or.jp化で解決・動作確認済み(血統データ)
 }
 
 

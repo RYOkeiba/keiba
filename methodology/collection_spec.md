@@ -23,10 +23,13 @@
 
 ## 複数情報源の方針（持ち主指示・2026-10-25、同日中に解決）
 netkeibaだけに頼らず、JRA公式・その他サイトも使う。
-- ✅ `jra.go.jp` … 使用可能（**WebFetchでなくfetch_netkeiba.pyを使うこと**、UTF-8）
+- ✅ `www.jra.go.jp` … 使用可能（**WebFetchでなくfetch_netkeiba.pyを使うこと**、UTF-8）
 - ✅ `gkeiba51.com` … 使用可能（同上、粗品氏予想の取得元）
-- ❌ `www.youtube.com`/`m.youtube.com` … まだ403でブロック中（持ち主に再確認依頼）
-- ❌ `jbis.or.jp` / `keibalab.jp` / `tospo-keiba.jp` … 未依頼・未確認
+- ✅ `www.youtube.com`/`m.youtube.com` … 使用可能（ワイルドカード`*.youtube.com`化で解決）
+- ✅ `www.jbis.or.jp` … 使用可能（同じくワイルドカード化で解決、血統データ）
+- ✅ `tospo-keiba.jp` … 使用可能
+- ⚠️ `www.keibalab.jp` … 許可リストは通っているが、サイト側のTLS接続がタイムアウト
+  （設定の問題ではない。次回また試す）
 JRA公式が使えるようになったため、馬名・結果などの事実関係はJRA公式を一次ソースとして
 優先する（cycle_audit.mdの教訓通り、新ドメインは必ずfetch_netkeiba.py経由で使う）。
 

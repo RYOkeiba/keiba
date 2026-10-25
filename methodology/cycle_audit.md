@@ -113,3 +113,14 @@
 - 教訓: 「接続できない」ときはツール（WebFetch）とプロキシ直接アクセス（curl/urllib）の
   両方で切り分けるべきだった。今日は何度もWebFetchだけで判定し、誤った結論
   （再起動待ち）を出して記録してしまっていた
+
+### 2026-10-25 判定（解決：youtube.com/jbis.or.jpはワイルドカード化で解決）
+- 対象: 許可リストのドメイン表記（ワイルドカードの要否）
+- 根拠: `youtube.com`（素のドメイン）では`www.youtube.com`/`m.youtube.com`が403のままだった。
+  持ち主が`*.youtube.com`・`*.jbis.or.jp`・`*.keibalab.jp`にワイルドカード化したところ、
+  www.youtube.com(200)・m.youtube.com(302)・www.jbis.or.jp(200)が成功
+- `www.keibalab.jp`のみ、プロキシのトンネルは確立(200)するがTLS接続がタイムアウト。
+  許可リストの問題ではなく、keibalab.jp側のサーバーに原因がある可能性（保留、次回再確認）
+- fetch_netkeiba.pyのENCODING_BY_HOSTにyoutube.com・jbis.or.jpを追加（ともにUTF-8）
+- 現状使用可能: race/db.netkeiba.com, discord.com, www.jra.go.jp, gkeiba51.com,
+  www.youtube.com, www.jbis.or.jp, tospo-keiba.jp（7系統）。保留: www.keibalab.jp
