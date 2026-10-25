@@ -25,12 +25,19 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 AUDIT_LOG = PROJECT_ROOT / "data" / ".audit_log.jsonl"
 DISCORD_LOG = PROJECT_ROOT / "data" / ".discord_log.jsonl"
 FEEDBACK_LOG = PROJECT_ROOT / "methodology" / "feedback_log.md"
+
+JST = timezone(timedelta(hours=9))
+# 本番（非historical）PASSログの有効期限。収集開始(発走45分前)〜予想出力(発走15分前)の
+# 運用時間に余裕を見た値。これを超えたPASSログは「鮮度確認済み」とはみなさない
+# （2026-10-25、外部監査5回目で指摘: 古いPASSを無期限に再利用できる抜け道があった）。
+PASS_VALIDITY_MINUTES = 60
 
 RACE_ID_PATTERNS = [
     re.compile(r"race_id[\s　]*[:=][\s　]*(\d{6,})"),
@@ -95,6 +102,20 @@ def extract_write_candidates(tool_name: str, tool_input: dict) -> list[tuple[str
     return []
 
 
+def _pass_is_fresh(entry: dict) -> bool:
+    """非historicalなPASSログが、まだ有効期限内か（PASS_VALIDITY_MINUTES以内）を判定する。
+    タイムスタンプが解析できない・無い場合は「新鮮でない」扱い（安全側）。"""
+    ts = entry.get("timestamp", "")
+    try:
+        dt = datetime.fromisoformat(ts)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=JST)
+        age_min = (datetime.now(JST) - dt).total_seconds() / 60
+        return age_min <= PASS_VALIDITY_MINUTES
+    except (ValueError, TypeError):
+        return False
+
+
 def check_pretooluse_write(payload: dict) -> int:
     tool_name = payload.get("tool_name", "")
     tool_input = payload.get("tool_input", {}) or {}
@@ -103,25 +124,42 @@ def check_pretooluse_write(payload: dict) -> int:
         if "collection.md" not in file_path or "data/races" not in file_path.replace("\\", "/"):
             continue
 
+        # ディレクトリ名に「テスト」を含む場合のみ、手順テスト用の緩い扱い
+        # （--historicalのPASSログ許可、race_id未検出でも素通し）を認める。
+        # それ以外（本番の実レース収集）では両方とも必須にする
+        # （2026-10-25、外部監査5回目で指摘: race_id未検出時に本番パスでも素通りしていた）。
+        is_test_path = "テスト" in file_path
+
         race_id = extract_race_id(content)
         if not race_id:
-            # race_idが書かれていない（テスト等の簡易ファイル）は対象外、素通し
-            continue
+            if is_test_path:
+                continue
+            print(
+                f"ブロック: {file_path} を作成しようとしていますが、本文からrace_idを"
+                f"検出できません。本番のcollection.mdには必ずrace_idを明記してください"
+                f"（例: `race_id 202505041111`）。過去レース手順テストなら、"
+                f"レースディレクトリ名に「テスト」を含めること。",
+                file=sys.stderr,
+            )
+            return 2
 
         entries = read_jsonl(AUDIT_LOG)
         matching_pass = [e for e in entries if e.get("race_id") == race_id and e.get("passed") is True]
         non_historical_pass = [e for e in matching_pass if e.get("historical") is not True]
-        # ディレクトリ名に「テスト」を含む場合のみ、--historicalのPASSログを許可する
-        # （手順テスト・バックテストの正規の用途）。それ以外（本番の実レース収集）では、
-        # --historicalのPASSだけでは認めず、非historicalな新規監査を要求する。
-        # 以前は historical=True のPASSでも常に通していたため、過去レース手順テスト用の
-        # 緩いPASSログが本番のcollection.md作成にも使えてしまう抜け道があった
-        # （2026-10-25、外部監査4回目で指摘、修正）。
-        is_test_path = "テスト" in file_path
         if is_test_path and matching_pass:
             continue
-        if non_historical_pass:
+        fresh_non_historical = [e for e in non_historical_pass if _pass_is_fresh(e)]
+        if fresh_non_historical:
             continue
+        if non_historical_pass:
+            # 非historicalなPASSはあるが、有効期限(PASS_VALIDITY_MINUTES)切れ
+            print(
+                f"ブロック: race_id={race_id} のPASSログは{PASS_VALIDITY_MINUTES}分の有効期限が"
+                f"切れています。オッズの鮮度は時間とともに変わるため、収集直前に"
+                f"`python3 scripts/race_data_audit.py {race_id}` を再実行してください。",
+                file=sys.stderr,
+            )
+            return 2
         if matching_pass:
             # historicalなPASSしか無く、本番の実レース収集とみなされるパス
             print(
@@ -168,6 +206,11 @@ def git_unstaged_prediction_files() -> list[Path]:
 
 
 METHODOLOGY_VERSION_RE = re.compile(r"手法バージョン.*?@[0-9a-fA-F]{6,}")
+# collection_spec・prediction_prompt両方のハッシュが記載されているかの個別チェック。
+# 以前は「@ハッシュが1つでもあればOK」だったため、片方だけの記載でも通ってしまっていた
+# （2026-10-25、外部監査5回目で指摘、修正）。+dirty（未コミット変更あり）も検出し警告する。
+COLLECTION_SPEC_HASH_RE = re.compile(r"collection_spec@[0-9a-fA-F]{6,}(\+dirty)?")
+PREDICTION_PROMPT_HASH_RE = re.compile(r"prediction_prompt@[0-9a-fA-F]{6,}(\+dirty)?")
 
 
 def check_stop() -> int:
@@ -196,7 +239,21 @@ def check_stop() -> int:
         if not METHODOLOGY_VERSION_RE.search(content):
             missing.append(f"- {race_label}: prediction.mdの「手法バージョン」欄にgitハッシュが"
                             f"記録されていません（`python3 scripts/methodology_version.py`の"
-                            f"出力を記載すること。例: 手法バージョン: prediction_prompt@abc1234）")
+                            f"出力を記載すること。例: 手法バージョン: collection_spec@a1b2c3d, "
+                            f"prediction_prompt@e4f5a6b）")
+        else:
+            # 外部監査5回目で指摘: 「@ハッシュが1つでもあればOK」だと片方だけの記載でも
+            # 通ってしまう。collection_spec・prediction_prompt両方の記載を要求する
+            cs_match = COLLECTION_SPEC_HASH_RE.search(content)
+            pp_match = PREDICTION_PROMPT_HASH_RE.search(content)
+            if not (cs_match and pp_match):
+                missing.append(f"- {race_label}: 手法バージョンにcollection_spec・"
+                                f"prediction_prompt両方のハッシュが記載されていません"
+                                f"（`python3 scripts/methodology_version.py`の出力をそのまま使うこと）")
+            elif cs_match.group(1) or pp_match.group(1):
+                missing.append(f"- {race_label}: 手法バージョンに+dirty（未コミットの変更あり）が"
+                                f"含まれています。methodology/のファイルをコミットしてから"
+                                f"`python3 scripts/methodology_version.py`を再実行してください")
 
         # 外部監査3回目で指摘: 以前は「直近の成功通知のタイムスタンプ」だけを見ており、
         # 無関係な別レースの通知が条件を満たしてしまう可能性があった。

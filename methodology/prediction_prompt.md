@@ -53,7 +53,7 @@ collection.md に無い情報は使わない（憶測で補わない）。情報
   （菊花賞のみ単勝+馬連混在だった旧運用。外部監査2026-10-25で指摘、以後このルールに統一）。
 - 理由: 400字以内、事実ベース（collection.mdに書かれていることのみを根拠にする）。
 - **手法バージョン: `python3 scripts/methodology_version.py`の出力をそのまま1行で書く**
-  （例: `手法バージョン: collection_spec@a1b2c3d, prediction_prompt@e4f5g6h`）。
+  （例: `手法バージョン: collection_spec@a1b2c3d, prediction_prompt@e4f5a6b`）。
   ファイル名だけでは改訂後にどの時点の内容か特定できないため必須
   （.claude/hooks/enforce_procedure.pyがStop時にこの記載を機械的に確認する）。
 ```

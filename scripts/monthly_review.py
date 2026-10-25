@@ -159,6 +159,11 @@ def build_report(label: str, bets: list[dict], favorite_bets: list[dict] | None 
             lines.append("⚠️ 台帳の整合性に問題があります（比較の前提が崩れている可能性）:")
             for w in warnings:
                 lines.append(f"  - {w}")
+            # 台帳が不一致のまま「支持」「不支持」と断定しない。比較に使うデータの妥当性も
+            # 固定合格条件の一部として扱う（2026-10-25、外部監査5回目で指摘、修正）。
+            if tier != "判断保留":
+                lines.append(f"  → 台帳不一致のため、判定区分を「{tier}」から「判断保留」に強制変更")
+            tier = "判断保留"
     else:
         lines.append("- ⚠️ ベースライン(1番人気単勝)の記録が無いため比較できません"
                       "（data/stats/favorite_ledger.jsonlへの記録漏れ）")
@@ -229,6 +234,32 @@ def run_selftest() -> None:
     assert any("favorite台帳にのみ存在する" in w for w in warnings)
     assert any("AI台帳にのみ存在する" in w for w in warnings)  # r2がfavorite側に無い
     assert any("stakeが統一されていない" in w for w in warnings)
+
+    # 回帰テスト(2026-10-25、外部監査5回目で指摘): 台帳に整合性の問題（stake不統一等）が
+    # あれば、信頼区間が明確に「支持」を示していても最終判定は「判断保留」に強制すること。
+    # 比較に使うデータの妥当性そのものを判定条件の一部として扱う。
+    ai_strong = [{"race_id": f"w{i}", "race_name": "テストW", "date": "2099-06-01",
+                  "stake": 100, "payout": 300} for i in range(20)]
+    fav_weak = [{"race_id": f"w{i}", "race_name": "テストW", "date": "2099-06-01",
+                 "stake": 100, "payout": 0} for i in range(20)]
+    fav_weak[0] = dict(fav_weak[0], stake=200)  # stake不統一を意図的に混入
+    # 台帳が健全なら「支持」になるはずのデータであることを確認（前提の検証）
+    sanity_tier = determine_tier(
+        paired_diff_confidence_interval(ai_strong, fav_weak)["n"],
+        paired_diff_confidence_interval(ai_strong, fav_weak)["ci_low"],
+        paired_diff_confidence_interval(ai_strong, fav_weak)["ci_high"],
+    )
+    assert sanity_tier == "優位性を支持する証拠が得られた", (
+        f"前提データがおかしい（本来は支持になるはず）: {sanity_tier}"
+    )
+    warn_report = build_report("2099-06", ai_strong, fav_weak, cumulative=True)
+    # 「強制変更」の説明文に元のtier名（支持）が出るのは意図通り。最終判定行そのものが
+    # 「判断保留」になっていることを確認する（説明文との混同を避けるため行単位で見る）
+    final_line = next(l for l in warn_report.splitlines() if l.startswith("**最終判定区分"))
+    assert final_line.endswith("判断保留**"), (
+        f"台帳のstake不統一があるのに最終判定行が「支持」のままなのは誤り: {final_line}"
+    )
+    assert "判定区分を" in warn_report and "から「判断保留」に強制変更" in warn_report
 
     # 回帰テスト(2026-10-25、外部監査4回目で指摘): AI台帳のレース数とペアになった
     # レース数が食い違う場合、tierの判定にはペア数(pd["n"])を使うこと。

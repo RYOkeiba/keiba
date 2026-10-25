@@ -52,7 +52,7 @@ def current_version() -> dict[str, str]:
 
 def version_label() -> str:
     """prediction.md / bets_ledger.jsonlに書き込む1行ラベル。
-    例: collection_spec@a1b2c3d, prediction_prompt@e4f5g6h
+    例: collection_spec@a1b2c3d, prediction_prompt@e4f5a6b
     """
     v = current_version()
     short = {Path(f).stem: h for f, h in v.items()}
