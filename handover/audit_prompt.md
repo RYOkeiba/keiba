@@ -43,38 +43,50 @@
 5. 実コードが説明と一致しているか（docstring・コメントだけでなく、実際の計算式・
    分岐条件を読んで検証すること。可能ならテストコマンドを実行して結果を確認すること）
 
-# 特に確認してほしい具体的なポイント（1回目の監査で見つかり、修正済みのはずの箇所。
-# 直っているか・直し方が妥当かを再確認してほしい）
-- `scripts/monthly_review.py`: 手法改訂の最低条件（10レース）と最終合否判定基準
-  （20レース、v1固定）が`MIN_RACES_TO_REVISE`と`MIN_RACES_FINAL_JUDGEMENT`の
-  2つの定数で正しく分離されているか
-- `scripts/compute_backtest_stats.py`の`baseline_comparison()`が、
-  `data/stats/bets_ledger.jsonl`（AI）と`data/stats/favorite_ledger.jsonl`
-  （1番人気単勝、同一レース・同額）の両方から実際に呼ばれ、比較結果が
-  月次レポートに出力されているか
-- `methodology/prediction_prompt.md`の買い目ルールが「◎単勝のみ、5,000円全額」に
-  単一化されているか（例外: 菊花賞のみ旧運用＝単勝+馬連混在と明記されているはず）
-- `data/races/{レース}/collection.md`が結果確定後も削除されず永続保存される方針か
-  （`scripts/cleanup_after_race.py`は廃止されているはず）
-- `scripts/methodology_version.py`のgitコミットハッシュが`prediction.md`・
-  `bets_ledger.jsonl`に記録される運用になっているか
-- 「見送り」判断のレースが`stake:0, payout:0`で台帳に記録される設計か
+# 過去に修正済みの項目（1・2回目の監査分。簡易確認でよい）
+- 手法改訂の最低条件(10レース)と最終合否判定基準(20レース)の定数分離
+- baseline_comparison的な比較がbets_ledger.jsonl/favorite_ledger.jsonlの両方から
+  実際に呼ばれ月次レポートに出るか／買い目ルールが「◎単勝のみ5,000円全額」に単一化
+- collection.md永続保存化／methodology_version.pyの存在／見送りのstake:0記録
+- Wilson信頼区間がレース単位（買い目単位でない）か／Hook(PreToolUse)がWrite/Edit/Bash
+  すべてを監視しているか／オッズ180分超でFAIL＋`--historical`で許可されるか
+- `keiba/make_schedule.py`のG3対象漏れ（修正せず報告のみ、keiba/は変更禁止領域）
 
-# 特に確認してほしい具体的なポイント（2回目の監査で見つかり、修正済みのはずの箇所）
-- `scripts/monthly_review.py`のWilson信頼区間が、**買い目件数ではなくレース単位**
-  （race_idでグループ化し、「払戻合計>投資合計」を成功と判定）でnを計算しているか。
-  1レースに複数買い目がある場合に、独立試行として過大にサンプル数を見せていないか
-- `.claude/hooks/enforce_procedure.py`のcollection.md作成前チェックが、Writeツール
-  だけでなくEdit・Bash（heredoc/リダイレクト経由での作成）も監視しているか。
-  可能なら実際にEdit/Bashでcollection.mdを作成しようとしてブロックされるか試すこと
-- `scripts/race_data_audit.py`が、オッズが一定時間（180分）以上古い場合に
-  単なる警告ではなくFAILにしているか（情報リーク防止の歯止め）。かつ`--historical`
-  フラグを付けた場合は過去レースでの手順テスト・バックテストとして許可されるか
-- `keiba/make_schedule.py`の`GRADES = {"1": "G1", "2": "G2"}`にG3が含まれておらず、
-  サーバー側の発走予定表自動追加からG3レースが漏れる可能性がある問題は、
-  **意図的に修正していない**（`keiba/`はCLAUDE.mdで「クラウド側から変更しない」と
-  明記された競馬課長管理領域のため）。この判断自体が妥当か、持ち主への報告の仕方で
-  十分かを評価してほしい
+# 特に確認してほしい具体的なポイント（3回目の監査で見つかり、修正済みのはずの箇所。
+# 直っているか・直し方が妥当かを再確認してほしい）
+- 【最重要】`scripts/race_data_audit.py`のオッズ鮮度判定: 以前はホストのローカル時刻
+  （UTC）とJST前提の`official_datetime`を単純比較しており、経過時間が実際より9時間
+  短く計算される重大バグがあった（例: 本当は600分前のデータが60分前と判定される）。
+  JST aware（`timezone(timedelta(hours=9))`）な比較に直っているか。可能なら
+  「600分前のはずのデータが何分前と表示されるか」のような検証を試してほしい
+- `scripts/compute_backtest_stats.py`の`paired_diff_confidence_interval()`が、
+  AIと1番人気のレース単位ペア差分をブートストラップで信頼区間化しているか。
+  `determine_tier()`がn<20なら常に「判断保留」、n>=20でCI下限>0なら「支持」、
+  CI上限<=0なら「不支持」を返すロジックとして妥当か
+- `scripts/monthly_review.py`の`--cumulative`オプションが、月次ではなく
+  全期間のbets_ledger.jsonl/favorite_ledger.jsonlを集計し、`determine_tier()`の
+  結果を含むレポートを出力しているか
+- `ledger_consistency_warnings()`が、bets_ledger.jsonlとfavorite_ledger.jsonlの
+  レース集合の不一致・favorite側の重複race_id・stakeの不統一を検出し、
+  月次/累計レポートに警告として表示されるか
+- `.claude/hooks/enforce_procedure.py`のEditツールチェックが、差分(new_string)
+  だけでなく編集前の既存ファイル全文も見てrace_idを検出しているか。Stop時の
+  Discord通知照合が「直近の送信時刻」ではなく「レース名を含む通知があるか」に
+  なっているか（無関係な別レースの通知で条件を満たしてしまわないか）。
+  prediction.mdに手法バージョンのgitハッシュ記載（`xxx@[0-9a-f]{6,}`形式）が
+  無いとStopをブロックするか
+- `scripts/methodology_version.py`が`git diff --cached --quiet`も確認し、
+  ステージ済み（git add済み）の未コミット変更を見逃さないか
+- `scripts/cleanup_after_race.py`を引数無し・`--i-know-this-is-deprecated`無しで
+  実行すると、実際に拒否される（exit code非ゼロ）か
+
+# 修正せず持ち越した項目（前回から継続）
+- `keiba/make_schedule.py`のG3対象漏れ（keiba/は変更禁止領域のため報告のみ）
+- 既存の`data/races/2026-10-25_菊花賞/prediction.md`の型6の内容が、
+  prediction_prompt.mdの型6の定義（検証済み要因のみ）と厳密には一致していない点。
+  verification_design.mdの「出力後は改訂しない」原則により当該ファイルは訂正せず、
+  今後の予想で型6の定義を厳格に適用する方針とした。この判断（過去記録は訂正しない）
+  自体の妥当性も評価してほしい
 
 # 新たな問題の探索
 上記は前回までに見つかった既知の論点です。**それ以外に新たに見つかった問題**
@@ -103,3 +115,8 @@
   Hookの抜け道、古いオッズのPASS扱い）を発見・修正。該当箇所を3回目用の確認ポイントに
   追加し、`keiba/make_schedule.py`のG3対象漏れ（修正せず報告のみとした判断）も
   評価対象に追加 |
+| 2026-10-25 | 3回目の監査（評点付き、実リポジトリ精読）でP0 2件・P1 8件を発見。
+  うち重大バグ1件（オッズ鮮度判定のタイムゾーン誤り、9時間過小評価）を含め
+  keiba/領域以外ほぼ全て修正。1・2回目分の確認ポイントを「簡易確認でよい」に圧縮し、
+  3回目分を詳細な確認ポイントとして追加。型6の内容不整合は過去記録を訂正しない方針とし、
+  その判断自体も評価対象に加えた |
