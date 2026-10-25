@@ -9,11 +9,13 @@
 
 | ファイル | 内容 | 状態 |
 |---|---|---|
-| [ALL.md](./ALL.md) | 一枚版・全体サマリー（組織／決まり／株／競馬／通知／日程／予約タスク／未完了） | ✅ 保存済み（2026-10-25） |
-| bucho.md | 旧投資部長の詳細版 | ⏳ 今夜22:05 JST以降にpush予定 |
-| stock.md | 株課長の詳細版（自動売買の仕組み・停止手順） | ⏳ 今夜22:05 JST以降にpush予定 |
-| keiba.md | 競馬課長の詳細版（本番cron・判定基準・migration_plan） | ⏳ 今夜22:05 JST以降にpush予定（期限20:00 JST） |
-| migration_plan.md | サーバー→クラウド移行の詳細手順 | ⏳ 未push |
+| [ALL.md](./ALL.md) | 一枚版・全体サマリー（組織／決まり／株／競馬／通知／日程／予約タスク／未完了） | ✅ 保存済み（2026-10-25、競馬課長による更新を反映済み） |
+| [keiba.md](./keiba.md) | 競馬課長の詳細版（本番cron・帳簿構造・予約タスク・判定基準） | ✅ 保存済み（第2便、2026-10-25） |
+| [approval_gates.md](./approval_gates.md) | 持ち主承認ゲートのチェックリスト | ✅ 保存済み |
+| [parallel_run_plan.md](./parallel_run_plan.md) / [parallel_run_log.md](./parallel_run_log.md) | 並走期間(10/31-11/1,11/7-8)の動作確認プロセス | ✅ 保存済み |
+| bucho.md | 旧投資部長の詳細版 | ⏳ サーバー内・必要なら依頼（keiba.md §6より） |
+| stock.md | 株課長の詳細版（自動売買の仕組み・停止手順） | ⏳ サーバー内・必要なら依頼 |
+| migration_plan.md | サーバー→クラウド移行の詳細手順 | ⏳ サーバー内・必要なら依頼 |
 
 ## 引き継ぎ順路
 初めて読む人は `ALL.md` → 各詳細版（bucho/stock/keiba）→ `migration_plan.md` の順に読むと全体像がつかめます。
