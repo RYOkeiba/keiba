@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""レース結果処理・フィードバック記録が終わった後、collection.md(収集ファイル)を削除する。
+"""【廃止・2026-10-25】collection.md削除方針は撤回された（再現性確保のため、外部監査を
+受けて持ち主確認済み）。data/races/配下のcollection.mdは今後削除せず永続保存する。
+このスクリプトは参考用に残すが、通常サイクルでは呼び出さない（cycle_audit.md参照）。
+
+---（旧docstring、経緯の記録として残す）---
+レース結果処理・フィードバック記録が終わった後、collection.md(収集ファイル)を削除する。
 
 予想(prediction.md)と結果・反省(feedback_log.mdへの追記)はcollection.mdとは別の場所に
 残るため、このファイルを消しても記録は失われない。

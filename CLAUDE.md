@@ -21,7 +21,8 @@ JRA平地重賞（G3以上）の予想を自動で回す**仮想投資**シス�
 ```
 handover/      申し送り・組織・承認ゲート（持ち主確認が要る項目の一覧）
 methodology/   予想の仕様書（何を集めるか・どう判断するか・どう検証するか）
-data/races/    レースごとの記録（collection.mdは結果確認後に削除、prediction.mdは残す）
+data/races/    レースごとの記録（collection.md・prediction.mdともに永続保存、削除しない。
+               2026-10-25改訂：再現性確保のため削除方針を撤回、持ち主確認済み）
 data/stats/    統計の蓄積（永続）
 data/backtest/ 過去検証
 scripts/       実行ツール（数値計算はここが唯一の正）

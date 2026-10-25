@@ -12,7 +12,8 @@
 ③ 結果収集    レース確定後、結果を取得
 ④ フィードバック  feedback_log.md に 予想 vs 結果、改善提案（収集/予想ロジック双方）を記録
 ⑤ 自動判別    cycle_audit.md の基準で、収集カテゴリ・判断の型・予約タスクの有効/無駄を継続判定
-⑥ クリーンアップ  scripts/cleanup_after_race.py で collection.md を削除（③④完了後のみ）
+⑥ （廃止）        collection.mdの削除は2026-10-25に撤回（再現性確保のため永続保存に変更、
+               持ち主確認済み。scripts/cleanup_after_race.pyは廃止、詳細はcycle_audit.md参照）
 ⑦ 改訂        1・4・7・10月、結果10レース以上そろったタイミングで
               collection_spec.md / prediction_prompt.md に反映（最大2箇所、持ち主へ報告）
 ```
