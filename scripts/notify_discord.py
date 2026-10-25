@@ -4,6 +4,22 @@ import os
 import sys
 import json
 import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+
+def log_notify_result(content: str, status: int) -> None:
+    """hooks/enforce_procedure.py がStopチェックに使う送信ログ。
+    data/.discord_log.jsonl に1行JSONで追記する（git管理対象外、実行履歴のみ）。
+    """
+    log_path = Path(__file__).resolve().parent.parent / "data" / ".discord_log.jsonl"
+    entry = {
+        "status": status,
+        "content_head": content[:80],
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+    }
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def notify(content: str) -> int:
@@ -21,7 +37,9 @@ def notify(content: str) -> int:
         },
     )
     with urllib.request.urlopen(req) as resp:
-        return resp.status
+        status = resp.status
+    log_notify_result(content, status)
+    return status
 
 
 if __name__ == "__main__":

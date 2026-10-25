@@ -147,6 +147,22 @@ def audit(race_id: str) -> AuditResult:
     return result
 
 
+def log_audit_result(r: AuditResult) -> None:
+    """hooks/enforce_procedure.py がcollection.md作成前のチェックに使う実行ログ。
+    data/.audit_log.jsonl に1行JSONで追記する（git管理対象外、実行履歴のみ）。
+    """
+    log_path = Path(__file__).resolve().parent.parent / "data" / ".audit_log.jsonl"
+    entry = {
+        "race_id": r.race_id,
+        "passed": r.passed,
+        "horse_count": r.horse_count,
+        "issues": r.issues,
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+    }
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("使い方: race_data_audit.py <race_id>", file=sys.stderr)
@@ -156,4 +172,5 @@ if __name__ == "__main__":
     print(f"[{status}] race_id={r.race_id} 頭数={r.horse_count}")
     for issue in r.issues:
         print(f"  - {issue}")
+    log_audit_result(r)
     sys.exit(0 if r.passed else 1)
