@@ -35,10 +35,16 @@ def current_version() -> dict[str, str]:
             h = "unknown"
         if not h:
             h = "uncommitted"
-        diff = subprocess.run(
+        # git diff --quiet だけだとステージ済み(git add済み)だが未コミットの変更を
+        # 見逃す（workdir vs index の差分しか見ないため）。--cachedでindex vs HEADも
+        # 確認する（2026-10-25、外部監査3回目で指摘、修正）。
+        unstaged = subprocess.run(
             ["git", "diff", "--quiet", "--", f], cwd=PROJECT_ROOT, timeout=10
         ).returncode
-        if diff != 0:
+        staged = subprocess.run(
+            ["git", "diff", "--cached", "--quiet", "--", f], cwd=PROJECT_ROOT, timeout=10
+        ).returncode
+        if unstaged != 0 or staged != 0:
             h += "+dirty"
         result[f] = h
     return result

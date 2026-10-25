@@ -147,6 +147,41 @@
   keiba/はCLAUDE.mdで「クラウド側から変更しない」と明記された競馬課長管理領域のため、
   修正せずこの判定ログで持ち主に報告するのみとする
 
+### 2026-10-25 判定（3回目の外部監査、実リポジトリを読んでの評価。多数の実バグを修正）
+- 対象: 持ち主から共有された3回目の外部監査（実リポジトリを取得して評価、評点付き）
+- 分類: P0 2件・P1 8件のうち、keiba/領域の1件(P0-1)を除く全てを修正。型6の内容不整合(P1-6)は
+  過去記録の訂正はせず、今後の運用で是正する方針とした
+- 修正したもの（詳細はgit log参照）:
+  1. **重大バグ**: `race_data_audit.py`のオッズ鮮度チェックが、UTCホストの`datetime.now()`
+     （タイムゾーン無し）とJST前提の`official_datetime`を単純比較していたため、実際の
+     経過時間より9時間短く計算されていた（例: 本当は600分前のデータが60分前と判定される
+     再現テストで確認）。JST awareなdatetime同士の比較に修正し、180分境界を`>`から`>=`に、
+     official_datetime欠落/不正形式も非historicalならFAILに変更
+  2. `scripts/monthly_review.py`に、AIと1番人気のレース単位ペア差分をブートストラップで
+     信頼区間化する`paired_diff_confidence_interval()`と、3区分を機械的に決定する
+     `determine_tier()`を追加（`compute_backtest_stats.py`に実装）。点推定の差だけでは
+     「信頼区間を考慮しても上回るか」を判定できていなかった
+  3. `--cumulative`オプションを追加。月次レポートしか無く、判定日(2027-04-30)に使う
+     累計集計の仕組みが無かった
+  4. `data/stats/bets_ledger.jsonl`と`favorite_ledger.jsonl`の対応関係
+     （片方にしか無いレース・favorite側の重複・stake不統一）を検出する
+     `ledger_consistency_warnings()`を追加、月次/累計レポートに警告表示
+  5. `.claude/hooks/enforce_procedure.py`: EditツールでcollectionMdの差分(new_string)に
+     race_idが含まれない場合に素通りする抜け道を、編集前の既存ファイル全文も見るよう修正。
+     Stop時のDiscord通知照合を「直近の送信時刻」から「レース名を含む通知があるか」に変更
+     （無関係な別レースの通知で条件を満たしてしまう可能性があった）。prediction.mdに
+     手法バージョンのgitハッシュ記載（`手法バージョン: xxx@ハッシュ`）が無ければブロックする
+     チェックも追加
+  6. `scripts/methodology_version.py`の`git diff --quiet`がステージ済み（git add済み）の
+     変更を見逃すバグを修正（`git diff --cached --quiet`も確認）
+  7. `scripts/cleanup_after_race.py`: 「廃止」とコメントに書くだけで実行自体は止まらなかった。
+     `--i-know-this-is-deprecated`フラグ無しでは即座に拒否するよう変更
+- 報告のみ・修正せず: P0-1（`keiba/make_schedule.py`のG3対象漏れ）は引き続きkeiba/領域の
+  ため修正しない。持ち主への報告事項として継続
+- P1-6（型6の内容が定義と不整合）について: 既に出力済みのprediction.mdは
+  verification_design.mdの「出力後は改訂しない」原則により訂正しない。今後の予想で
+  型6の定義（検証済み要因のみ）を厳格に適用することを徹底する
+
 ## 適用ルール（重要）
 自動判別はここで常時行うが、**実際の変更適用は既存の承認ゲートを必ず通す**：
 - collection_spec.md / prediction_prompt.md の変更 → methodology/README.mdのルール

@@ -36,8 +36,21 @@ def race_has_feedback(race_name: str) -> bool:
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry" in sys.argv
+    force = "--i-know-this-is-deprecated" in sys.argv
+    if not force:
+        # コメントで「廃止」と書くだけでは、実行自体は止まらない（2026-10-25、
+        # 外部監査3回目で指摘）。削除方針の撤回を機械的にも強制する。
+        print(
+            "このスクリプトは廃止されています。collection.mdは結果確認後も削除せず、"
+            "永続保存する方針に変更されました（methodology/verification_design.md、"
+            "持ち主確認済み2026-10-25）。それでも実行する強い理由がある場合のみ、"
+            "--i-know-this-is-deprecated を付けて再実行してください。",
+            file=sys.stderr,
+        )
+        sys.exit(3)
     if not args:
-        print("使い方: cleanup_after_race.py <レースディレクトリ名> [--dry]", file=sys.stderr)
+        print("使い方: cleanup_after_race.py <レースディレクトリ名> [--dry] --i-know-this-is-deprecated",
+              file=sys.stderr)
         sys.exit(1)
     race_name = args[0]
     race_dir = DATA_RACES / race_name

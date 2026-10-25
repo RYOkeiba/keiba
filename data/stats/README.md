@@ -20,7 +20,8 @@ data/stats/
   speed_index/        スピード指数（未整備）
   bets_ledger.jsonl    実レース（テスト除く）のAI買い目・投資額・払戻を1行1件で記録
   favorite_ledger.jsonl 同じレースで1番人気単勝を同額購入した場合の結果（ベースライン比較用）
-  monthly/             scripts/monthly_review.pyが出力する月次振り返り（YYYY-MM.md）
+  monthly/             scripts/monthly_review.pyが出力する月次振り返り（YYYY-MM.md）と
+                       累計振り返り（cumulative.md、判定日2027-04-30の判断に使う）
   weekly/              scripts/weekly_collection_report.pyが出力する週末収集状況（YYYY-MM-DD.md）
 ```
 

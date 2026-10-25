@@ -23,7 +23,8 @@
 ## 収集・監査・通知
 - `fetch_jockey_stats.py`: 騎手の通算成績取得（BeautifulSoupで列対応検証済み）
 - `notify_discord.py`: Discord通知（KEIBA_DISCORD_WEBHOOK）
-- `cleanup_after_race.py`: フィードバック記録済みを確認してからcollection.mdを削除
+- `cleanup_after_race.py`: 【廃止・2026-10-25】collection.md削除方針は撤回（永続保存に変更）。
+  実行は`--i-know-this-is-deprecated`無しでは拒否される
 - `collect_race_info.py`: 情報収集スクリプトの骨組み（初期版、本番ロジックは
   prediction_prompt.mdの手順に統合）
 - `batch_simple_cycle.py`: 【廃止】簡易版バッチ処理。対象がG3以上に絞られたため廃止

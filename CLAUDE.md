@@ -48,6 +48,7 @@ python3 scripts/bet_value_analysis.py               # 自己テスト
 python3 scripts/compute_backtest_stats.py            # 自己テスト
 python3 scripts/monthly_review.py --selftest          # 自己テスト（月次振り返り）
 python3 scripts/monthly_review.py                     # 今月分の振り返りを出力
+python3 scripts/monthly_review.py --cumulative         # 累計（判定日2027-04-30の判断に使う）
 python3 scripts/weekly_collection_report.py --selftest # 自己テスト（週末収集状況）
 python3 scripts/weekly_collection_report.py            # 直近週末の収集状況をDiscord通知
 python3 scripts/methodology_version.py                 # 予想時に記録する手法バージョン(gitハッシュ)を表示

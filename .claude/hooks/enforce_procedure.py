@@ -72,7 +72,22 @@ def extract_write_candidates(tool_name: str, tool_input: dict) -> list[tuple[str
     if tool_name == "Write":
         return [(tool_input.get("file_path", "") or "", tool_input.get("content", "") or "")]
     if tool_name == "Edit":
-        return [(tool_input.get("file_path", "") or "", tool_input.get("new_string", "") or "")]
+        file_path = tool_input.get("file_path", "") or ""
+        new_string = tool_input.get("new_string", "") or ""
+        # 外部監査3回目で指摘: new_stringだけ見ると、既存ファイルの別箇所に
+        # race_idがあってこの編集差分には出てこないケースでrace_id未検出扱いになり、
+        # チェックを素通りしてしまう。編集前のファイル全文も合わせて見る
+        # （編集前全文にrace_idがあれば、それが監査対象として正しく検出される）。
+        existing = ""
+        try:
+            p = Path(file_path)
+            if not p.is_absolute():
+                p = PROJECT_ROOT / file_path
+            if p.exists():
+                existing = p.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+        return [(file_path, existing + "\n" + new_string)]
     if tool_name == "Bash":
         command = tool_input.get("command", "") or ""
         paths = BASH_COLLECTION_PATH_RE.findall(command)
@@ -94,7 +109,15 @@ def check_pretooluse_write(payload: dict) -> int:
             continue
 
         entries = read_jsonl(AUDIT_LOG)
-        if any(e.get("race_id") == race_id and e.get("passed") is True for e in entries):
+        matching_pass = [e for e in entries if e.get("race_id") == race_id and e.get("passed") is True]
+        if matching_pass:
+            if any(e.get("historical") is True for e in matching_pass):
+                print(
+                    f"情報: race_id={race_id} のPASSログは--historical（過去レース手順テスト）"
+                    f"モードで取得されたものです。本番の実レース収集であれば、--historical無しで"
+                    f"再実行して鮮度を確認することを推奨します。",
+                    file=sys.stderr,
+                )
             continue
 
         print(
@@ -131,17 +154,16 @@ def git_unstaged_prediction_files() -> list[Path]:
     return files
 
 
+METHODOLOGY_VERSION_RE = re.compile(r"手法バージョン.*?@[0-9a-fA-F]{6,}")
+
+
 def check_stop() -> int:
     pending = git_unstaged_prediction_files()
     if not pending:
         return 0
 
     feedback_text = FEEDBACK_LOG.read_text(encoding="utf-8") if FEEDBACK_LOG.exists() else ""
-    discord_entries = read_jsonl(DISCORD_LOG)
-    latest_discord_ts = max(
-        (e.get("timestamp", "") for e in discord_entries if e.get("status") in (200, 204)),
-        default="",
-    )
+    discord_entries = [e for e in read_jsonl(DISCORD_LOG) if e.get("status") in (200, 204)]
 
     missing = []
     for p in pending:
@@ -149,21 +171,30 @@ def check_stop() -> int:
             continue
         race_label = p.parent.name  # 例: 2025-11-23_マイルCSテスト
         race_name_part = race_label.split("_", 1)[-1] if "_" in race_label else race_label
+        content = p.read_text(encoding="utf-8", errors="replace")
 
         has_feedback = race_name_part in feedback_text or race_label in feedback_text
         if not has_feedback:
             missing.append(f"- {race_label}: methodology/feedback_log.md に記載がありません")
 
-        try:
-            mtime_iso = __import__("datetime").datetime.fromtimestamp(
-                p.stat().st_mtime
-            ).isoformat(timespec="seconds")
-        except Exception:
-            mtime_iso = ""
-        if mtime_iso and latest_discord_ts and latest_discord_ts < mtime_iso:
-            missing.append(f"- {race_label}: prediction.md作成後のDiscord通知ログが見つかりません")
-        elif not discord_entries:
-            missing.append(f"- {race_label}: Discord通知ログ(data/.discord_log.jsonl)が空です")
+        # 外部監査3回目で指摘: methodology_version.pyはあるが、実際にprediction.mdへ
+        # 記録することを強制する仕組みが無く、既存の記録は「unknown」のままだった。
+        # gitハッシュ記録を機械的に要求する（CLAUDE.md: python3 scripts/methodology_version.py）。
+        if not METHODOLOGY_VERSION_RE.search(content):
+            missing.append(f"- {race_label}: prediction.mdの「手法バージョン」欄にgitハッシュが"
+                            f"記録されていません（`python3 scripts/methodology_version.py`の"
+                            f"出力を記載すること。例: 手法バージョン: prediction_prompt@abc1234）")
+
+        # 外部監査3回目で指摘: 以前は「直近の成功通知のタイムスタンプ」だけを見ており、
+        # 無関係な別レースの通知が条件を満たしてしまう可能性があった。
+        # content_head（通知本文の先頭80文字）にこのレース名が含まれる通知があるかで判定する。
+        has_matching_discord = any(race_name_part in e.get("content_head", "") for e in discord_entries)
+        if not has_matching_discord:
+            if discord_entries:
+                missing.append(f"- {race_label}: このレース名を含むDiscord通知ログが見つかりません"
+                                f"（他レースの通知はあるが、該当レースのものが無い）")
+            else:
+                missing.append(f"- {race_label}: Discord通知ログ(data/.discord_log.jsonl)が空です")
 
     if not missing:
         return 0

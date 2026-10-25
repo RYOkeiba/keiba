@@ -13,7 +13,7 @@ import json
 import re
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -25,7 +25,12 @@ except ImportError:
     print("bs4が必要です", file=sys.stderr)
     sys.exit(1)
 
-JST = None  # 標準ライブラリのみで簡易対応（タイムゾーン変換はしない。official_datetimeはJST前提）
+JST = timezone(timedelta(hours=9))
+# 重大バグ修正(2026-10-25、外部監査3回目で指摘): 以前はdatetime.now()（ホストのローカル時刻）と
+# official_datetime（JST前提の裸datetime）を単純減算していた。このクラウド環境のホストは
+# UTCで動いているため、age(経過時間)が実際より9時間少なく計算され、本当は3時間以上古い
+# （発走済みの疑いが強い）オッズでもFAILを回避できてしまっていた。
+# 両方をJST awareなdatetimeにしてから引き算することで、ホストのタイムゾーンに依存しないようにする。
 STALE_MINUTES = 30  # オッズのofficial_datetimeがこれより古ければ「古いデータ」扱い（警告のみ）
 # これより古いと「発走済みレースへの事後的な予想」(CLAUDE.mdの絶対ルール)の疑いが強いため、
 # --historical（過去レースでの手順テスト・バックテスト目的と明示した場合）を渡さない限りFAILにする。
@@ -120,26 +125,33 @@ def audit(race_id: str, historical: bool = False) -> AuditResult:
         result.fail(f"出馬表の頭数({result.horse_count})とオッズの頭数({odds_horse_count})が不一致"
                      f"（取消・馬番ズレ・取得エラーの可能性）")
 
-    # データ鮮度チェック
+    # データ鮮度チェック（JST aware、ホストのタイムゾーンに依存しない。上記JST定義のコメント参照）
     dt_str = odds_data.get("data", {}).get("official_datetime")
     if dt_str:
         try:
-            dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S")
-            age = datetime.now() - dt
+            dt = datetime.strptime(dt_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=JST)
+            now_jst = datetime.now(JST)
+            age = now_jst - dt
             age_min = age.total_seconds() / 60
-            if age > timedelta(minutes=LIKELY_POST_RACE_MINUTES) and not historical:
+            if age_min >= LIKELY_POST_RACE_MINUTES and not historical:
                 result.fail(
                     f"オッズが{age_min:.0f}分前のデータ＝発走済みの可能性が高い。"
                     f"事後的な予想はしない（CLAUDE.mdの絶対ルール）。過去レースでの"
                     f"手順テスト・バックテスト目的なら--historicalを付けて再実行すること。"
                 )
-            elif age > timedelta(minutes=STALE_MINUTES):
+            elif age_min >= STALE_MINUTES:
                 result.issues.append(f"オッズが古い可能性（official_datetime={dt_str}, "
                                        f"{age_min:.0f}分前）")
         except ValueError:
-            result.issues.append(f"official_datetimeの形式が想定外: {dt_str}")
+            if not historical:
+                result.fail(f"official_datetimeの形式が想定外、鮮度を確認できない: {dt_str}")
+            else:
+                result.issues.append(f"official_datetimeの形式が想定外: {dt_str}")
     else:
-        result.issues.append("official_datetimeが取得できていない")
+        if not historical:
+            result.fail("official_datetimeが取得できておらず、鮮度（発走済みでないか）を確認できない")
+        else:
+            result.issues.append("official_datetimeが取得できていない")
 
     # クロスチェック: shutuba_past.htmlとの馬名不一致（netkeibaの馬ID使い回し対策、2026-10-25実例）
     try:
@@ -159,9 +171,11 @@ def audit(race_id: str, historical: bool = False) -> AuditResult:
     return result
 
 
-def log_audit_result(r: AuditResult) -> None:
+def log_audit_result(r: AuditResult, historical: bool = False) -> None:
     """hooks/enforce_procedure.py がcollection.md作成前のチェックに使う実行ログ。
     data/.audit_log.jsonl に1行JSONで追記する（git管理対象外、実行履歴のみ）。
+    historicalフラグも記録する（2026-10-25、外部監査3回目で指摘: 過去レース手順テスト用の
+    PASSログか本番用かを区別できないと、監査ログの読み手が誤解しうるため）。
     """
     log_path = Path(__file__).resolve().parent.parent / "data" / ".audit_log.jsonl"
     entry = {
@@ -169,7 +183,8 @@ def log_audit_result(r: AuditResult) -> None:
         "passed": r.passed,
         "horse_count": r.horse_count,
         "issues": r.issues,
-        "timestamp": datetime.now().isoformat(timespec="seconds"),
+        "historical": historical,
+        "timestamp": datetime.now(JST).isoformat(timespec="seconds"),
     }
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -188,5 +203,5 @@ if __name__ == "__main__":
     print(f"[{status}] race_id={r.race_id} 頭数={r.horse_count}")
     for issue in r.issues:
         print(f"  - {issue}")
-    log_audit_result(r)
+    log_audit_result(r, historical=historical)
     sys.exit(0 if r.passed else 1)
