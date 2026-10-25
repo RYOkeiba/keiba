@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+このリポジトリを開くすべてのセッション（クラウド版・サーバー版問わず）が
+最初に読むべき、常時有効なルール。詳細はここから各ファイルへ飛ぶこと。
+
+## これは何か
+JRA平地重賞（G3以上）の予想を自動で回す**仮想投資**システム。実際の馬券は買わない。
+判定日2027-04-30、AI回収率が1番人気単勝を上回るかを検証する。
+詳細: [handover/README.md](handover/README.md) → [handover/ALL.md](handover/ALL.md)
+
+## 絶対のルール（例外なし）
+- 馬券は買わない（仮想のお金のみ）。株の注文も出さない。
+- 秘密（webhook URL・パスワード・APIキー等）は**表示しない・コミットしない**。
+  過去に一度、webhook値が会話に露出した実例がある（handover/ALL.md §5参照）。
+- お金・本番切替・再起動・sudo・課金・秘密・ルール変更・cron停止・解約は**持ち主確認必須**。
+- 発走済みレースへの事後的な「予想」は作らない（情報リーク防止、
+  methodology/verification_design.md）。
+- 数値（回収率・期待値・確率）はClaudeが暗算せず、`scripts/`のPythonコードの出力を正とする。
+
+## ディレクトリ構成
+```
+handover/      申し送り・組織・承認ゲート（持ち主確認が要る項目の一覧）
+methodology/   予想の仕様書（何を集めるか・どう判断するか・どう検証するか）
+data/races/    レースごとの記録（collection.mdは結果確認後に削除、prediction.mdは残す）
+data/stats/    統計の蓄積（永続）
+data/backtest/ 過去検証
+scripts/       実行ツール（数値計算はここが唯一の正）
+keiba/         サーバー版の本番コード（競馬課長管理、クラウド側から変更しない）
+```
+
+## まず読むもの
+1. [methodology/cycle_overview.md](methodology/cycle_overview.md) — サイクル全体の流れ
+2. [methodology/collection_spec.md](methodology/collection_spec.md) — 何を集めるか（対象レース=G3以上）
+3. [methodology/prediction_prompt.md](methodology/prediction_prompt.md) — どう予想するか
+4. [handover/approval_gates.md](handover/approval_gates.md) — 持ち主確認が必要な項目一覧
+
+## 検証コマンド
+```bash
+python3 scripts/race_data_audit.py <race_id>       # 収集前に必ず実行、異常なら止める
+python3 scripts/probability_model.py                # 自己テスト
+python3 scripts/bet_value_analysis.py               # 自己テスト
+python3 scripts/compute_backtest_stats.py            # 自己テスト
+```
+
+## 運用上の教訓（繰り返さないこと）
+- 構造化データの抽出はWebFetch（AI要約）に頼らず、`scripts/fetch_netkeiba.py` + BeautifulSoupで
+  生HTMLを直接パースする（WebFetchの要約誤りを過去に検出、methodology/cycle_audit.md参照）。
+- 「量を優先する」指示でも、対象レースを事前に一覧化してから処理する（処理漏れが過去に発生）。
+- 手法変更は1・4・7・10月のみ、最大2箇所、結果10レース以上そろってから
+  （methodology/README.mdの改訂ルール）。
