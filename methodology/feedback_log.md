@@ -29,10 +29,19 @@
 数値の集計・採点はこれらのスクリプトが唯一の正（methodology/verification_design.md）。
 
 **実レース（テスト手順レースは除く）の記録時は、上記テキストに加えて、
-同じタイミングで`data/stats/bets_ledger.jsonl`に1買い目=1行のJSONを追記する**
-（形式はdata/stats/README.md参照）。`scripts/monthly_review.py`はこのファイルを
-唯一の入力として月次の回収率・信頼区間を集計するため、ここへの追記を忘れると
-月次振り返りに反映されない。
+同じタイミングで以下も行う**（2026-10-25、外部監査を受けて追加）:
+1. `data/stats/bets_ledger.jsonl`に1買い目=1行のJSONを追記する（形式はdata/stats/README.md参照）。
+   **「見送り」判断の場合も`stake: 0, payout: 0`で必ず記録する**（記録しないと、
+   自信があったレースだけが残る選択バイアスが生じるため。verification_design.md参照）
+2. `data/stats/favorite_ledger.jsonl`に、同じレースで1番人気単勝を同額（5,000円）
+   仮想購入した場合の結果を1行追記する（AIがベットしたかに関わらず必ず記録。
+   これが無いとmonthly_review.pyでベースライン比較ができない）
+3. `prediction.md`の「手法バージョン」欄に、ファイル名だけでなく
+   `python3 scripts/methodology_version.py`の出力（gitコミットハッシュ）も記録する
+
+`scripts/monthly_review.py`はbets_ledger.jsonl・favorite_ledger.jsonlを
+唯一の入力として月次の回収率・信頼区間・ベースライン比較を集計するため、
+ここへの追記を忘れると月次振り返りに反映されない。
 
 ## ログ
 

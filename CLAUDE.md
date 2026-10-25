@@ -46,6 +46,7 @@ python3 scripts/monthly_review.py --selftest          # 自己テスト（月次
 python3 scripts/monthly_review.py                     # 今月分の振り返りを出力
 python3 scripts/weekly_collection_report.py --selftest # 自己テスト（週末収集状況）
 python3 scripts/weekly_collection_report.py            # 直近週末の収集状況をDiscord通知
+python3 scripts/methodology_version.py                 # 予想時に記録する手法バージョン(gitハッシュ)を表示
 ```
 
 ## 運用上の教訓（繰り返さないこと）
