@@ -15,14 +15,18 @@
 ## 記録フォーマット
 ```
 ### {レース名}（{日付}）
-- 予想: ◎○▲△
+- 予想: ◎（勝率見込み%）○（勝率見込み%）▲（勝率見込み%）△
 - 結果: 1着/2着/3着
 - 的中/不的中:
+- 買い目・投資額・払戻（scripts/compute_backtest_stats.pyの入力用に数値で）:
 - 当たった読み:
 - 外れた読み:
 - collection_specへの提案（情報の種類・深度）: あれば具体的に。無ければ「なし」
 - prediction_promptへの提案（判断ロジック）: あれば具体的に。無ければ「なし」
 ```
+勝率見込み・投資額・払戻は、`scripts/compute_backtest_stats.py`（回収率・ドローダウン・
+信頼区間・確率校正）と`scripts/bet_value_analysis.py`（期待値）の入力として使う。
+数値の集計・採点はこれらのスクリプトが唯一の正（methodology/verification_design.md）。
 
 ## ログ
 （結果確定後にここへ追記していく）
