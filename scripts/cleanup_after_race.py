@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""レース結果処理・フィードバック記録が終わった後、collection.md(収集ファイル)を削除する。
+
+予想(prediction.md)と結果・反省(feedback_log.mdへの追記)はcollection.mdとは別の場所に
+残るため、このファイルを消しても記録は失われない。
+
+運用:
+  1. 結果処理（帳簿・結果と反省への記録）が完了している
+  2. feedback_log.md に該当レースのエントリが追記済みである
+  の両方を満たしたレースについて、data/races/{レース}/collection.md を削除する。
+
+使い方: cleanup_after_race.py <レースディレクトリ名> [--dry]
+  例: cleanup_after_race.py 2026-10-25_菊花賞
+"""
+import sys
+from pathlib import Path
+
+DATA_RACES = Path(__file__).resolve().parent.parent / "data" / "races"
+FEEDBACK_LOG = Path(__file__).resolve().parent.parent / "methodology" / "feedback_log.md"
+
+
+def race_has_feedback(race_name: str) -> bool:
+    if not FEEDBACK_LOG.exists():
+        return False
+    text = FEEDBACK_LOG.read_text(encoding="utf-8")
+    # feedback_log.md の "### {レース名}" 見出しがあるかで判定する簡易チェック
+    race_label = race_name.split("_", 1)[1] if "_" in race_name else race_name
+    return f"### {race_label}" in text
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    dry = "--dry" in sys.argv
+    if not args:
+        print("使い方: cleanup_after_race.py <レースディレクトリ名> [--dry]", file=sys.stderr)
+        sys.exit(1)
+    race_name = args[0]
+    race_dir = DATA_RACES / race_name
+    collection = race_dir / "collection.md"
+
+    if not collection.exists():
+        print(f"{collection} は既に存在しません（削除済みか未作成）")
+        return
+
+    if not race_has_feedback(race_name):
+        print(f"feedback_log.md に {race_name} のエントリが見つかりません。"
+              f"結果・フィードバック記録が先です。削除しません。", file=sys.stderr)
+        sys.exit(2)
+
+    if dry:
+        print(f"削除予定: {collection}")
+    else:
+        collection.unlink()
+        print(f"削除しました: {collection}")
+
+
+if __name__ == "__main__":
+    main()
