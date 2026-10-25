@@ -52,33 +52,34 @@
   すべてを監視しているか／オッズ180分超でFAIL＋`--historical`で許可されるか
 - `keiba/make_schedule.py`のG3対象漏れ（修正せず報告のみ、keiba/は変更禁止領域）
 
-# 特に確認してほしい具体的なポイント（3回目の監査で見つかり、修正済みのはずの箇所。
+# 過去に修正済みの項目（3回目の監査分。簡易確認でよい）
+- `race_data_audit.py`のオッズ鮮度判定がJST aware（9時間過小評価バグの修正）
+- `--cumulative`オプション／`ledger_consistency_warnings()`／Editツールの既存ファイル
+  全文参照／Discord通知のレース名照合／手法バージョンのgitハッシュ記載チェック
+- `methodology_version.py`の`git diff --cached --quiet`対応
+- `cleanup_after_race.py`の実行拒否（`--i-know-this-is-deprecated`必須化）
+
+# 特に確認してほしい具体的なポイント（4回目の監査で見つかり、修正済みのはずの箇所。
 # 直っているか・直し方が妥当かを再確認してほしい）
-- 【最重要】`scripts/race_data_audit.py`のオッズ鮮度判定: 以前はホストのローカル時刻
-  （UTC）とJST前提の`official_datetime`を単純比較しており、経過時間が実際より9時間
-  短く計算される重大バグがあった（例: 本当は600分前のデータが60分前と判定される）。
-  JST aware（`timezone(timedelta(hours=9))`）な比較に直っているか。可能なら
-  「600分前のはずのデータが何分前と表示されるか」のような検証を試してほしい
-- `scripts/compute_backtest_stats.py`の`paired_diff_confidence_interval()`が、
-  AIと1番人気のレース単位ペア差分をブートストラップで信頼区間化しているか。
-  `determine_tier()`がn<20なら常に「判断保留」、n>=20でCI下限>0なら「支持」、
-  CI上限<=0なら「不支持」を返すロジックとして妥当か
-- `scripts/monthly_review.py`の`--cumulative`オプションが、月次ではなく
-  全期間のbets_ledger.jsonl/favorite_ledger.jsonlを集計し、`determine_tier()`の
-  結果を含むレポートを出力しているか
-- `ledger_consistency_warnings()`が、bets_ledger.jsonlとfavorite_ledger.jsonlの
-  レース集合の不一致・favorite側の重複race_id・stakeの不統一を検出し、
-  月次/累計レポートに警告として表示されるか
-- `.claude/hooks/enforce_procedure.py`のEditツールチェックが、差分(new_string)
-  だけでなく編集前の既存ファイル全文も見てrace_idを検出しているか。Stop時の
-  Discord通知照合が「直近の送信時刻」ではなく「レース名を含む通知があるか」に
-  なっているか（無関係な別レースの通知で条件を満たしてしまわないか）。
-  prediction.mdに手法バージョンのgitハッシュ記載（`xxx@[0-9a-f]{6,}`形式）が
-  無いとStopをブロックするか
-- `scripts/methodology_version.py`が`git diff --cached --quiet`も確認し、
-  ステージ済み（git add済み）の未コミット変更を見逃さないか
-- `scripts/cleanup_after_race.py`を引数無し・`--i-know-this-is-deprecated`無しで
-  実行すると、実際に拒否される（exit code非ゼロ）か
+- 【最重要】`scripts/compute_backtest_stats.py`の`paired_diff_confidence_interval()`:
+  以前は固定合格条件「AI回収率 > 1番人気単勝の回収率」（比率の比較）とは異なる、
+  レース単位の円ベース純損益差でブートストラップしていたため、外部監査が示した反例
+  （AIが全レース見送り=stake:0・1番人気が全レース全敗=stake:5000/payout:0の場合、
+  回収率は両者とも0%で引き分けのはずが、円ベースでは1番人気の損失分がAI優位として
+  カウントされ「支持」と誤判定される）が成立してしまっていた。**ブートストラップの
+  再標本化のたびに、AI回収率と1番人気回収率をそれぞれ比率として計算してから差を取る**
+  方式に直っているか。同ファイルの自己テストに、この反例を使った回帰テスト
+  （全見送りvs全敗で「支持」にならないことを確認するassert）が残っているか
+- `.claude/hooks/enforce_procedure.py`のcheck_pretooluse_write(): 以前は
+  `--historical`（過去レース手順テスト用）のPASSログだけでも、本番の実レース収集時の
+  collection.md作成を通過できてしまう抜け道があった。レースディレクトリ名に「テスト」を
+  含む場合のみhistorical PASSを許可し、それ以外（本番）では非historicalなPASSを
+  要求するよう直っているか。可能なら「テストを含まないパス＋historicalのみのPASS」で
+  実際にブロックされるか試してほしい
+- `scripts/monthly_review.py`が`determine_tier()`を呼ぶ際、AI台帳のユニークレース数
+  （`len(races)`）ではなく、`paired_diff_confidence_interval()`が実際にペアリングできた
+  レース数（`pd["n"]`）を渡しているか。台帳が食い違っている場合に、見かけ上20件以上
+  あっても実際のサンプル数が少ないまま最終判定基準を満たしたと誤判定しないか
 
 # 修正せず持ち越した項目（前回から継続）
 - `keiba/make_schedule.py`のG3対象漏れ（keiba/は変更禁止領域のため報告のみ）
@@ -120,3 +121,9 @@
   keiba/領域以外ほぼ全て修正。1・2回目分の確認ポイントを「簡易確認でよい」に圧縮し、
   3回目分を詳細な確認ポイントとして追加。型6の内容不整合は過去記録を訂正しない方針とし、
   その判断自体も評価対象に加えた |
+| 2026-10-25 | 4回目の監査（評点付き、反例を伴う指摘）でP0 2件・P1 1件を発見・修正。
+  最重要指摘は、信頼区間の計算指標（円ベース純損益差）が固定合格条件（回収率の比較）と
+  一致しておらず、具体的な反例（AI全見送りvs1番人気全敗で誤って「支持」と判定される）
+  が成立すること。回収率そのものの比率差をブートストラップする方式に修正し、
+  その反例を回帰テストとして自己テストに追加。3回目分の確認ポイントを
+  「簡易確認でよい」に圧縮し、4回目分を詳細な確認ポイントとして追加 |
