@@ -21,13 +21,17 @@ except ImportError:
     print("bs4が必要です", file=sys.stderr)
     sys.exit(1)
 
-STAKE_PER_HORSE = 1000  # 5頭ぶん押さえるイメージではなく、◎1頭に単勝で賭ける想定
 STAKE = 5000
+TOP_N = 10  # 対象を上位何人気まで広げるか(段階2パイロットの反省: 上位5では人気薄の優勝を拾えなかった)
 
 RACE_IDS = {
-    2025: "202508030911",
-    2024: "202408050611",
-    2023: "202308020711",
+    2025: "202508030911", 2024: "202408050611", 2023: "202308020711",
+    2022: "202209040711", 2021: "202109040611", 2020: "202008040611",
+    2019: "201908040711", 2018: "201808040711", 2017: "201708040711",
+    2016: "201608040711", 2015: "201508040711", 2014: "201408040711",
+    2013: "201308040711", 2012: "201208040711", 2011: "201108050611",
+    2010: "201008050611", 2009: "200908040611", 2008: "200808040611",
+    2007: "200708040711",
 }
 
 
@@ -83,10 +87,10 @@ def last3_best_rank(horse_id: str) -> tuple[int | None, list]:
 
 def analyze_year(year: int, race_id: str) -> dict:
     field = field_with_odds(race_id)
-    top5 = sorted([h for h in field if h["ninki"] <= 5], key=lambda h: h["ninki"])
+    topN = sorted([h for h in field if h["ninki"] <= TOP_N], key=lambda h: h["ninki"])
 
     candidates = []
-    for h in top5:
+    for h in topN:
         if not h["horse_id"]:
             continue
         best_rank, past = last3_best_rank(h["horse_id"])
@@ -123,7 +127,7 @@ if __name__ == "__main__":
         if r.get("error"):
             print("エラー:", r["error"])
             continue
-        print(f"候補(上位5人気の前走最高着順): {r['candidates']}")
+        print(f"候補(上位{TOP_N}人気の前走最高着順): {r['candidates']}")
         print(f"◎選定: {r['pick']}({r['pick_ninki']}人気,オッズ{r['pick_odds']},"
               f"前走最高{r['pick_best_rank_last3']}着) → 結果{r['pick_rank']}着 "
               f"{'的中' if r['won'] else '不的中'} 払戻(概算){r['payout']}円")
