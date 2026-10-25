@@ -16,6 +16,8 @@ _last_fetch = 0.0
 ENCODING_BY_HOST = {
     "db.netkeiba.com": "euc-jp",
     "race.netkeiba.com": "utf-8",
+    "jra.go.jp": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み
+    "gkeiba51.com": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み(粗品氏予想の取得元)
 }
 
 
