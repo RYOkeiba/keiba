@@ -134,16 +134,24 @@ def build_report(label: str, bets: list[dict], favorite_bets: list[dict] | None 
         lines.append(f"- 1番人気単勝の回収率（同一レース・同額のベースライン）: {fav_roi:.1%}")
         lines.append(f"- AI回収率 - 1番人気単勝回収率（点推定）: {total_roi - fav_roi:+.1%}")
 
-        # レース単位でペアリングした純損益差のブートストラップ信頼区間
+        # レース単位でペアリングした回収率差のブートストラップ信頼区間
         # （点推定の差だけでは「信頼区間を考慮しても上回るか」を判定できないため追加。
-        # 2026-10-25、外部監査3回目で指摘）
+        # 2026-10-25、外部監査3回目で指摘。4回目の監査で、円ベースの純損益差では
+        # 固定合格条件＝回収率の比較と整合しない反例（AI全見送りvs1番人気全敗で
+        # 誤って「支持」になる）が見つかり、回収率そのものの差に修正した）
         pd = paired_diff_confidence_interval(bets, favorite_bets)
         if pd["reliable"]:
-            lines.append(f"- レース単位の純損益差(AI-1番人気)95%信頼区間: "
-                         f"{pd['ci_low']:+.0f}円 〜 {pd['ci_high']:+.0f}円（n={pd['n']}、ブートストラップ）")
+            lines.append(f"- レース単位でペアリングした回収率差(AI-1番人気)95%信頼区間: "
+                         f"{pd['ci_low']:+.1%} 〜 {pd['ci_high']:+.1%}（n={pd['n']}、ブートストラップ）")
         else:
-            lines.append(f"- レース単位の純損益差の信頼区間: 計算不可（ペアになるレース数n={pd['n']}が不足）")
-        tier = determine_tier(len(races), pd["ci_low"], pd["ci_high"], MIN_RACES_FINAL_JUDGEMENT)
+            lines.append(f"- レース単位の回収率差の信頼区間: 計算不可（ペアになるレース数n={pd['n']}が不足）")
+        if pd["n"] != len(races):
+            lines.append(f"  ⚠️ AI台帳のレース数({len(races)})とペアになったレース数({pd['n']})が"
+                         f"異なります。台帳の不一致がある可能性（下記の整合性チェック参照）")
+        # 最終判定に使うレース数は、AI台帳の件数ではなく実際にペアリングできた件数(pd["n"])。
+        # 台帳が食い違っている場合、AI側だけ20件あっても信頼区間の実サンプル数は
+        # それより少ないことがあるため（2026-10-25、外部監査4回目で指摘、修正）。
+        tier = determine_tier(pd["n"], pd["ci_low"], pd["ci_high"], MIN_RACES_FINAL_JUDGEMENT)
 
         warnings = ledger_consistency_warnings(bets, favorite_bets)
         if warnings:
@@ -200,7 +208,7 @@ def run_selftest() -> None:
     big_report = build_report("2099-02", big_sample, big_fav, cumulative=True)
     assert "累計振り返り" in big_report
     assert "対象レース数: 20" in big_report
-    assert "純損益差" in big_report
+    assert "回収率差" in big_report
 
     # 15件のユニークなrace_idを作り、MIN_RACES_TO_REVISE(10) <= races < MIN_RACES_FINAL_JUDGEMENT(20) を狙う
     mid_sample = [dict(b, race_id=f"{b['race_id']}_{i}") for i, b in enumerate((sample * 8)[:15])]
@@ -221,6 +229,17 @@ def run_selftest() -> None:
     assert any("favorite台帳にのみ存在する" in w for w in warnings)
     assert any("AI台帳にのみ存在する" in w for w in warnings)  # r2がfavorite側に無い
     assert any("stakeが統一されていない" in w for w in warnings)
+
+    # 回帰テスト(2026-10-25、外部監査4回目で指摘): AI台帳のレース数とペアになった
+    # レース数が食い違う場合、tierの判定にはペア数(pd["n"])を使うこと。
+    # AI側に20件あっても、favorite側とペアになるのが数件ならその数で判定する。
+    ai_20 = [dict(b, race_id=f"p{i}") for i, b in enumerate((sample * 10)[:20])]
+    fav_only_2 = [dict(b, race_id=f"p{i}") for i, b in enumerate((favorite_sample * 1)[:2])]
+    mismatch_report = build_report("2099-05", ai_20, fav_only_2, cumulative=True)
+    assert "対象レース数: 20" in mismatch_report
+    assert "ペアになったレース数(2)が" in mismatch_report
+    # ペア数2 < MIN_RACES_FINAL_JUDGEMENT(20)なので「支持」にはならないはず
+    assert "判断保留" in mismatch_report
 
     print("自己テストすべてOK")
     print(report)

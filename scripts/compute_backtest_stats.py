@@ -63,55 +63,73 @@ def baseline_comparison(ai_bets: list[dict], favorite_bets: list[dict]) -> dict:
     }
 
 
-def _race_level_net(bets: list[dict]) -> dict[str, int]:
-    """race_idごとに純損益(payout-stake合計)を集計する。"""
-    net: dict[str, int] = {}
+def _race_level_sums(bets: list[dict]) -> dict[str, tuple[int, int]]:
+    """race_idごとに(投資合計, 払戻合計)を集計する。"""
+    sums: dict[str, list[int]] = {}
     for b in bets:
-        net[b["race_id"]] = net.get(b["race_id"], 0) + (b["payout"] - b["stake"])
-    return net
+        s = sums.setdefault(b["race_id"], [0, 0])
+        s[0] += b["stake"]
+        s[1] += b["payout"]
+    return {rid: (s[0], s[1]) for rid, s in sums.items()}
 
 
-def paired_net_diffs(ai_bets: list[dict], favorite_bets: list[dict]) -> list[int]:
-    """AI台帳と1番人気台帳の両方に存在するrace_idについて、
-    (AI純損益 - 1番人気純損益)のリストを円単位で返す（レース単位でペアリング）。"""
-    ai_net = _race_level_net(ai_bets)
-    fav_net = _race_level_net(favorite_bets)
-    common = sorted(set(ai_net) & set(fav_net))
-    return [ai_net[r] - fav_net[r] for r in common]
+def _roi_of_races(sums: dict[str, tuple[int, int]], race_ids: list[str]) -> float:
+    stake_sum = sum(sums[r][0] for r in race_ids)
+    payout_sum = sum(sums[r][1] for r in race_ids)
+    return payout_sum / stake_sum if stake_sum else 0.0
 
 
 def paired_diff_confidence_interval(
     ai_bets: list[dict], favorite_bets: list[dict], resamples: int = 2000, seed: int = 0
 ) -> dict:
     """「AI回収率が1番人気単勝を、信頼区間を考慮しても上回るか」
-    (methodology/verification_design.mdの3区分判定の根拠)を定量化する。
-    レース単位の純損益差をブートストラップ再標本化し、平均差の95%信頼区間(円)を返す。
-    以前はbaseline_comparison()が点推定の差しか出しておらず、最終判定に必要な
-    不確実性の評価ができなかった（2026-10-25、外部監査3回目で指摘、追加）。
+    (methodology/verification_design.mdの3区分判定の根拠、固定合格条件
+    「AI回収率 > 1番人気単勝の回収率」methodology/v1_2026-10.md)を定量化する。
+
+    重要: 固定合格条件は回収率（投資合計に対する払戻合計の比率）の比較であり、
+    レースごとの純損益（円）の単純平均ではない。見送り（AI側stake:0）があると、
+    円ベースの純損益差は「1番人気が負けたレース」を一方的にAI優位としてカウントして
+    しまい、回収率ベースでは引き分け（双方0%）のケースでも「AI優位」という誤った
+    信頼区間を出す（2026-10-25、外部監査4回目で具体的な反例とともに指摘、修正）。
+
+    正しい実装: race_idでペアリングしたレース集合をブートストラップで再標本化し、
+    毎回**AI回収率と1番人気回収率をそれぞれ比率として計算してから差を取る**
+    （roi()と同じ定義: 払戻合計/投資合計）。これにより固定合格条件の指標と
+    信頼区間の対象が一致する。
     n<2では統計的に意味のある区間を作れないため、reliable=Falseで明示する。
     """
-    diffs = paired_net_diffs(ai_bets, favorite_bets)
-    n = len(diffs)
+    ai_sums = _race_level_sums(ai_bets)
+    fav_sums = _race_level_sums(favorite_bets)
+    common = sorted(set(ai_sums) & set(fav_sums))
+    n = len(common)
     if n == 0:
         return {"n": 0, "mean_diff": 0.0, "ci_low": None, "ci_high": None, "reliable": False}
-    mean_diff = sum(diffs) / n
+
+    point_diff = _roi_of_races(ai_sums, common) - _roi_of_races(fav_sums, common)
     if n < 2:
-        return {"n": n, "mean_diff": mean_diff, "ci_low": None, "ci_high": None, "reliable": False}
+        return {"n": n, "mean_diff": point_diff, "ci_low": None, "ci_high": None, "reliable": False}
+
     rng = random.Random(seed)
-    means = []
+    diffs = []
     for _ in range(resamples):
-        sample = [rng.choice(diffs) for _ in range(n)]
-        means.append(sum(sample) / n)
-    means.sort()
-    lo = means[max(0, int(0.025 * resamples))]
-    hi = means[min(resamples - 1, int(0.975 * resamples))]
-    return {"n": n, "mean_diff": mean_diff, "ci_low": lo, "ci_high": hi, "reliable": True}
+        sample = [rng.choice(common) for _ in range(n)]
+        ai_roi_resampled = _roi_of_races(ai_sums, sample)
+        fav_roi_resampled = _roi_of_races(fav_sums, sample)
+        diffs.append(ai_roi_resampled - fav_roi_resampled)
+    diffs.sort()
+    lo = diffs[max(0, int(0.025 * resamples))]
+    hi = diffs[min(resamples - 1, int(0.975 * resamples))]
+    return {"n": n, "mean_diff": point_diff, "ci_low": lo, "ci_high": hi, "reliable": True}
 
 
 def determine_tier(n_races: int, ci_low: float | None, ci_high: float | None,
                     min_races_final: int = 20) -> str:
     """methodology/verification_design.mdの3区分を機械的に決定する。
-    n_races: 結果の出た対象レース数（累計）。ci_low/ci_high: paired_diff_confidence_intervalの出力。
+    n_races: **paired_diff_confidence_intervalが実際にペアリングできたレース数(n)**を渡すこと。
+    AI台帳側のユニークレース数をそのまま渡すと、台帳不一致で信頼区間のサンプル数が
+    実際には少ないのに最終判定基準を満たしたと誤判定しうる
+    （2026-10-25、外部監査4回目で指摘、呼び出し側(monthly_review.py)を修正）。
+    ci_low/ci_high: paired_diff_confidence_intervalの出力（回収率の差、比率）。
     """
     if n_races < min_races_final or ci_low is None or ci_high is None:
         return "判断保留"
@@ -183,15 +201,28 @@ if __name__ == "__main__":
         {"race_id": f"r{i}", "stake": 100, "payout": 0} for i in range(25)
     ]  # 全敗
     pd = paired_diff_confidence_interval(ai_sample, fav_sample)
-    print(f"ペア差分95%信頼区間(円): {pd['ci_low']:.0f} - {pd['ci_high']:.0f}（n={pd['n']}）")
+    print(f"ペア差分(回収率)95%信頼区間: {pd['ci_low']:+.1%} 〜 {pd['ci_high']:+.1%}（n={pd['n']}）")
     assert pd["reliable"] is True
-    assert pd["ci_low"] > 0, "AIが常に+200円、favoriteが常に-100円の差なら下限もプラスのはず"
-    tier = determine_tier(25, pd["ci_low"], pd["ci_high"])
+    assert pd["ci_low"] > 0, "AIが常に300%回収、favoriteが常に0%なら下限もプラスのはず"
+    tier = determine_tier(pd["n"], pd["ci_low"], pd["ci_high"])
     assert tier == "優位性を支持する証拠が得られた", f"想定外のtier: {tier}"
     print(f"3区分判定: {tier}")
 
     tier_few = determine_tier(5, pd["ci_low"], pd["ci_high"])
     assert tier_few == "判断保留", "20レース未満は常に判断保留のはず"
+
+    # 回帰テスト(2026-10-25、外部監査4回目の反例): AIが全レース見送り(stake:0,payout:0)、
+    # favoriteは毎回5,000円賭けて全敗。回収率は両者とも0%で引き分け（AI優位ではない）はず。
+    # 円ベースの純損益差で判定していた旧実装は、これを「AI優位」と誤判定していた。
+    miss_sample = [{"race_id": f"m{i}", "stake": 0, "payout": 0} for i in range(20)]
+    fav_loss_sample = [{"race_id": f"m{i}", "stake": 5000, "payout": 0} for i in range(20)]
+    assert roi(miss_sample) == 0.0 and roi(fav_loss_sample) == 0.0
+    pd_miss = paired_diff_confidence_interval(miss_sample, fav_loss_sample)
+    tier_miss = determine_tier(pd_miss["n"], pd_miss["ci_low"], pd_miss["ci_high"])
+    assert tier_miss != "優位性を支持する証拠が得られた", (
+        f"全見送りvs全敗(両者roi 0%)で「支持」と判定されるのは誤り: {pd_miss}"
+    )
+    print(f"回帰テスト(全見送りvs全敗): tier={tier_miss}（「支持」にならないことを確認）")
 
     pd_n1 = paired_diff_confidence_interval(ai_sample[:1], fav_sample[:1])
     assert pd_n1["reliable"] is False, "n=1では信頼区間は計算不可のはず"

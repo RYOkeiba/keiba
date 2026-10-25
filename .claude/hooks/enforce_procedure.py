@@ -110,15 +110,28 @@ def check_pretooluse_write(payload: dict) -> int:
 
         entries = read_jsonl(AUDIT_LOG)
         matching_pass = [e for e in entries if e.get("race_id") == race_id and e.get("passed") is True]
-        if matching_pass:
-            if any(e.get("historical") is True for e in matching_pass):
-                print(
-                    f"情報: race_id={race_id} のPASSログは--historical（過去レース手順テスト）"
-                    f"モードで取得されたものです。本番の実レース収集であれば、--historical無しで"
-                    f"再実行して鮮度を確認することを推奨します。",
-                    file=sys.stderr,
-                )
+        non_historical_pass = [e for e in matching_pass if e.get("historical") is not True]
+        # ディレクトリ名に「テスト」を含む場合のみ、--historicalのPASSログを許可する
+        # （手順テスト・バックテストの正規の用途）。それ以外（本番の実レース収集）では、
+        # --historicalのPASSだけでは認めず、非historicalな新規監査を要求する。
+        # 以前は historical=True のPASSでも常に通していたため、過去レース手順テスト用の
+        # 緩いPASSログが本番のcollection.md作成にも使えてしまう抜け道があった
+        # （2026-10-25、外部監査4回目で指摘、修正）。
+        is_test_path = "テスト" in file_path
+        if is_test_path and matching_pass:
             continue
+        if non_historical_pass:
+            continue
+        if matching_pass:
+            # historicalなPASSしか無く、本番の実レース収集とみなされるパス
+            print(
+                f"ブロック: race_id={race_id} のPASSログは--historical（過去レース手順テスト用）"
+                f"のものしかありません。本番の実レース収集では--historical無しで"
+                f"`python3 scripts/race_data_audit.py {race_id}` を再実行してください"
+                f"（過去レース手順テストなら、レースディレクトリ名に「テスト」を含めること）。",
+                file=sys.stderr,
+            )
+            return 2
 
         print(
             f"ブロック: race_id={race_id} のcollection.mdを作成しようとしていますが、"
