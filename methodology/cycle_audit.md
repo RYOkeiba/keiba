@@ -241,6 +241,14 @@
     台帳に入ることは手順上想定していない。新しいフラグを追加する複雑化より、
     運用規律で担保する方が現時点では妥当と判断
 
+### 2026-10-26 判定（Discord webhook作り直し完了）
+- 対象: handover/approval_gates.md #2「Discord webhookの作り直し」
+- 経緯: 2026-10-25、持ち主がwebhook値を会話に貼ってしまい露出。作り直し→同名の環境変数
+  （KEIBA_DISCORD_WEBHOOK）に再設定することを依頼していた
+- 2026-10-26、持ち主から「作り直した」と連絡を受け、`scripts/notify_discord.py`で
+  【テスト】通知を送信（HTTP 204）。持ち主がDiscordでの受信を確認
+- 対応: approval_gates.md #2を✅完了に更新。値自体は一切表示・記録していない
+
 ## 適用ルール（重要）
 自動判別はここで常時行うが、**実際の変更適用は既存の承認ゲートを必ず通す**：
 - collection_spec.md / prediction_prompt.md の変更 → methodology/README.mdのルール
