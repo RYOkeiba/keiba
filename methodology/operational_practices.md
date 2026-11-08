@@ -4,7 +4,9 @@
 1. [役割](#役割)
 2. [Plan Modeの使用ルール](#plan-modeの使用ルール)
 3. [並列Subagentの使用ルール](#並列subagentの使用ルール)
-4. [適用ルール（重要）](#適用ルール重要)
+4. [結果記録の運用](#結果記録の運用)
+5. [prediction.mdの即時コミット](#predictionmdの即時コミット)
+6. [適用ルール（重要）](#適用ルール重要)
 
 ## 役割
 collection_spec.md・prediction_prompt.mdは「何を予想するか」のルール。
@@ -35,8 +37,28 @@ collection_spec.md・prediction_prompt.mdは「何を予想するか」のルー
     書かせるため競合しない。Discord通知・feedback_log.mdへの記載は、
     全Subagent完了後に主軸（本セッション）が一括で行う（通知の重複防止）。
 
+## 結果記録の運用（2026-11-09新設、ROP-1）
+結果の記録は、以下の**記録突合4原則**に従う（横断原則。methodology内の該当節に同一文面で置く）:
+1. 一次ソースの確定値で記録する
+2. 転記後は別経路で突合する
+3. 完了は実物の存在確認をもって言う
+4. 食い違いは訂正注記＋別コミットで直す
+
+具体的な運用:
+- 確定値は一次ソース（netkeiba確定ページ等）から取得する
+- 台帳（bets_ledger / favorite_ledger）・feedback_log.md は単一セッションが書く。
+  他セッションが記録済みの場合は新規記録せず、照合のみ行う
+- 記録直後にledger整合性チェック（ledger_consistency_warnings）を実行する
+- 登録・追記の「済み」は、実物の存在を確認してから言う（自己申告で済ませない）
+
+## prediction.mdの即時コミット（2026-11-09転記、ROP-2）
+- **prediction.mdは作成直後に、Discord通知と同じタイミングでgit commit
+  （可能ならpush）まで完了させる**（ローカルのみの状態を長時間残さない）。
+- 本ルールの正本は本節とする。feedback_log.mdの天皇賞秋2026の障害記録にある
+  同旨の記述は、経緯記録としてそちらに残す。
+
 ## 適用ルール（重要）
-- この2ルールは「Claude Codeの動かし方」であり、collection_spec.md /
+- 本ファイルのルールは「Claude Codeの動かし方」であり、collection_spec.md /
   prediction_prompt.mdの改訂ルール（1/4/7/10月・最大2箇所）の対象外。
   運用上の工夫として即時適用してよい。
 - ただし予想ロジックそのもの（型1-6の判断基準）には一切影響させない。
