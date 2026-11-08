@@ -1,3 +1,4 @@
 {"race_id": "202608040911", "race_name": "菊花賞", "date": "2026-10-25", "stake": 2000, "payout": 0, "predicted_prob": null, "bet_type": "単勝⑧", "methodology_version": "unknown（バージョン記録導入前の記録）"}
 {"race_id": "202608040911", "race_name": "菊花賞", "date": "2026-10-25", "stake": 1500, "payout": 0, "predicted_prob": null, "bet_type": "馬連⑧-⑩", "methodology_version": "unknown（バージョン記録導入前の記録）"}
 {"race_id": "202608040911", "race_name": "菊花賞", "date": "2026-10-25", "stake": 1500, "payout": 0, "predicted_prob": null, "bet_type": "馬連⑧-⑨", "methodology_version": "unknown（バージョン記録導入前の記録）"}
+{"race_id": "202605050211", "race_name": "アルゼンチン共和国杯", "date": "2026-11-08", "stake": 5000, "payout": 0, "predicted_prob": 18, "bet_type": "単勝(4番ミラージュナイト)", "methodology_version": "collection_spec@72e3bd0, prediction_prompt@3dc8d7f"}
