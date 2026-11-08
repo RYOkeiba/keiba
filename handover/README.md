@@ -13,6 +13,7 @@
 | [keiba.md](./keiba.md) | 競馬課長の詳細版（本番cron・帳簿構造・予約タスク・判定基準） | ✅ 保存済み（第2便、2026-10-25） |
 | [approval_gates.md](./approval_gates.md) | 持ち主承認ゲートのチェックリスト | ✅ 保存済み |
 | [parallel_run_plan.md](./parallel_run_plan.md) / [parallel_run_log.md](./parallel_run_log.md) | 並走期間(10/31-11/1,11/7-8)の動作確認プロセス | ✅ 保存済み |
+| [2026-11-08_handover.md](./2026-11-08_handover.md) | 旧・競馬課長環境消滅→代行クラウドセッションの申し送り(経緯・不備対応・自動化再開・未解決事項) | ✅ 保存済み（最新） |
 | bucho.md | 旧投資部長の詳細版 | ⏳ サーバー内・必要なら依頼（keiba.md §6より） |
 | stock.md | 株課長の詳細版（自動売買の仕組み・停止手順） | ⏳ サーバー内・必要なら依頼 |
 | migration_plan.md | サーバー→クラウド移行の詳細手順 | ⏳ サーバー内・必要なら依頼 |
