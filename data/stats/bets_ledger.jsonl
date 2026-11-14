@@ -4,3 +4,4 @@
 {"race_id": "202605050211", "race_name": "アルゼンチン共和国杯", "date": "2026-11-08", "stake": 5000, "payout": 0, "predicted_prob": 18, "bet_type": "単勝(4番ミラージュナイト)", "methodology_version": "collection_spec@72e3bd0, prediction_prompt@3dc8d7f"}
 {"race_id": "202608050211", "race_name": "みやこS", "date": "2026-11-08", "stake": 5000, "payout": 0, "predicted_prob": 28, "bet_type": "単勝(10番ムルソー)", "methodology_version": "collection_spec@72e3bd0, prediction_prompt@3dc8d7f"}
 {"race_id": "202605050311", "race_name": "武蔵野S", "date": "2026-11-14", "stake": 5000, "payout": 0, "predicted_prob": 25, "bet_type": "単勝(7番ヘニーガイスト)", "methodology_version": "collection_spec@8e69c0d, prediction_prompt@8e69c0d"}
+{"race_id": "202608050311", "race_name": "デイリー杯2歳S", "date": "2026-11-14", "stake": 5000, "payout": 0, "predicted_prob": 30, "bet_type": "単勝(8番キューティボンド)", "methodology_version": "collection_spec@8e69c0d, prediction_prompt@8e69c0d"}
