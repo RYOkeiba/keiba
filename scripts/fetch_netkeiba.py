@@ -14,7 +14,8 @@ MIN_INTERVAL_SEC = 2.0
 _last_fetch = 0.0
 
 ENCODING_BY_HOST = {
-    "db.netkeiba.com": "euc-jp",
+    "db.netkeiba.com": "utf-8",  # 2026-11-14訂正: euc-jpは誤り(サイト側がutf-8に移行済み)。
+    # errors="replace"のため文字化けのまま気づかれず収集され続けていた(武蔵野S収集時に発見)。
     "race.netkeiba.com": "utf-8",
     "jra.go.jp": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み
     "gkeiba51.com": "utf-8",  # 2026-10-25 許可リスト反映・動作確認済み(粗品氏予想の取得元)
