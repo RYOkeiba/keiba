@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 data/.audit_log.jsonl
 data/.discord_log.jsonl
+
+# unrelated side project (own nested git repo, never tracked here)
+/prism-breach/
