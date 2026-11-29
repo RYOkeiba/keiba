@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from build_features import build_feature_matrix  # noqa: E402
 from race_model import DEFAULT_FEATURE_COLUMNS, feature_importance, predict_proba, train_race_model, vectorize  # noqa: E402
 from time_series_split import assert_no_leak, train_valid_test_split  # noqa: E402
-from run_grid_search import best_by_sharpe, run_grid_search  # noqa: E402
+from run_grid_search import best_by_sharpe, format_table, run_grid_search  # noqa: E402
 from fetch_historical_results import RACE_CACHE_PATH, cache_to_feature_rows, load_json_cache  # noqa: E402
 from probability_model import market_implied_probabilities  # noqa: E402
 from compute_backtest_stats import calibration_bins, roi, roi_excluding_max_payout, sharpe_ratio  # noqa: E402
@@ -114,26 +114,43 @@ def main() -> None:
     grid = run_grid_search(ev_rows, shrinkages, thresholds, stake=100, min_bets=20)
     best = best_by_sharpe(grid)
 
+    print("\n=== グリッド全体(shrinkage×EV閾値) ===")
+    print(format_table(grid))
+
     baseline_bets = favorite_baseline_bets(ev_rows)
     baseline_roi = roi(baseline_bets) if baseline_bets else None
     baseline_sr = sharpe_ratio(baseline_bets)
 
     print("\n=== 最良シャープレシオ条件(Test) ===")
     if best:
-        best_bets_sr = None  # simulate_thresholds内部で計算済みのsharpeをそのまま使う
+        from ev_sharpe_simulator import generate_bets_at_threshold
+        best_bets = generate_bets_at_threshold(
+            ev_rows, best["threshold"], stake=100, shrinkage=best["shrinkage"]
+        )
+        best_sr = sharpe_ratio(best_bets)
+        n_wins = sum(1 for b in best_bets if b["payout"] > 0)
         print(f"  shrinkage={best['shrinkage']} threshold={best['threshold']:+.2f}")
-        print(f"  的中数(n_bets)={best['n_bets']}")
+        print(f"  賭け件数(n_bets)={best['n_bets']}  的中数={n_wins}（的中率={n_wins/best['n_bets']:.1%}）")
         print(f"  全体ROI={best['roi']:.1%}" if best['roi'] is not None else "  全体ROI=N/A")
         print(f"  外れ値除外ROI={best['roi_excluding_max_payout']:.1%}"
               if best['roi_excluding_max_payout'] is not None else "  外れ値除外ROI=N/A")
-        print(f"  シャープレシオ={best['sharpe']:.3f}" if best['sharpe'] is not None else "  シャープレシオ=N/A")
-        print(f"  キャリブレーション誤差(この縮小度での)={best['calibration_error']}")
+        print(f"  平均リターン率={best_sr['mean_return']:+.1%}  STD(標準偏差)={best_sr['std_return']:.1%}"
+              if best_sr["reliable"] else "  平均リターン率/STD=N/A")
+        print(f"  シャープレシオ={best['sharpe']:.4f}" if best['sharpe'] is not None else "  シャープレシオ=N/A")
+        print(f"  キャリブレーション誤差(この縮小度での)={best['calibration_error']:.4f}")
     else:
         print("  サンプル不足等により選定不可(insufficient_sample)")
 
+    baseline_wins = sum(1 for b in baseline_bets if b["payout"] > 0)
     print("\n=== ベースライン(1番人気単勝、Test) ===")
-    print(f"  n={len(baseline_bets)} ROI={baseline_roi:.1%}" if baseline_roi is not None else "  N/A")
-    print(f"  シャープレシオ={baseline_sr['sharpe']}" if baseline_sr["reliable"] else "  シャープレシオ=N/A(信頼不可)")
+    print(f"  n={len(baseline_bets)} 的中数={baseline_wins}（的中率={baseline_wins/len(baseline_bets):.1%}）"
+          if baseline_bets else "  N/A")
+    print(f"  ROI={baseline_roi:.1%}" if baseline_roi is not None else "  ROI=N/A")
+    if baseline_sr["reliable"]:
+        print(f"  平均リターン率={baseline_sr['mean_return']:+.1%}  STD={baseline_sr['std_return']:.1%}  "
+              f"シャープレシオ={baseline_sr['sharpe']:.4f}")
+    else:
+        print("  シャープレシオ=N/A(信頼不可)")
 
     if best and baseline_roi is not None:
         from ev_sharpe_simulator import evaluate_pdca_adoption
