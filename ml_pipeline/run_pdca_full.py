@@ -77,9 +77,12 @@ def main() -> None:
     print(f"[分割] Train={len(split['train'])}行 / Valid={len(split['valid'])}行 / "
           f"Test={len(split['test'])}行（リークチェックOK）")
 
-    train_matrix = build_feature_matrix(split["train"], min_jockey_rides=5)
-    valid_matrix = build_feature_matrix(split["valid"], min_jockey_rides=5)
-    test_matrix = build_feature_matrix(split["test"], min_jockey_rides=5)
+    # history_poolに全期間(rows)を渡す: Valid/Testの特徴量生成にもTrain期間の過去走を
+    # 正しく使わせるため(build_features.pyの「性能・正確性上の注意」参照、日付フィルタで
+    # リークは防がれる)
+    train_matrix = build_feature_matrix(split["train"], history_pool=rows, min_jockey_rides=5)
+    valid_matrix = build_feature_matrix(split["valid"], history_pool=rows, min_jockey_rides=5)
+    test_matrix = build_feature_matrix(split["test"], history_pool=rows, min_jockey_rides=5)
 
     feature_cols = DEFAULT_FEATURE_COLUMNS
     X_train, y_train, race_ids_train, fit_stats = vectorize(train_matrix, feature_cols)

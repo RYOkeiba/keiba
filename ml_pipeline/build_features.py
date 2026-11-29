@@ -31,8 +31,22 @@
 「芝/ダート別の直近着順成績」(surface_recent_form)を代替指標として採用する
 (賞金そのものではなく着順ベースの近似。将来、賞金データ取得が必要と判断されれば
 別タスクとして追加する)。
+
+⚠️ 性能・正確性上の注意(2026-11-29、4.6万行の実データ投入時に発覚・修正):
+1. build_feature_matrix()は元々「対象行の集合」をそのまま履歴探索プールとしても使っていた。
+   これではValid/Testの特徴量を作る際にTrain期間の過去走が見えず、実際には2走目以降の馬が
+   「新馬」と誤判定される(=特徴量が不当にスパースになる)バグがあった。
+   target_rows(特徴量を作る対象)とhistory_pool(履歴探索に使えるプール、通常は
+   Train+Valid+Testの全期間)を分離し、日付フィルタ(as_of_date未満のみ)でリークは防ぎつつ、
+   対象期間より前の全履歴を正しく使えるようにした。
+2. 素朴な実装は対象行ごとにhistory_poolを毎回線形走査するためO(n×m)になり、
+   数万行規模では実用的な時間で終わらない。馬ID別・(騎手,コース)別・(調教師,コース)別に
+   日付ソート済みインデックスを1回だけ構築し、各行の処理をbisect(二分探索)でO(log n)に
+   した(全体でO((n+m) log m)程度)。
 """
 from __future__ import annotations
+
+import bisect
 
 from time_series_split import parse_date
 
@@ -70,32 +84,33 @@ def assert_no_leak(history_rows: list[dict], as_of_date: str, date_key: str = "r
 def _past_rows(all_rows: list[dict], key: str, key_value, as_of_date: str,
                 date_key: str = "race_date") -> list[dict]:
     """all_rowsのうちkeyがkey_valueに一致し、date_keyがas_of_dateより前の行だけを
-    日付昇順で返す(フィルタそのものがリーク防止の実体)。
+    日付昇順で返す(フィルタそのものがリーク防止の実体)。小規模・単発呼び出し向け
+    (O(n)線形走査。大量データをまとめて処理する場合は build_feature_matrix の
+    インデックス方式を使うこと)。
     """
     as_of = parse_date(as_of_date)
     rows = [r for r in all_rows if r.get(key) == key_value and parse_date(r[date_key]) < as_of]
     return sorted(rows, key=lambda r: parse_date(r[date_key]))
 
 
-def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str) -> tuple[dict, dict]:
-    """1頭の過去成績から特徴量を作る。戻り値は (features, missing_reasons)。
-    missing_reasonsに載った項目は欠損であり、features側はNoneになる
-    (0や平均で埋めない。methodology/collection_spec.mdの欠損表記ルールと同じ思想)。
-    """
-    past = _past_rows(all_rows, "horse_id", horse_id, as_of_date)
-    assert_no_leak(past, as_of_date)  # 生成に使う直前にも二重チェック(多重防御)
+_NO_HISTORY_COLS = [
+    "avg_finish_last3", "last_finish_position", "last_time_diff_sec",
+    "days_since_last_race", "body_weight_diff_last", "win_rate_lifetime",
+    "turf_recent_avg_finish", "dirt_recent_avg_finish",
+]
 
+
+def _horse_form_from_past(past: list[dict], as_of_date: str) -> tuple[dict, dict]:
+    """既に「対象馬・日付昇順・as_of_date未満」でフィルタ済みのpastから特徴量を作る
+    (実際の計算ロジック本体。horse_form_features()とbuild_feature_matrix()の
+    高速パスの両方からここを呼ぶ、単一のソースオブトゥルース)。
+    """
     features: dict = {}
     missing: dict = {}
 
     features["n_past_races"] = len(past)
     if not past:
-        no_history_cols = [
-            "avg_finish_last3", "last_finish_position", "last_time_diff_sec",
-            "days_since_last_race", "body_weight_diff_last", "win_rate_lifetime",
-            "turf_recent_avg_finish", "dirt_recent_avg_finish",
-        ]
-        for col in no_history_cols:
+        for col in _NO_HISTORY_COLS:
             features[col] = None
             missing[col] = "該当なし（過去走が無い新馬等）"
         return features, missing
@@ -115,10 +130,10 @@ def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str) ->
     if features["last_time_diff_sec"] is None:
         missing["last_time_diff_sec"] = "未取得（ソースに存在しない）"
 
-    last_race_date = parse_date(past[-1]["race_date"])
+    last_race_date = parse_date(last_row["race_date"])
     features["days_since_last_race"] = (parse_date(as_of_date) - last_race_date).days
 
-    last_bw_diff = past[-1].get("body_weight_diff")
+    last_bw_diff = last_row.get("body_weight_diff")
     features["body_weight_diff_last"] = last_bw_diff
     if last_bw_diff is None:
         missing["body_weight_diff_last"] = "未取得（未発表）"
@@ -140,63 +155,116 @@ def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str) ->
     return features, missing
 
 
-def _conditional_win_rate(all_rows: list[dict], filters: dict, as_of_date: str,
-                           min_rides: int = 5) -> tuple[float | None, int]:
-    """filtersの全条件に一致し、かつas_of_dateより前の行だけを対象にtarget_modの
-    勝率を計算する(騎手・調教師の条件別成績の共通ロジック)。サンプル不足ならNoneを返す
-    (data/backtest/kikuka_ev_lesson.mdの教訓=小サンプル統計のウィナーズカース対策)。
+def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str) -> tuple[dict, dict]:
+    """1頭の過去成績から特徴量を作る(小規模・単発呼び出し向け、O(n)線形走査)。
+    戻り値は (features, missing_reasons)。
     """
-    as_of = parse_date(as_of_date)
-    past = [r for r in all_rows
-            if all(r.get(k) == v for k, v in filters.items()) and parse_date(r["race_date"]) < as_of]
+    past = _past_rows(all_rows, "horse_id", horse_id, as_of_date)
+    assert_no_leak(past, as_of_date)  # 生成に使う直前にも二重チェック(多重防御)
+    return _horse_form_from_past(past, as_of_date)
+
+
+def _win_rate_from_past(past: list[dict], min_rides: int) -> tuple[float | None, int]:
+    """既にフィルタ済みのpastからtarget_modの勝率を計算する(計算ロジック本体)。
+    サンプル不足ならNoneを返す(data/backtest/kikuka_ev_lesson.mdの教訓=
+    小サンプル統計のウィナーズカース対策)。
+    """
     n = len(past)
     if n < min_rides:
         return None, n
     return sum(target_mod(r) for r in past) / n, n
 
 
-def jockey_course_stats(all_rows: list[dict], jockey_id: str, course_id: str,
-                         as_of_date: str, min_rides: int = 5) -> tuple[dict, dict]:
-    """騎手の「当該競馬場・距離・馬場状態」条件別成績(collection_spec.md必須項目)。"""
-    win_rate, n = _conditional_win_rate(
-        all_rows, {"jockey_id": jockey_id, "course_id": course_id}, as_of_date, min_rides
-    )
+def _win_rate_feature_dict(past: list[dict], min_rides: int, feature_prefix: str) -> tuple[dict, dict]:
+    win_rate, n = _win_rate_from_past(past, min_rides)
     if win_rate is None:
         return (
-            {"jockey_course_win_rate": None, "jockey_course_n": n},
-            {"jockey_course_win_rate": f"未取得（サンプル不足: {n}件 < {min_rides}件）"},
+            {f"{feature_prefix}_win_rate": None, f"{feature_prefix}_n": n},
+            {f"{feature_prefix}_win_rate": f"未取得（サンプル不足: {n}件 < {min_rides}件）"},
         )
-    return {"jockey_course_win_rate": win_rate, "jockey_course_n": n}, {}
+    return {f"{feature_prefix}_win_rate": win_rate, f"{feature_prefix}_n": n}, {}
+
+
+def _filtered_past(all_rows: list[dict], filters: dict, as_of_date: str) -> list[dict]:
+    as_of = parse_date(as_of_date)
+    return [r for r in all_rows
+            if all(r.get(k) == v for k, v in filters.items()) and parse_date(r["race_date"]) < as_of]
+
+
+def jockey_course_stats(all_rows: list[dict], jockey_id: str, course_id: str,
+                         as_of_date: str, min_rides: int = 5) -> tuple[dict, dict]:
+    """騎手の「当該競馬場・距離・馬場状態」条件別成績(collection_spec.md必須項目、
+    小規模・単発呼び出し向けO(n)線形走査)。"""
+    past = _filtered_past(all_rows, {"jockey_id": jockey_id, "course_id": course_id}, as_of_date)
+    return _win_rate_feature_dict(past, min_rides, "jockey_course")
 
 
 def trainer_course_stats(all_rows: list[dict], trainer_id: str, course_id: str,
                           as_of_date: str, min_rides: int = 5) -> tuple[dict, dict]:
-    """調教師の「当該競馬場・距離・馬場状態」条件別成績(騎手版と対称、collection_spec.md必須項目)。"""
-    win_rate, n = _conditional_win_rate(
-        all_rows, {"trainer_id": trainer_id, "course_id": course_id}, as_of_date, min_rides
-    )
-    if win_rate is None:
-        return (
-            {"trainer_course_win_rate": None, "trainer_course_n": n},
-            {"trainer_course_win_rate": f"未取得（サンプル不足: {n}件 < {min_rides}件）"},
-        )
-    return {"trainer_course_win_rate": win_rate, "trainer_course_n": n}, {}
+    """調教師の条件別成績(騎手版と対称、小規模・単発呼び出し向けO(n)線形走査)。"""
+    past = _filtered_past(all_rows, {"trainer_id": trainer_id, "course_id": course_id}, as_of_date)
+    return _win_rate_feature_dict(past, min_rides, "trainer_course")
 
 
-def build_feature_matrix(all_rows: list[dict], min_jockey_rides: int = 5) -> list[dict]:
-    """全走データから、1走=1行の特徴量行列を作る。
-    各行は as_of_date = その走のrace_date として、厳密にそれより前のデータのみを使う。
+def _build_sorted_index(pool_with_ord: list[tuple[int, dict]], key_fn) -> dict:
+    """pool_with_ord((日付序数, 行)のリスト)を key_fn(行) でグルーピングし、
+    各グループを日付序数昇順にソートして返す(bisect探索の前提条件)。
     """
+    groups: dict = {}
+    for o, r in pool_with_ord:
+        groups.setdefault(key_fn(r), []).append((o, r))
+    for k in groups:
+        groups[k].sort(key=lambda t: t[0])
+    return groups
+
+
+def _past_before(index: dict, key, as_of_ord: int) -> list[dict]:
+    """indexの該当グループから、日付序数がas_of_ord未満の行だけをO(log n)で取り出す。"""
+    bucket = index.get(key)
+    if not bucket:
+        return []
+    ords = [o for o, _ in bucket]
+    cutoff = bisect.bisect_left(ords, as_of_ord)
+    return [r for _, r in bucket[:cutoff]]
+
+
+def build_feature_matrix(
+    target_rows: list[dict],
+    history_pool: list[dict] | None = None,
+    min_jockey_rides: int = 5,
+) -> list[dict]:
+    """target_rowsの各行について1走=1行の特徴量を作る。
+    history_pool(省略時はtarget_rows自身、後方互換)の中から「対象行の日付より
+    厳密に前」のデータだけを使う。Train/Valid/Testに分割した後は、Valid・Testの
+    特徴量にもTrain期間の履歴を正しく使わせるため、history_poolには分割前の
+    全期間データを渡すこと(本ファイル冒頭のdocstring「性能・正確性上の注意」参照)。
+    """
+    if history_pool is None:
+        history_pool = target_rows
+
+    def ordinal(r: dict) -> int:
+        return parse_date(r["race_date"]).toordinal()
+
+    pool_with_ord = [(ordinal(r), r) for r in history_pool]
+    horse_index = _build_sorted_index(pool_with_ord, lambda r: r["horse_id"])
+    jockey_index = _build_sorted_index(pool_with_ord, lambda r: (r["jockey_id"], r.get("course_id")))
+    trainer_index = _build_sorted_index(pool_with_ord, lambda r: (r["trainer_id"], r.get("course_id")))
+
     out = []
-    for row in all_rows:
+    for row in target_rows:
+        as_of_ord = ordinal(row)
         as_of = row["race_date"]
-        form_feats, form_missing = horse_form_features(all_rows, row["horse_id"], as_of)
-        jockey_feats, jockey_missing = jockey_course_stats(
-            all_rows, row["jockey_id"], row.get("course_id", ""), as_of, min_jockey_rides
-        )
-        trainer_feats, trainer_missing = trainer_course_stats(
-            all_rows, row["trainer_id"], row.get("course_id", ""), as_of, min_jockey_rides
-        )
+
+        horse_past = _past_before(horse_index, row["horse_id"], as_of_ord)
+        assert_no_leak(horse_past, as_of)
+        form_feats, form_missing = _horse_form_from_past(horse_past, as_of)
+
+        jockey_past = _past_before(jockey_index, (row["jockey_id"], row.get("course_id")), as_of_ord)
+        jockey_feats, jockey_missing = _win_rate_feature_dict(jockey_past, min_jockey_rides, "jockey_course")
+
+        trainer_past = _past_before(trainer_index, (row["trainer_id"], row.get("course_id")), as_of_ord)
+        trainer_feats, trainer_missing = _win_rate_feature_dict(trainer_past, min_jockey_rides, "trainer_course")
+
         out.append({
             "race_id": row["race_id"],
             "race_date": row["race_date"],
@@ -216,6 +284,8 @@ def build_feature_matrix(all_rows: list[dict], min_jockey_rides: int = 5) -> lis
 
 
 if __name__ == "__main__":
+    import time
+
     # 自己テスト用の合成データ(実データはfetch_historical_results.pyの担当)。
     # 馬Aは3走、馬Bは0走(新馬)という前提で、リーク無し・欠損明示を確認する。
     rows = [
@@ -288,13 +358,53 @@ if __name__ == "__main__":
     assert tfeats["trainer_course_win_rate"] == 1 / 2 and tmissing == {}, tfeats
     print(f"trainer_course_stats: {tfeats}")
 
-    # build_feature_matrix 全体の自己テスト: 対象走自身の情報が特徴量に混ざっていないか
+    # build_feature_matrix 全体の自己テスト(history_pool省略=後方互換、全行を自分自身の
+    # プールとして使う従来動作): 対象走自身の情報が特徴量に混ざっていないか
     matrix = build_feature_matrix(rows, min_jockey_rides=2)
     row_a4 = next(m for m in matrix if m["race_id"] == "r4" and m["horse_id"] == "A")
     assert row_a4["n_past_races"] == 3, "対象走(r4)自身を過去走数に数えてはいけない"
     assert row_a4["target"] == 1 and row_a4["target_mod"] == 1, "r4は単独1着なのでtarget=target_mod=1"
     row_b4 = next(m for m in matrix if m["race_id"] == "r4" and m["horse_id"] == "B")
     assert row_b4["target"] == 0 and row_b4["missing_reasons"]["avg_finish_last3"]
-    print(f"build_feature_matrix: {len(matrix)}行生成、対象走自身の混入無しを確認")
+    print(f"build_feature_matrix(history_pool省略): {len(matrix)}行生成、対象走自身の混入無しを確認")
+
+    # history_poolを明示的に分離するケース(Valid/Test用の正しい使い方)の回帰テスト:
+    # r1-r3を「Train」、r4を「Test」とみなし、Testの特徴量を作る際にhistory_poolとして
+    # 全データ(r1-r4)を渡すと、Train期間の過去走(r1-r3)が正しく見えるはず
+    # (2026-11-29に発見したバグ: history_poolを対象行自身に限定すると、Testの馬Aは
+    # 「過去走0件の新馬」に誤判定されていた)
+    test_only_rows = [r for r in rows if r["race_id"] == "r4"]
+    matrix_isolated = build_feature_matrix(test_only_rows, history_pool=test_only_rows, min_jockey_rides=2)
+    row_a4_isolated = next(m for m in matrix_isolated if m["horse_id"] == "A")
+    assert row_a4_isolated["n_past_races"] == 0, (
+        "history_poolをTest自身に限定した場合、r1-r3が見えず誤って新馬扱いになるはず"
+        "(これが修正前のバグの再現)"
+    )
+    matrix_full_pool = build_feature_matrix(test_only_rows, history_pool=rows, min_jockey_rides=2)
+    row_a4_full_pool = next(m for m in matrix_full_pool if m["horse_id"] == "A")
+    assert row_a4_full_pool["n_past_races"] == 3, (
+        f"history_poolに全期間(r1-r4)を渡せば、Train期間のr1-r3が正しく過去走として"
+        f"見えるはず: {row_a4_full_pool}"
+    )
+    print("build_feature_matrix(history_pool分離): Train期間の履歴がTest特徴量に正しく反映されることを確認"
+          "(history_pool省略時は従来通り新馬誤判定になることも再現確認)")
+
+    # 性能確認: 1万行規模でも数秒以内に終わることを確認(O(n^2)の素朴実装では終わらない規模)
+    perf_rows = []
+    for i in range(2000):
+        for leg in range(5):  # 1頭5走、計1万行
+            perf_rows.append({
+                "race_id": f"perf_r{i}_{leg}", "race_date": f"2024-{(leg % 12) + 1:02d}-{(i % 27) + 1:02d}",
+                "horse_id": f"h{i}", "jockey_id": f"j{i % 50}", "trainer_id": f"t{i % 30}",
+                "course_id": "tokyo_turf_1600", "surface": "turf", "draw": (i % 8) + 1,
+                "odds": 3.0, "popularity": 1, "finish_position": (leg % 10) + 1, "time_diff_sec": 0.3,
+                "body_weight_diff": 0,
+            })
+    t0 = time.monotonic()
+    perf_matrix = build_feature_matrix(perf_rows, history_pool=perf_rows, min_jockey_rides=5)
+    elapsed = time.monotonic() - t0
+    assert len(perf_matrix) == len(perf_rows)
+    assert elapsed < 15.0, f"1万行規模が{elapsed:.1f}秒かかっている(インデックス方式が機能していない可能性)"
+    print(f"性能確認: {len(perf_rows)}行を{elapsed:.2f}秒で処理(O(n^2)なら数万秒オーダーのはず)")
 
     print("build_features.py 自己テストすべてOK")

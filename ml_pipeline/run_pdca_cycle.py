@@ -82,9 +82,9 @@ def main() -> None:
     print(f"[分割] Train={len(split['train'])}行 / Valid={len(split['valid'])}行 / "
           f"Test={len(split['test'])}行（リークチェックOK）")
 
-    train_matrix = build_feature_matrix(split["train"], min_jockey_rides=1)
-    valid_matrix = build_feature_matrix(split["valid"], min_jockey_rides=1)
-    test_matrix = build_feature_matrix(split["test"], min_jockey_rides=1)
+    train_matrix = build_feature_matrix(split["train"], history_pool=rows, min_jockey_rides=1)
+    valid_matrix = build_feature_matrix(split["valid"], history_pool=rows, min_jockey_rides=1)
+    test_matrix = build_feature_matrix(split["test"], history_pool=rows, min_jockey_rides=1)
 
     # jockey_id/draw等が元データに無いため、実質的に効く特徴量はavg_finish_last3は
     # そもそもこのデータセットには過去走情報が無く(last3は別フィールドで未使用)、
