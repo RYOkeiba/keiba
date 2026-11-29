@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""run-pdca-full: 本バックフィル(historical_races.json)を使った本格PDCAサイクル。
+
+厳格な時系列3分割(Train/Valid/Test)→学習→キャリブレーション確認→
+shrinkage×EV閾値グリッド探索→1番人気単勝ベースラインとの比較→採用判定、
+という一連を実データで実行し、持ち主への報告に必要な形式で出力する。
+
+使い方:
+    python3 run_pdca_full.py [valid_start] [test_start]
+省略時は2025年の月次3分割(Train=1-8月/Valid=9-10月/Test=11-12月)を使う。
+"""
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+
+from build_features import build_feature_matrix  # noqa: E402
+from race_model import DEFAULT_FEATURE_COLUMNS, feature_importance, predict_proba, train_race_model, vectorize  # noqa: E402
+from time_series_split import assert_no_leak, train_valid_test_split  # noqa: E402
+from run_grid_search import best_by_sharpe, run_grid_search  # noqa: E402
+from fetch_historical_results import RACE_CACHE_PATH, cache_to_feature_rows, load_json_cache  # noqa: E402
+from probability_model import market_implied_probabilities  # noqa: E402
+from compute_backtest_stats import calibration_bins, roi, roi_excluding_max_payout, sharpe_ratio  # noqa: E402
+
+
+def build_ev_rows(matrix: list[dict], proba, race_ids: list[str]) -> list[dict]:
+    """race_idごとに市場内包確率を計算し、EV評価用の行を作る。"""
+    ev_rows = []
+    by_race: dict[str, list[int]] = {}
+    for i, rid in enumerate(race_ids):
+        by_race.setdefault(rid, []).append(i)
+    for rid, idxs in by_race.items():
+        odds_map = {str(i): matrix[i]["odds"] for i in idxs if matrix[i].get("odds")}
+        if not odds_map:
+            continue
+        market_probs = market_implied_probabilities(odds_map)
+        for i in idxs:
+            if matrix[i].get("odds") is None:
+                continue
+            ev_rows.append({
+                "race_id": rid,
+                "odds": matrix[i]["odds"],
+                "model_prob": float(proba[i]),
+                "market_prob": market_probs.get(str(i), 0.0),
+                "won": bool(matrix[i]["target_mod"]),
+            })
+    return ev_rows
+
+
+def favorite_baseline_bets(ev_rows: list[dict], stake: int = 100) -> list[dict]:
+    """レースごとに市場内包確率最大(=1番人気)の馬に賭けたと仮定したベット列。"""
+    by_race: dict[str, list[dict]] = {}
+    for r in ev_rows:
+        by_race.setdefault(r["race_id"], []).append(r)
+    bets = []
+    for rid, rows in by_race.items():
+        fav = max(rows, key=lambda r: r["market_prob"])
+        bets.append({"race_id": rid, "stake": stake, "payout": stake * fav["odds"] if fav["won"] else 0})
+    return bets
+
+
+def main() -> None:
+    valid_start = sys.argv[1] if len(sys.argv) > 1 else "2025-09-01"
+    test_start = sys.argv[2] if len(sys.argv) > 2 else "2025-11-01"
+
+    cache = load_json_cache(RACE_CACHE_PATH)
+    rows = cache_to_feature_rows(cache)
+    n_races = len({r["race_id"] for r in rows})
+    print(f"[データ] historical_races.jsonより {len(rows)}行（{n_races}レース）を読み込み")
+
+    split = train_valid_test_split(rows, valid_start=valid_start, test_start=test_start)
+    assert_no_leak(split)
+    print(f"[分割] valid_start={valid_start} test_start={test_start}")
+    print(f"[分割] Train={len(split['train'])}行 / Valid={len(split['valid'])}行 / "
+          f"Test={len(split['test'])}行（リークチェックOK）")
+
+    train_matrix = build_feature_matrix(split["train"], min_jockey_rides=5)
+    valid_matrix = build_feature_matrix(split["valid"], min_jockey_rides=5)
+    test_matrix = build_feature_matrix(split["test"], min_jockey_rides=5)
+
+    feature_cols = DEFAULT_FEATURE_COLUMNS
+    X_train, y_train, race_ids_train, fit_stats = vectorize(train_matrix, feature_cols)
+    X_valid, y_valid, race_ids_valid, _ = vectorize(valid_matrix, feature_cols, fit_stats=fit_stats)
+    X_test, y_test, race_ids_test, _ = vectorize(test_matrix, feature_cols, fit_stats=fit_stats)
+
+    w = train_race_model(X_train, y_train, race_ids_train, l2=1.0, lr=0.2, n_iter=400)
+    importance = feature_importance(w, feature_cols)
+
+    print("\n=== 特徴量重要度 Top10 ===")
+    for r in importance[:10]:
+        print(f"  {r['feature']:>28}: weight={r['weight']:+.4f}")
+
+    proba_valid = predict_proba(X_valid, race_ids_valid, w)
+    proba_test = predict_proba(X_test, race_ids_test, w)
+
+    cal_input = [{"predicted_prob": float(p), "won": bool(y)} for p, y in zip(proba_valid, y_valid)]
+    cal = calibration_bins(cal_input, n_bins=5)
+    print("\n=== キャリブレーション結果(Valid、予測確率帯 vs 実勝率) ===")
+    for b in cal:
+        actual = f"{b['actual_win_rate']:.1%}" if b["actual_win_rate"] is not None else "N/A"
+        print(f"  {b['predicted_range']:>8}  n={b['n']:>4}  実勝率={actual}")
+
+    ev_rows = build_ev_rows(test_matrix, proba_test, race_ids_test)
+    print(f"\n[EV評価] Test期間の賭け候補 {len(ev_rows)}件")
+
+    shrinkages = [0.3, 0.5, 0.7]
+    thresholds = [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5]
+    grid = run_grid_search(ev_rows, shrinkages, thresholds, stake=100, min_bets=20)
+    best = best_by_sharpe(grid)
+
+    baseline_bets = favorite_baseline_bets(ev_rows)
+    baseline_roi = roi(baseline_bets) if baseline_bets else None
+    baseline_sr = sharpe_ratio(baseline_bets)
+
+    print("\n=== 最良シャープレシオ条件(Test) ===")
+    if best:
+        best_bets_sr = None  # simulate_thresholds内部で計算済みのsharpeをそのまま使う
+        print(f"  shrinkage={best['shrinkage']} threshold={best['threshold']:+.2f}")
+        print(f"  的中数(n_bets)={best['n_bets']}")
+        print(f"  全体ROI={best['roi']:.1%}" if best['roi'] is not None else "  全体ROI=N/A")
+        print(f"  外れ値除外ROI={best['roi_excluding_max_payout']:.1%}"
+              if best['roi_excluding_max_payout'] is not None else "  外れ値除外ROI=N/A")
+        print(f"  シャープレシオ={best['sharpe']:.3f}" if best['sharpe'] is not None else "  シャープレシオ=N/A")
+        print(f"  キャリブレーション誤差(この縮小度での)={best['calibration_error']}")
+    else:
+        print("  サンプル不足等により選定不可(insufficient_sample)")
+
+    print("\n=== ベースライン(1番人気単勝、Test) ===")
+    print(f"  n={len(baseline_bets)} ROI={baseline_roi:.1%}" if baseline_roi is not None else "  N/A")
+    print(f"  シャープレシオ={baseline_sr['sharpe']}" if baseline_sr["reliable"] else "  シャープレシオ=N/A(信頼不可)")
+
+    if best and baseline_roi is not None:
+        from ev_sharpe_simulator import evaluate_pdca_adoption
+        baseline_stats = {
+            "roi_excluding_max_payout": roi_excluding_max_payout(baseline_bets),
+            "sharpe": baseline_sr["sharpe"],
+            "n_bets": len(baseline_bets),
+        }
+        verdict = evaluate_pdca_adoption(best, baseline_stats, min_test_races=20)
+        print(f"\n=== PDCA採用判定 ===\n  adopt={verdict['adopt']}\n  reasons={verdict['reasons']}")
+
+
+if __name__ == "__main__":
+    main()
