@@ -122,13 +122,22 @@ def parse_race_metadata(html: str) -> dict:
     head_m = re.search(r"(\d+)頭", rd2_text)
     head_count = int(head_m.group(1)) if head_m else None
 
+    # クラス(条件戦の格付け)。2026-11-29追加: クラス昇降級特徴量に使う。
+    # JRAの一般的な条件クラス名称(新馬・未勝利・N勝クラス、旧称500万下等・オープン)を
+    # 検索する。重賞(G1-3)はgradeで別途判定済みなのでここでは拾わなくてよい。
+    class_m = re.search(
+        r"(新馬|未勝利|1勝クラス|2勝クラス|3勝クラス|500万下|1000万下|1600万下|オープン)",
+        rd2_text,
+    )
+    class_level = class_m.group(1) if class_m else None
+
     course_id = f"{basho}_{surface}_{distance_m}" if basho and surface and distance_m else None
 
     return {
         "race_name": race_name, "race_date": race_date, "surface": surface,
         "distance_m": distance_m, "weather": weather, "track_condition_raw": track_condition_raw,
         "kai": kai, "basho": basho, "day": day, "head_count": head_count, "course_id": course_id,
-        "grade": grade,
+        "grade": grade, "class_level": class_level,
     }
 
 
@@ -347,11 +356,16 @@ def cache_to_feature_rows(race_cache: dict) -> list[dict]:
                 "surface": race.get("surface"),  # build_features.pyの芝/ダート別集計に使う
                 "distance_m": race.get("distance_m"),
                 "grade": race.get("grade"),  # G3以上限定評価等のフィルタに使う
+                "class_level": race.get("class_level"),  # クラス昇降級特徴量に使う
+                "head_count": race.get("head_count"),  # 脚質(通過順の相対位置)判定に使う
                 "odds": h.get("odds"),
                 "popularity": h.get("popularity"),
                 "finish_position": h.get("finish_position"),
                 "time_diff_sec": h.get("time_diff_sec"),
+                "finish_time_sec": h.get("finish_time_sec"),  # コース補正タイム指標に使う
                 "last_3f_sec": h.get("last_3f_sec"),
+                "passage": h.get("passage"),  # 脚質判定に使う(例: "15-14-8-4")
+                "weight_kg": h.get("weight_kg"),  # 斤量増減特徴量に使う
                 "body_weight_diff": h.get("body_weight_diff"),
             })
     return rows
@@ -429,7 +443,17 @@ if __name__ == "__main__":
     assert meta["head_count"] == 18, meta
     assert meta["course_id"] == "京都_turf_3000", meta
     assert meta["grade"] == "G1", meta
+    assert meta["class_level"] == "オープン", meta
     print(f"parse_race_metadata: {meta}")
+
+    # class_level抽出の追加ケース: 「3歳未勝利」のような表記から正しく拾えるか確認
+    maiden_meta = parse_race_metadata(
+        '<html><head><title>3歳未勝利 結果・払戻 | 2025年1月5日 中山1R'
+        'レース情報(JRA) - netkeiba</title></head>'
+        '<body><div class="RaceData02">1回 中山 1日目 サラ系３歳 未勝利 芝・ダ 16頭</div></body></html>'
+    )
+    assert maiden_meta["class_level"] == "未勝利", maiden_meta
+    print(f"class_level抽出(未勝利ケース): {maiden_meta['class_level']}")
 
     horses = parse_race_result_html(MOCK_RESULT_HTML)
     assert len(horses) == 2, (

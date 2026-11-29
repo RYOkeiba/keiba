@@ -16,6 +16,12 @@
   持ち主の追加承認事項になるため、まずはnumpyのみで動く透明なモデルから始める)。
 - 直近重視の重み付け(time_series_split.recency_weights)に対応する
   (ユーザー依頼セクション2「レジームシフトへの対応」)。
+- PDCA#3(2026-11-29、持ち主依頼「市場暗黙確率を事前確率/オフセットとした残差学習」):
+  本格PDCA#1〜#2で判明した通り、現行の特徴量だけではオッズが織り込む市場の情報量に
+  太刀打ちできない。market_prob_offset()で市場内包確率のlogitを「学習しない定数項
+  (オフセット)」として与え、train_race_model_with_offset()はそこからの**残差**だけを
+  Xから学習する。モデルは「市場を再現すること」にパラメータを使わずに済み、
+  「市場からの乖離」の学習に集中できる(分散低減、過学習しにくい設計)。
 
 重要な注意: build_features.pyのmissing_reasonsはNoneのまま保持するのが正しいが、
 数値モデルの入力にする際はNoneを扱えないため、本ファイルの vectorize() でのみ
@@ -25,7 +31,14 @@ record層でNoneを平均で埋めることとは意味が違う——モデル�
 """
 from __future__ import annotations
 
+import math
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+from probability_model import market_implied_probabilities  # noqa: E402
 
 DEFAULT_FEATURE_COLUMNS = [
     "n_past_races",
@@ -39,6 +52,18 @@ DEFAULT_FEATURE_COLUMNS = [
     "jockey_course_win_rate",
     "trainer_course_win_rate",
     "draw",
+    # PDCA#3(2026-11-29)で追加: クラス昇降級・距離/馬場変更・乗替り・脚質・補正タイム指標
+    "class_rank_change",
+    "distance_change",
+    "surface_change",
+    "jockey_switch",
+    "weight_kg_change",
+    "is_layoff_return",
+    "last_running_style",
+    "course_adjusted_speed_index",
+    "class_change_x_win_rate",
+    "distance_change_x_surface_form",
+    "layoff_x_avg_finish",
 ]
 
 
@@ -145,6 +170,72 @@ def predict_proba(X: np.ndarray, race_ids: list[str], w: np.ndarray) -> np.ndarr
     return proba
 
 
+def market_prob_offset(matrix: list[dict], race_ids: list[str]) -> np.ndarray:
+    """matrix(各行が"odds"を持つ)から、レース単位の市場内包確率を計算し、そのlogitを
+    「学習しないオフセット」として返す(train_race_model_with_offsetに渡す用)。
+    オッズが無い行はオフセット0になる(=市場情報が無い扱い。運用上はオッズ欠損行は
+    EV計算にも使えないため、通常はそもそも訓練・評価対象から除外すること)。
+    """
+    eps = 1e-6
+    offset = np.zeros(len(matrix))
+    by_race: dict[str, list[int]] = {}
+    for i, rid in enumerate(race_ids):
+        by_race.setdefault(rid, []).append(i)
+    for idxs in by_race.values():
+        odds_map = {str(i): matrix[i]["odds"] for i in idxs if matrix[i].get("odds")}
+        if not odds_map:
+            continue
+        probs = market_implied_probabilities(odds_map)
+        for i in idxs:
+            p = probs.get(str(i))
+            if p is not None:
+                p = min(max(p, eps), 1.0 - eps)
+                offset[i] = math.log(p / (1.0 - p))
+    return offset
+
+
+def train_race_model_with_offset(
+    X: np.ndarray,
+    y: np.ndarray,
+    race_ids: list[str],
+    offset: np.ndarray,
+    l2: float = 5.0,
+    lr: float = 0.1,
+    n_iter: int = 500,
+    sample_weights: np.ndarray | None = None,
+) -> np.ndarray:
+    """市場暗黙確率のlogit(offset)を固定の定数項として与え、そこからの**残差**だけを
+    Xから学習する(train_race_modelと同じ勾号降下だが、score = offset + X@w とする点が違い、
+    offset自体は勾配に含めず更新しない)。offsetが全て0ならtrain_race_modelと数学的に同一になる。
+    """
+    groups = _race_groups(race_ids)
+    n, d = X.shape
+    w = np.zeros(d)
+    if sample_weights is None:
+        sample_weights = np.ones(n)
+
+    for _ in range(n_iter):
+        grad = l2 * w
+        scores = offset + X @ w
+        for idx in groups:
+            idx = np.array(idx)
+            p = _softmax(scores[idx])
+            diff = (p - y[idx]) * sample_weights[idx]
+            grad += X[idx].T @ diff
+        w -= lr * grad / max(n, 1)
+    return w
+
+
+def predict_proba_with_offset(X: np.ndarray, race_ids: list[str], w: np.ndarray, offset: np.ndarray) -> np.ndarray:
+    """train_race_model_with_offsetで学習したwを使い、オフセット込みで予測確率を返す。"""
+    scores = offset + X @ w
+    proba = np.zeros_like(scores)
+    for idx in _race_groups(race_ids):
+        idx = np.array(idx)
+        proba[idx] = _softmax(scores[idx])
+    return proba
+
+
 def fit_temperature_scaling(
     proba: np.ndarray, y: np.ndarray, lr: float = 0.1, n_iter: int = 500
 ) -> tuple[float, float]:
@@ -215,6 +306,9 @@ if __name__ == "__main__":
         avg_finish = rng.uniform(1, 10, size=n_horses)
         # avg_finishが最小(過去成績最良)の馬を1着にする単純な生成規則
         winner = int(np.argmin(avg_finish))
+        # 市場オッズ: avg_finishにある程度相関するが、ノイズを乗せて「市場も完全ではない」
+        # ことを表現する(残差学習が市場の見逃しを拾えるかを検証するため)
+        noisy_odds = avg_finish * rng.uniform(0.8, 1.6, size=n_horses) * 2.0 + 1.0
         for h in range(n_horses):
             synth_matrix.append({
                 "race_id": race_id,
@@ -226,6 +320,7 @@ if __name__ == "__main__":
                 "win_rate_lifetime": 1.0 / avg_finish[h],
                 "jockey_course_win_rate": None,  # 意図的に欠損を混ぜる
                 "draw": h + 1,
+                "odds": float(noisy_odds[h]),
                 "target_mod": 1 if h == winner else 0,
             })
 
@@ -272,6 +367,53 @@ if __name__ == "__main__":
         s = proba[np.array(idx)].sum()
         assert abs(s - 1.0) < 1e-6, f"レース内の予測確率の合計が1になっていない: {s}"
     print("predict_proba: 各レース内で予測確率の合計が1になっていることを確認")
+
+    # 市場暗黙確率オフセットの残差学習(PDCA#3、2026-11-29)の自己テスト
+    offset = market_prob_offset(synth_matrix, race_ids)
+    assert offset.shape == (len(synth_matrix),)
+    assert np.all(np.isfinite(offset)), "オフセットが無限大/NaNになっている"
+    print(f"market_prob_offset: {len(offset)}件のオフセットを計算(例: {offset[:3]})")
+
+    # offset=0ならtrain_race_model_with_offsetはtrain_race_modelと数学的に同一になるはず
+    w_plain = train_race_model(X, y, race_ids, l2=0.5, lr=0.3, n_iter=300)
+    w_zero_offset = train_race_model_with_offset(
+        X, y, race_ids, np.zeros(len(synth_matrix)), l2=0.5, lr=0.3, n_iter=300
+    )
+    assert np.allclose(w_plain, w_zero_offset), (
+        "オフセット0ならtrain_race_model_with_offsetはtrain_race_modelと一致するはず"
+    )
+    print("train_race_model_with_offset(offset=0): train_race_modelと数学的に一致することを確認")
+
+    # 市場オフセットのみ(w=0、残差学習なし)での的中率 vs 残差学習込みの的中率を比較
+    def _hit_rate(proba_arr):
+        hits = 0
+        for idx in _race_groups(race_ids):
+            idx_arr = np.array(idx)
+            pred_top = idx_arr[np.argmax(proba_arr[idx_arr])]
+            true_top = idx_arr[np.argmax(y[idx_arr])]
+            hits += int(pred_top == true_top)
+        return hits / len(_race_groups(race_ids))
+
+    proba_offset_only = np.zeros(len(synth_matrix))
+    for idx in _race_groups(race_ids):
+        idx_arr = np.array(idx)
+        proba_offset_only[idx_arr] = _softmax(offset[idx_arr])
+    hit_rate_offset_only = _hit_rate(proba_offset_only)
+
+    w_residual = train_race_model_with_offset(X, y, race_ids, offset, l2=0.5, lr=0.3, n_iter=300)
+    proba_residual = predict_proba_with_offset(X, race_ids, w_residual, offset)
+    hit_rate_residual = _hit_rate(proba_residual)
+
+    for idx in _race_groups(race_ids):
+        s = proba_residual[np.array(idx)].sum()
+        assert abs(s - 1.0) < 1e-6, f"オフセット込みでもレース内合計は1になるはず: {s}"
+
+    assert hit_rate_residual >= hit_rate_offset_only, (
+        f"残差学習はノイズ入り市場オッズだけの的中率({hit_rate_offset_only:.1%})以上になるはず"
+        f"(市場の見逃しをXから拾えているはず): 残差学習後={hit_rate_residual:.1%}"
+    )
+    print(f"残差学習: 市場オフセットのみの的中率={hit_rate_offset_only:.1%} → "
+          f"残差学習込み={hit_rate_residual:.1%}（市場が拾えていない信号をXから補えることを確認）")
 
     # 確率較正(temperature scaling)の自己テスト: 意図的に過信な(実際より極端な)確率を作り、
     # 較正後に実勝率へ近づくことを確認する
