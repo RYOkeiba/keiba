@@ -19,7 +19,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
-from compute_backtest_stats import roi, roi_excluding_max_payout, sharpe_ratio  # noqa: E402
+from compute_backtest_stats import (  # noqa: E402
+    paired_diff_confidence_interval,
+    roi,
+    roi_excluding_max_payout,
+    sharpe_ratio,
+)
 from probability_model import market_implied_probabilities  # noqa: E402
 
 
@@ -67,13 +72,16 @@ def simulate_thresholds(
         bets = generate_bets_at_threshold(rows, th, stake=stake, shrinkage=shrinkage)
         n = len(bets)
         insufficient = n < min_bets
-        sr = sharpe_ratio(bets) if n >= 2 else {"sharpe": None, "reliable": False}
+        sr = sharpe_ratio(bets) if n >= 2 else {"sharpe": None, "reliable": False,
+                                                 "mean_return": None, "std_return": None}
         results.append({
             "threshold": th,
             "n_bets": n,
             "insufficient_sample": insufficient,
             "roi": roi(bets) if n > 0 else None,
             "roi_excluding_max_payout": roi_excluding_max_payout(bets) if n > 0 else None,
+            "mean_return": sr["mean_return"],
+            "std_return": sr["std_return"],
             "sharpe": sr["sharpe"],
             "sharpe_reliable": sr["reliable"],
         })
@@ -92,13 +100,39 @@ def select_best_threshold(results: list[dict]) -> dict | None:
 
 
 def evaluate_pdca_adoption(
-    candidate: dict, baseline: dict, min_test_races: int = 20
+    candidate: dict,
+    baseline: dict,
+    candidate_bets: list[dict],
+    baseline_bets: list[dict],
+    min_test_races: int = 20,
+    max_calibration_error: float = 0.05,
+    max_std_ratio: float = 2.0,
+    min_ci_low: float = 0.0,
 ) -> dict:
-    """ml_pipeline/README.mdのPDCA採用基準のうち、本シミュレーターが担当する部分
-    (最大payout除外ROIとシャープレシオの両方がベースラインを上回るか、
-    最小サンプル数を満たすか)を機械的に判定する。リークチェック・確率校正チェックは
-    別モジュール(time_series_split.assert_no_leak / compute_backtest_stats.calibration_bins)
-    の担当であり、ここでは対象外(呼び出し側がPDCA全体として組み合わせること)。
+    """ml_pipeline/README.mdのPDCA採用基準を機械的に判定する。
+
+    2026-11-29改修の経緯: 本格PDCA #1で、シャープレシオ・外れ値除外ROIの「符号だけの改善」
+    判定が、的中率6.3%・STD788%(ベースラインの6倍超)という典型的なウィナーズカース
+    (data/backtest/kikuka_ev_lesson.md参照)をadopt=Trueと誤判定した。
+    グリッド全体を見るとシャープレシオは-0.005〜+0.007の範囲でほぼノイズであり、
+    「符号の改善」だけでは統計的に意味のある差を検出できていなかった。
+    そこで以下の3つの追加ガードを導入する:
+
+    1. ブートストラップ信頼区間(統計的有意性): candidate_bets/baseline_betsを
+       race_idでペアリングし、compute_backtest_stats.paired_diff_confidence_intervalで
+       回収率差の95%信頼区間を計算する。下限(ci_low)が0を超えていなければ、
+       見かけ上の改善は統計的に有意ではないとみなし不採用にする
+       (compute_backtest_stats.determine_tierと同じ考え方)。
+    2. キャリブレーション誤差の上限: candidateの確率推定(shrinkage後)の
+       キャリブレーション誤差(compute_backtest_stats.calibration_error)が
+       max_calibration_errorを超える場合、確率推定自体が信用できないとして不採用にする。
+    3. 標準偏差(STD)比の上限: candidateの標準偏差がbaselineのmax_std_ratio倍を超える場合、
+       一発の大穴依存(ウィナーズカース)の可能性が高いとして不採用にする
+       (今回の実例ではcandidate STD=788% vs baseline STD=124%で6.4倍、
+       max_std_ratio=2.0なら明確に不採用になる設計)。
+
+    リークチェックは別モジュール(time_series_split.assert_no_leak)の担当であり、
+    ここでは対象外(呼び出し側がPDCA全体として組み合わせること)。
     """
     reasons = []
     adopt = True
@@ -127,9 +161,47 @@ def evaluate_pdca_adoption(
             f"シャープレシオが改善していない: 候補{candidate['sharpe']:.3f} <= 現行{baseline['sharpe']:.3f}"
         )
 
+    cal_err = candidate.get("calibration_error")
+    if cal_err is None:
+        adopt = False
+        reasons.append("キャリブレーション誤差が計算不可")
+    elif cal_err > max_calibration_error:
+        adopt = False
+        reasons.append(
+            f"キャリブレーション誤差が大きすぎる: {cal_err:.3f} > 上限{max_calibration_error:.3f}"
+            "(確率推定自体が信用できない)"
+        )
+
+    cand_std = candidate.get("std_return")
+    base_std = baseline.get("std_return")
+    if cand_std is None or base_std is None or base_std == 0:
+        adopt = False
+        reasons.append("標準偏差(STD)が計算不可")
+    elif cand_std / base_std > max_std_ratio:
+        adopt = False
+        reasons.append(
+            f"標準偏差が現行の{max_std_ratio:.1f}倍を超えている: "
+            f"候補STD={cand_std:.1%} vs 現行STD={base_std:.1%}(比={cand_std / base_std:.1f}倍)"
+            "(一発の大穴依存=ウィナーズカースの疑い)"
+        )
+
+    pd = paired_diff_confidence_interval(candidate_bets, baseline_bets)
+    if not pd["reliable"]:
+        adopt = False
+        reasons.append(f"信頼区間が計算不可(n={pd['n']}、ペアリングできるレースが少なすぎる)")
+    elif pd["ci_low"] is None or pd["ci_low"] <= min_ci_low:
+        adopt = False
+        reasons.append(
+            f"回収率差の95%信頼区間の下限が{min_ci_low:.1%}を超えていない"
+            f"(ci_low={pd['ci_low']:+.1%}、統計的に有意な改善と言えない)"
+        )
+
     if adopt:
-        reasons.append("外れ値除外ROI・シャープレシオともに改善、サンプル数も十分")
-    return {"adopt": adopt, "reasons": reasons}
+        reasons.append(
+            "外れ値除外ROI・シャープレシオの改善に加え、統計的有意性・キャリブレーション・"
+            "STD比の全ガードを通過"
+        )
+    return {"adopt": adopt, "reasons": reasons, "confidence_interval": pd}
 
 
 if __name__ == "__main__":
@@ -173,20 +245,68 @@ if __name__ == "__main__":
     assert best is not None, "通常のmin_bets=5では候補が見つかるはず"
     print(f"シャープレシオ最大の閾値: {best['threshold']:+.1f} (sharpe={best['sharpe']:.3f})")
 
-    # 自己テスト3: evaluate_pdca_adoption — ベースラインより明確に劣る候補はadopt=Falseになる
-    baseline_stats = {"roi_excluding_max_payout": 0.95, "sharpe": 0.05, "n_bets": 100}
-    worse_candidate = {"roi_excluding_max_payout": 0.80, "sharpe": -0.10, "n_bets": 100}
-    verdict_worse = evaluate_pdca_adoption(worse_candidate, baseline_stats, min_test_races=20)
+    # 自己テスト3: evaluate_pdca_adoption(2026-11-29改修版、ブートストラップ信頼区間・
+    # キャリブレーション誤差上限・STD比上限を追加)
+    def _stats(bets, calibration_error=None):
+        sr = sharpe_ratio(bets)
+        return {
+            "n_bets": len(bets),
+            "roi_excluding_max_payout": roi_excluding_max_payout(bets) if bets else None,
+            "sharpe": sr["sharpe"],
+            "std_return": sr["std_return"],
+            "calibration_error": calibration_error,
+        }
+
+    # ケースA: 劣化(既存ロジックの回帰): candidateがbaselineより明確に悪い
+    baseline_bets_simple = [{"race_id": f"r{i}", "stake": 100, "payout": 90 if i % 2 == 0 else 70}
+                             for i in range(25)]
+    worse_bets = [{"race_id": f"r{i}", "stake": 100, "payout": 0} for i in range(25)]
+    baseline_stats = _stats(baseline_bets_simple)
+    worse_candidate = _stats(worse_bets, calibration_error=0.02)
+    verdict_worse = evaluate_pdca_adoption(worse_candidate, baseline_stats, worse_bets, baseline_bets_simple)
     assert verdict_worse["adopt"] is False
     print(f"PDCA採用判定(劣化ケース): adopt={verdict_worse['adopt']} reasons={verdict_worse['reasons']}")
 
-    better_candidate = {"roi_excluding_max_payout": 1.05, "sharpe": 0.30, "n_bets": 100}
-    verdict_better = evaluate_pdca_adoption(better_candidate, baseline_stats, min_test_races=20)
-    assert verdict_better["adopt"] is True
-    print(f"PDCA採用判定(改善ケース): adopt={verdict_better['adopt']} reasons={verdict_better['reasons']}")
+    # ケースB: 安定して改善(低分散・統計的に有意) → adopt=Trueになるべき
+    better_bets = [{"race_id": f"r{i}", "stake": 100, "payout": 115 if i % 2 == 0 else 105}
+                   for i in range(25)]
+    better_candidate = _stats(better_bets, calibration_error=0.02)
+    verdict_better = evaluate_pdca_adoption(better_candidate, baseline_stats, better_bets, baseline_bets_simple)
+    assert verdict_better["adopt"] is True, verdict_better["reasons"]
+    print(f"PDCA採用判定(安定改善ケース): adopt={verdict_better['adopt']} reasons={verdict_better['reasons']}")
 
-    few_sample_candidate = {"roi_excluding_max_payout": 2.0, "sharpe": 1.0, "n_bets": 5}
-    verdict_few = evaluate_pdca_adoption(few_sample_candidate, baseline_stats, min_test_races=20)
+    # ケースC: ウィナーズカース再現(本格PDCA#1の実例: 19戦全敗+1戦大穴的中でROI/シャープレシオは
+    # 一見改善するが、STDが現行比で大きすぎる) → STD比ガードでadopt=Falseになるべき
+    jackpot_bets = [{"race_id": f"r{i}", "stake": 100, "payout": 0} for i in range(24)]
+    jackpot_bets.append({"race_id": "r24", "stake": 100, "payout": 3000})
+    jackpot_candidate = _stats(jackpot_bets, calibration_error=0.02)
+    verdict_jackpot = evaluate_pdca_adoption(jackpot_candidate, baseline_stats, jackpot_bets, baseline_bets_simple)
+    assert verdict_jackpot["adopt"] is False, (
+        f"的中率4%・大穴依存のウィナーズカースパターンは不採用になるべき: {verdict_jackpot}"
+    )
+    assert any("標準偏差" in r or "信頼区間" in r for r in verdict_jackpot["reasons"]), (
+        f"STD比または信頼区間ガードで弾かれるべき: {verdict_jackpot['reasons']}"
+    )
+    print(f"PDCA採用判定(ウィナーズカース再現ケース): adopt={verdict_jackpot['adopt']} "
+          f"reasons={verdict_jackpot['reasons']}")
+
+    # ケースD: キャリブレーション誤差が大きすぎる(確率推定自体が信用できない) → adopt=Falseになるべき
+    miscalibrated_candidate = _stats(better_bets, calibration_error=0.15)
+    verdict_miscal = evaluate_pdca_adoption(
+        miscalibrated_candidate, baseline_stats, better_bets, baseline_bets_simple,
+        max_calibration_error=0.05,
+    )
+    assert verdict_miscal["adopt"] is False
+    assert any("キャリブレーション" in r for r in verdict_miscal["reasons"])
+    print(f"PDCA採用判定(キャリブレーション不良ケース): adopt={verdict_miscal['adopt']} "
+          f"reasons={verdict_miscal['reasons']}")
+
+    # ケースE: 最小サンプル数未満(既存ロジックの回帰)
+    few_sample_bets = better_bets[:5]
+    few_sample_candidate = _stats(few_sample_bets, calibration_error=0.02)
+    verdict_few = evaluate_pdca_adoption(
+        few_sample_candidate, baseline_stats, few_sample_bets, baseline_bets_simple, min_test_races=20
+    )
     assert verdict_few["adopt"] is False, (
         "回収率・シャープレシオが良くても最小サンプル数未満なら採用してはいけない"
         "(ウィナーズカース/過学習対策)"

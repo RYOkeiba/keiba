@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from build_features import build_feature_matrix  # noqa: E402
 from race_model import DEFAULT_FEATURE_COLUMNS, feature_importance, predict_proba, train_race_model, vectorize  # noqa: E402
 from time_series_split import assert_no_leak, train_valid_test_split  # noqa: E402
-from ev_sharpe_simulator import evaluate_pdca_adoption, select_best_threshold, simulate_thresholds  # noqa: E402
+from ev_sharpe_simulator import evaluate_pdca_adoption  # noqa: E402
 from probability_model import market_implied_probabilities  # noqa: E402
 from compute_backtest_stats import calibration_bins  # noqa: E402
 
@@ -130,15 +130,18 @@ def main() -> None:
             })
 
     print(f"[EV/シャープレシオ評価] Test期間の賭け候補 {len(ev_rows)}件（{len(by_race)}レース）")
-    thresholds = [-0.3, -0.1, 0.0, 0.2, 0.5]
-    results = simulate_thresholds(ev_rows, thresholds, stake=100, shrinkage=0.5, min_bets=5)
-    for r in results:
-        print(f"  threshold={r['threshold']:+.2f}: n={r['n_bets']} "
+    from run_grid_search import best_by_sharpe, run_grid_search
+    from ev_sharpe_simulator import generate_bets_at_threshold
+
+    grid = run_grid_search(ev_rows, shrinkages=[0.3, 0.5, 0.7],
+                            thresholds=[-0.3, -0.1, 0.0, 0.2, 0.5], stake=100, min_bets=5)
+    for r in grid:
+        print(f"  shrinkage={r['shrinkage']:.1f} threshold={r['threshold']:+.2f}: n={r['n_bets']} "
               f"roi={r['roi']} roi_ex_max={r['roi_excluding_max_payout']} "
               f"sharpe={r['sharpe']} insufficient={r['insufficient_sample']}")
 
-    best = select_best_threshold(results)
-    print(f"[採用判定用] シャープレシオ最大の閾値: {best}")
+    best = best_by_sharpe(grid)
+    print(f"[採用判定用] シャープレシオ最大の候補: {best}")
 
     # 1番人気単勝ベースライン(ユーザー依頼・CLAUDE.mdの判定基準=1番人気単勝との比較)
     baseline_bets = [
@@ -149,16 +152,18 @@ def main() -> None:
     ]
     from compute_backtest_stats import roi, roi_excluding_max_payout, sharpe_ratio
     baseline_roi = roi(baseline_bets) if baseline_bets else None
-    baseline_sharpe = sharpe_ratio(baseline_bets)["sharpe"] if len(baseline_bets) >= 2 else None
-    print(f"[ベースライン=1番人気単勝] n={len(baseline_bets)} roi={baseline_roi} sharpe={baseline_sharpe}")
+    baseline_sr = sharpe_ratio(baseline_bets) if len(baseline_bets) >= 2 else {"sharpe": None, "std_return": None}
+    print(f"[ベースライン=1番人気単勝] n={len(baseline_bets)} roi={baseline_roi} sharpe={baseline_sr['sharpe']}")
 
     if best and baseline_roi is not None:
+        best_bets = generate_bets_at_threshold(ev_rows, best["threshold"], stake=100, shrinkage=best["shrinkage"])
         baseline_stats = {
             "roi_excluding_max_payout": roi_excluding_max_payout(baseline_bets),
-            "sharpe": baseline_sharpe,
+            "sharpe": baseline_sr["sharpe"],
+            "std_return": baseline_sr["std_return"],
             "n_bets": len(baseline_bets),
         }
-        verdict = evaluate_pdca_adoption(best, baseline_stats, min_test_races=20)
+        verdict = evaluate_pdca_adoption(best, baseline_stats, best_bets, baseline_bets, min_test_races=20)
         print(f"[PDCA採用判定] {verdict}")
 
 

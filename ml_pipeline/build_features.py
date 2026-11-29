@@ -96,14 +96,22 @@ def _past_rows(all_rows: list[dict], key: str, key_value, as_of_date: str,
 _NO_HISTORY_COLS = [
     "avg_finish_last3", "last_finish_position", "last_time_diff_sec",
     "days_since_last_race", "body_weight_diff_last", "win_rate_lifetime",
-    "turf_recent_avg_finish", "dirt_recent_avg_finish",
+    "same_surface_recent_avg_finish",
 ]
 
 
-def _horse_form_from_past(past: list[dict], as_of_date: str) -> tuple[dict, dict]:
+def _horse_form_from_past(past: list[dict], as_of_date: str, surface: str | None = None) -> tuple[dict, dict]:
     """既に「対象馬・日付昇順・as_of_date未満」でフィルタ済みのpastから特徴量を作る
     (実際の計算ロジック本体。horse_form_features()とbuild_feature_matrix()の
     高速パスの両方からここを呼ぶ、単一のソースオブトゥルース)。
+
+    surface: 対象走(今日のレース)の馬場(turf/dirt)。past側の同じ馬場の過去走だけを
+    抽出してsame_surface_recent_avg_finishを作る(2026-11-29、本格PDCA#1で発覚した
+    根本原因の修正: 以前はturf_recent_avg_finish/dirt_recent_avg_finishの2列に分けていたが、
+    1頭につき通常どちらか一方しか値を持たない(もう一方は欠損)ため、2列が強く
+    相互排他的に相関し、線形モデルの係数の符号が不安定になる(共線性)原因になっていた。
+    「今日の馬場と同じ条件での直近成績」という1列に統合することで、情報量を落とさずに
+    この共線性を解消する)。
     """
     features: dict = {}
     missing: dict = {}
@@ -141,27 +149,32 @@ def _horse_form_from_past(past: list[dict], as_of_date: str) -> tuple[dict, dict
     wins = sum(target_mod(r) for r in past)
     features["win_rate_lifetime"] = wins / len(past)
 
-    # 芝/ダート別の直近成績(「直近賞金」の代替指標、本ファイル冒頭のdocstring参照)
-    for surface, label in (("turf", "turf_recent_avg_finish"), ("dirt", "dirt_recent_avg_finish")):
+    # 今日と同じ馬場(芝/ダート)での直近成績(「直近賞金」の代替指標、本ファイル冒頭のdocstring参照。
+    # surfaceが分からない場合(呼び出し側がsurfaceを渡さない等)は欠損として扱う)
+    if surface is None:
+        features["same_surface_recent_avg_finish"] = None
+        missing["same_surface_recent_avg_finish"] = "未取得（対象走の馬場種別が不明）"
+    else:
         same_surface = [r for r in past if r.get("surface") == surface]
         recent = same_surface[-5:]
         recent_finishes = [r["finish_position"] for r in recent if r.get("finish_position") is not None]
         if recent_finishes:
-            features[label] = sum(recent_finishes) / len(recent_finishes)
+            features["same_surface_recent_avg_finish"] = sum(recent_finishes) / len(recent_finishes)
         else:
-            features[label] = None
-            missing[label] = "該当なし（当該馬場（芝/ダート）での過去走が無い）"
+            features["same_surface_recent_avg_finish"] = None
+            missing["same_surface_recent_avg_finish"] = "該当なし（当該馬場での過去走が無い）"
 
     return features, missing
 
 
-def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str) -> tuple[dict, dict]:
+def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str,
+                         surface: str | None = None) -> tuple[dict, dict]:
     """1頭の過去成績から特徴量を作る(小規模・単発呼び出し向け、O(n)線形走査)。
     戻り値は (features, missing_reasons)。
     """
     past = _past_rows(all_rows, "horse_id", horse_id, as_of_date)
     assert_no_leak(past, as_of_date)  # 生成に使う直前にも二重チェック(多重防御)
-    return _horse_form_from_past(past, as_of_date)
+    return _horse_form_from_past(past, as_of_date, surface)
 
 
 def _win_rate_from_past(past: list[dict], min_rides: int) -> tuple[float | None, int]:
@@ -257,7 +270,7 @@ def build_feature_matrix(
 
         horse_past = _past_before(horse_index, row["horse_id"], as_of_ord)
         assert_no_leak(horse_past, as_of)
-        form_feats, form_missing = _horse_form_from_past(horse_past, as_of)
+        form_feats, form_missing = _horse_form_from_past(horse_past, as_of, row.get("surface"))
 
         jockey_past = _past_before(jockey_index, (row["jockey_id"], row.get("course_id")), as_of_ord)
         jockey_feats, jockey_missing = _win_rate_feature_dict(jockey_past, min_jockey_rides, "jockey_course")
@@ -313,7 +326,9 @@ if __name__ == "__main__":
          "body_weight_diff": None},
     ]
 
-    feats_a, missing_a = horse_form_features(rows, "A", "2023-04-01")
+    # 対象走(r4)はsurface="turf"なので、same_surface_recent_avg_finishはr1,r2(ともにturf、
+    # 着3・着1)の平均2.0になるはず(r3はdirtなので対象外)
+    feats_a, missing_a = horse_form_features(rows, "A", "2023-04-01", surface="turf")
     assert feats_a["n_past_races"] == 3, f"馬Aの対象走時点での過去走数は3のはず: {feats_a}"
     assert feats_a["avg_finish_last3"] == (3 + 1 + 2) / 3
     assert feats_a["days_since_last_race"] == 31, "2023-03-01から2023-04-01は31日"
@@ -321,11 +336,20 @@ if __name__ == "__main__":
     assert feats_a["win_rate_lifetime"] == 2 / 3, f"同着を勝ちに数えるとwin_rateは2/3のはず: {feats_a}"
     # 前走(r3、ダート)の着順・タイム差がそのまま入るはず
     assert feats_a["last_finish_position"] == 2 and feats_a["last_time_diff_sec"] == 0.0, feats_a
-    # 芝(r1,r2: 着3,着1 → 平均2.0)/ダート(r3: 着2 → 平均2.0)別の直近成績
-    assert feats_a["turf_recent_avg_finish"] == 2.0, feats_a
-    assert feats_a["dirt_recent_avg_finish"] == 2.0, feats_a
+    assert feats_a["same_surface_recent_avg_finish"] == 2.0, feats_a
     assert missing_a == {}, "馬Aは過去走が十分あり欠損は無いはず"
-    print(f"馬Aの特徴量(2023-04-01時点、r4=対象走自身は使わない): {feats_a}")
+    print(f"馬Aの特徴量(2023-04-01時点、surface=turf、r4=対象走自身は使わない): {feats_a}")
+
+    # surface引数の効果を明確に確認: dirtを指定した場合はr3(着2)だけが対象になり、
+    # 値がturf指定時(2.0)と変わるはず(=共線性解消のため1列に統合した設計が機能している確認)
+    feats_a_dirt, _ = horse_form_features(rows, "A", "2023-04-01", surface="dirt")
+    assert feats_a_dirt["same_surface_recent_avg_finish"] == 2.0, feats_a_dirt  # r3単独の着順2
+    feats_a_none, missing_a_none = horse_form_features(rows, "A", "2023-04-01", surface=None)
+    assert feats_a_none["same_surface_recent_avg_finish"] is None, (
+        "surfaceを渡さない場合は欠損として扱うべき"
+    )
+    assert "same_surface_recent_avg_finish" in missing_a_none
+    print("same_surface_recent_avg_finish: surface引数でturf/dirt/未指定が正しく切り替わることを確認")
 
     feats_b, missing_b = horse_form_features(rows, "B", "2023-04-01")
     assert feats_b["n_past_races"] == 0

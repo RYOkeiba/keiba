@@ -99,6 +99,12 @@ def parse_race_metadata(html: str) -> dict:
     name_el = soup.select_one("div.RaceList_NameBox h1")
     race_name = name_el.get_text(strip=True) if name_el else None
 
+    # 等級(G1/G2/G3、障害重賞J.G1-3は平地重賞ではないため区別する)。2026-11-29追加:
+    # G3以上限定での再評価(持ち主依頼)に必要。<title>の「菊花賞(G1) 結果・払戻 | ...」
+    # という表記から抽出する(実データで確認済みのパターン)。
+    grade_m = re.search(r"\((J\.?G[1-3]|G[1-3])\)", title_text)
+    grade = grade_m.group(1).replace(".", "") if grade_m else None
+
     rd1 = soup.select_one("div.RaceData01")
     rd1_text = rd1.get_text(" ", strip=True) if rd1 else ""
     surf_m = re.search(r"(芝|ダ)(\d+)m", rd1_text)
@@ -122,6 +128,7 @@ def parse_race_metadata(html: str) -> dict:
         "race_name": race_name, "race_date": race_date, "surface": surface,
         "distance_m": distance_m, "weather": weather, "track_condition_raw": track_condition_raw,
         "kai": kai, "basho": basho, "day": day, "head_count": head_count, "course_id": course_id,
+        "grade": grade,
     }
 
 
@@ -339,6 +346,7 @@ def cache_to_feature_rows(race_cache: dict) -> list[dict]:
                 "course_id": race.get("course_id") or "unknown",
                 "surface": race.get("surface"),  # build_features.pyの芝/ダート別集計に使う
                 "distance_m": race.get("distance_m"),
+                "grade": race.get("grade"),  # G3以上限定評価等のフィルタに使う
                 "odds": h.get("odds"),
                 "popularity": h.get("popularity"),
                 "finish_position": h.get("finish_position"),
@@ -420,6 +428,7 @@ if __name__ == "__main__":
     assert meta["kai"] == "3" and meta["basho"] == "京都" and meta["day"] == "9", meta
     assert meta["head_count"] == 18, meta
     assert meta["course_id"] == "京都_turf_3000", meta
+    assert meta["grade"] == "G1", meta
     print(f"parse_race_metadata: {meta}")
 
     horses = parse_race_result_html(MOCK_RESULT_HTML)
@@ -456,6 +465,19 @@ if __name__ == "__main__":
         f"地方競馬(basho code 35)は除外され、JRAの2件だけが重複除去・ソート済みで残るはず: {race_ids}"
     )
     print(f"fetch_race_ids_for_date: 地方競馬を除外し、重複除去・ソート済みで{race_ids}を取得")
+
+    # grade抽出: 障害重賞(J.G1)は平地重賞と区別し、未重賞(Gマーク無し)はNoneになるはず
+    jump_meta = parse_race_metadata(
+        '<html><head><title>中山大障害(J.G1) 結果・払戻 | 2025年12月21日 中山12R'
+        'レース情報(JRA) - netkeiba</title></head><body></body></html>'
+    )
+    assert jump_meta["grade"] == "JG1", jump_meta
+    ungraded_meta = parse_race_metadata(
+        '<html><head><title>3歳未勝利 結果・払戻 | 2025年1月5日 中山1R'
+        'レース情報(JRA) - netkeiba</title></head><body></body></html>'
+    )
+    assert ungraded_meta["grade"] is None, ungraded_meta
+    print("parse_race_metadata: 障害重賞(J.G1)と平地重賞(G1)を区別、未重賞はNoneになることを確認")
 
     assert generate_weekend_dates("2025-10-20", "2025-10-26") == ["2025-10-25", "2025-10-26"], (
         "2025-10-20(月)〜10-26(日)の範囲なら土日は10/25・10/26の2日のはず"

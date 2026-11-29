@@ -5,6 +5,11 @@
 - 1レース=1個の多項分類問題として扱う(出走馬の中で「誰が勝つか」のsoftmax)。
   単純な二値分類(勝った/負けた)にすると、出走頭数が違うレース間で損失のスケールが
   揃わない問題があるため、レース単位でsoftmaxをかける。
+- 特徴量は学習時にTrain統計(平均・標準偏差)で標準化してから学習する(2026-11-29、
+  本格PDCA#1で発覚した問題の修正: 標準化しないと、生の値のスケールが大きい特徴量
+  (例: 着順ベースの特徴量は1〜18、win_rate_lifetimeは0〜1)ほど係数が不当に小さく出て、
+  「|係数|が大きい=重要」という特徴量重要度の前提が崩れていた。標準化により係数が
+  真に比較可能になる)。
 - 特徴量重要度は標準化した回帰係数の絶対値で近似する(線形モデルなので透明で説明可能。
   LightGBM等の木モデルは本バージョンでは使わない方針。理由はml_pipeline/README.md参照
   — 新規重依存ライブラリをこのセッションで追加するには環境のsetup script変更が必要で、
@@ -30,8 +35,7 @@ DEFAULT_FEATURE_COLUMNS = [
     "days_since_last_race",
     "body_weight_diff_last",
     "win_rate_lifetime",
-    "turf_recent_avg_finish",
-    "dirt_recent_avg_finish",
+    "same_surface_recent_avg_finish",
     "jockey_course_win_rate",
     "trainer_course_win_rate",
     "draw",
@@ -41,33 +45,42 @@ DEFAULT_FEATURE_COLUMNS = [
 def vectorize(
     matrix: list[dict],
     feature_columns: list[str] = DEFAULT_FEATURE_COLUMNS,
-    fit_stats: dict[str, float] | None = None,
-) -> tuple[np.ndarray, np.ndarray, list[str], dict[str, float]]:
-    """特徴量行列(dictのリスト)をnumpy配列化する。
-    fit_statsを渡さない場合(=Train)は、このデータから列平均を計算して返す。
-    fit_statsを渡す場合(=Valid/Test)は、Trainで計算した平均を使う
-    (Valid/Test自身の平均で埋めるとそれ自体がリークになるため、必ずTrainの統計を使い回す)。
-    返り値: X(欠損フラグ列を含む), y(target_mod), race_ids, fit_stats(今回使った平均)
+    fit_stats: dict[str, dict[str, float]] | None = None,
+) -> tuple[np.ndarray, np.ndarray, list[str], dict[str, dict[str, float]]]:
+    """特徴量行列(dictのリスト)をnumpy配列化し、標準化(平均0・分散1)する。
+    fit_statsを渡さない場合(=Train)は、このデータから列ごとの平均・標準偏差を計算して返す。
+    fit_statsを渡す場合(=Valid/Test)は、Trainで計算した平均・標準偏差を使う
+    (Valid/Test自身の統計で標準化するとそれ自体がリークになるため、必ずTrainの統計を使い回す)。
+    欠損値は標準化後の平均(=0)で埋め、別途欠損フラグ列を立てる(モデル入力層限定の処理、
+    本ファイル冒頭のdocstring参照)。
+    返り値: X(欠損フラグ列を含む), y(target_mod), race_ids, fit_stats(今回使った平均・標準偏差)
     """
     raw_cols = {c: [row.get(c) for row in matrix] for c in feature_columns}
 
     if fit_stats is None:
         fit_stats = {}
         for c in feature_columns:
-            observed = [v for v in raw_cols[c] if v is not None]
-            fit_stats[c] = (sum(observed) / len(observed)) if observed else 0.0
+            observed = [float(v) for v in raw_cols[c] if v is not None]
+            mean = (sum(observed) / len(observed)) if observed else 0.0
+            if len(observed) >= 2:
+                var = sum((v - mean) ** 2 for v in observed) / (len(observed) - 1)
+                std = var**0.5
+            else:
+                std = 0.0
+            fit_stats[c] = {"mean": mean, "std": std if std > 1e-9 else 1.0}  # 定数列はstd=1で除算回避
 
     n = len(matrix)
     n_cols = len(feature_columns)
-    X = np.zeros((n, n_cols * 2), dtype=float)  # 各特徴量 + その欠損フラグ
+    X = np.zeros((n, n_cols * 2), dtype=float)  # 各特徴量(標準化済み) + その欠損フラグ
     for j, c in enumerate(feature_columns):
-        mean = fit_stats[c]
+        mean = fit_stats[c]["mean"]
+        std = fit_stats[c]["std"]
         for i, v in enumerate(raw_cols[c]):
             if v is None:
-                X[i, j] = mean
+                X[i, j] = 0.0  # 標準化後の平均値(欠損フラグと組み合わせて「欠損だった」を伝える)
                 X[i, j + n_cols] = 1.0  # 欠損フラグ
             else:
-                X[i, j] = float(v)
+                X[i, j] = (float(v) - mean) / std
 
     y = np.array([row["target_mod"] for row in matrix], dtype=float)
     race_ids = [row["race_id"] for row in matrix]
@@ -91,13 +104,18 @@ def train_race_model(
     X: np.ndarray,
     y: np.ndarray,
     race_ids: list[str],
-    l2: float = 1.0,
+    l2: float = 5.0,
     lr: float = 0.1,
     n_iter: int = 500,
     sample_weights: np.ndarray | None = None,
 ) -> np.ndarray:
     """レース内softmax多項ロジスティック回帰をフルバッチ勾配降下で学習する。
     sample_weightsは行ごとの重み(recency_weights等)。レース内の各馬の勾配に掛ける。
+
+    l2のデフォルトを1.0→5.0に強化(2026-11-29、本格PDCA#1で発覚した問題の修正):
+    特徴量が標準化された後は、l2=1.0程度では共線性の強い特徴量(例: 旧turf/dirt分割時の
+    同系列2特徴量)の係数が不安定になり符号が反転することがあった。L2正則化を強めることで、
+    相関の強い特徴量間で係数を分散させ、安定した(符号が頻繁に反転しない)解に近づける。
     """
     groups = _race_groups(race_ids)
     n, d = X.shape
@@ -125,6 +143,53 @@ def predict_proba(X: np.ndarray, race_ids: list[str], w: np.ndarray) -> np.ndarr
         idx = np.array(idx)
         proba[idx] = _softmax(scores[idx])
     return proba
+
+
+def fit_temperature_scaling(
+    proba: np.ndarray, y: np.ndarray, lr: float = 0.1, n_iter: int = 500
+) -> tuple[float, float]:
+    """確率較正(temperature scaling/Platt scaling、2026-11-29追加): 生のsoftmax出力を
+    2パラメータ(a=温度の逆数相当, b=バイアス)のロジスティック変換で較正する。
+    本格PDCA#1で、予測確率80-100%帯の実勝率が10.0%しかない(過信)という
+    キャリブレーション崩壊が発覚したため、Valid側でa,bを学習し、Test側に適用する想定。
+    calibrated_p = sigmoid(a * logit(p) + b)。a<1は過信(オーバーコンフィデンス)の緩和に対応する。
+    """
+    eps = 1e-6
+    p = np.clip(proba, eps, 1.0 - eps)
+    logit = np.log(p / (1.0 - p))
+    a, b = 1.0, 0.0
+    for _ in range(n_iter):
+        z = a * logit + b
+        pred = 1.0 / (1.0 + np.exp(-z))
+        grad_a = float(np.mean((pred - y) * logit))
+        grad_b = float(np.mean(pred - y))
+        a -= lr * grad_a
+        b -= lr * grad_b
+    return a, b
+
+
+def apply_temperature_scaling(proba: np.ndarray, a: float, b: float) -> np.ndarray:
+    """fit_temperature_scalingで学習したa,bを使って確率を較正する。"""
+    eps = 1e-6
+    p = np.clip(proba, eps, 1.0 - eps)
+    logit = np.log(p / (1.0 - p))
+    z = a * logit + b
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+def renormalize_within_race(proba: np.ndarray, race_ids: list[str]) -> np.ndarray:
+    """較正後の確率はレース内で合計1でなくなるため、レースごとに再正規化する
+    (「レース内で誰かが必ず1着になる」というsoftmaxの制約を較正後も保つ)。
+    """
+    out = np.array(proba, dtype=float)
+    for idx in _race_groups(race_ids):
+        idx = np.array(idx)
+        s = out[idx].sum()
+        if s > 0:
+            out[idx] = out[idx] / s
+        else:
+            out[idx] = 1.0 / len(idx)  # 退化ケース(全馬0)は一様分布にフォールバック
+    return out
 
 
 def feature_importance(w: np.ndarray, feature_columns: list[str] = DEFAULT_FEATURE_COLUMNS) -> list[dict]:
@@ -207,5 +272,44 @@ if __name__ == "__main__":
         s = proba[np.array(idx)].sum()
         assert abs(s - 1.0) < 1e-6, f"レース内の予測確率の合計が1になっていない: {s}"
     print("predict_proba: 各レース内で予測確率の合計が1になっていることを確認")
+
+    # 確率較正(temperature scaling)の自己テスト: 意図的に過信な(実際より極端な)確率を作り、
+    # 較正後に実勝率へ近づくことを確認する
+    rng2 = np.random.RandomState(1)
+    n_cal = 2000
+    true_p = rng2.uniform(0.05, 0.95, size=n_cal)
+    y_cal = (rng2.uniform(size=n_cal) < true_p).astype(float)
+    # 過信な予測: true_pを0.5から引き離す方向に誇張する(0-1帯も80-100%帯も実際より極端になる)
+    overconfident = np.clip(0.5 + (true_p - 0.5) * 2.5, 0.01, 0.99)
+
+    def _calib_error(p, y, n_bins=5):
+        errs, weights = [], []
+        for lo in range(n_bins):
+            mask = (p >= lo / n_bins) & (p < (lo + 1) / n_bins if lo < n_bins - 1 else p <= 1.0)
+            if mask.sum() == 0:
+                continue
+            errs.append(abs(p[mask].mean() - y[mask].mean()))
+            weights.append(mask.sum())
+        return float(np.average(errs, weights=weights))
+
+    err_before = _calib_error(overconfident, y_cal)
+    a, b = fit_temperature_scaling(overconfident, y_cal, lr=0.05, n_iter=1000)
+    calibrated = apply_temperature_scaling(overconfident, a, b)
+    err_after = _calib_error(calibrated, y_cal)
+    assert err_after < err_before, (
+        f"temperature scaling後にキャリブレーション誤差が改善するはず: "
+        f"before={err_before:.4f} after={err_after:.4f}"
+    )
+    assert a < 1.0, f"過信を緩和する較正ではa(温度の逆数相当)が1未満になるはず: a={a}"
+    print(f"fit_temperature_scaling: キャリブレーション誤差 {err_before:.4f} → {err_after:.4f} "
+          f"に改善(a={a:.3f}, b={b:.3f})")
+
+    # renormalize_within_race: 較正後に崩れたレース内合計1の制約を復元できるか確認
+    race_ids_cal = [f"rc{i // 4}" for i in range(n_cal)]  # 4頭ずつのレースとみなす
+    renorm = renormalize_within_race(calibrated, race_ids_cal)
+    for idx in _race_groups(race_ids_cal):
+        s = renorm[np.array(idx)].sum()
+        assert abs(s - 1.0) < 1e-9, f"再正規化後はレース内合計が1になるはず: {s}"
+    print("renormalize_within_race: 較正後もレース内合計1の制約を正しく復元")
 
     print("race_model.py 自己テストすべてOK")

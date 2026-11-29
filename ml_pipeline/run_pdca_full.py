@@ -18,7 +18,16 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 from build_features import build_feature_matrix  # noqa: E402
-from race_model import DEFAULT_FEATURE_COLUMNS, feature_importance, predict_proba, train_race_model, vectorize  # noqa: E402
+from race_model import (  # noqa: E402
+    DEFAULT_FEATURE_COLUMNS,
+    apply_temperature_scaling,
+    feature_importance,
+    fit_temperature_scaling,
+    predict_proba,
+    renormalize_within_race,
+    train_race_model,
+    vectorize,
+)
 from time_series_split import assert_no_leak, train_valid_test_split  # noqa: E402
 from run_grid_search import best_by_sharpe, format_table, run_grid_search  # noqa: E402
 from fetch_historical_results import RACE_CACHE_PATH, cache_to_feature_rows, load_json_cache  # noqa: E402
@@ -65,11 +74,21 @@ def favorite_baseline_bets(ev_rows: list[dict], stake: int = 100) -> list[dict]:
 def main() -> None:
     valid_start = sys.argv[1] if len(sys.argv) > 1 else "2025-09-01"
     test_start = sys.argv[2] if len(sys.argv) > 2 else "2025-11-01"
+    grade_filter = sys.argv[3] if len(sys.argv) > 3 else None  # "G3PLUS" でG1/G2/G3限定
 
     cache = load_json_cache(RACE_CACHE_PATH)
     rows = cache_to_feature_rows(cache)
     n_races = len({r["race_id"] for r in rows})
     print(f"[データ] historical_races.jsonより {len(rows)}行（{n_races}レース）を読み込み")
+
+    if grade_filter == "G3PLUS":
+        before_n = len(rows)
+        rows = [r for r in rows if r.get("grade") in ("G1", "G2", "G3")]
+        n_races_filtered = len({r["race_id"] for r in rows})
+        print(f"[絞り込み] G3以上限定: {before_n}行 → {len(rows)}行（{n_races_filtered}レース）")
+        if not rows:
+            print("⚠️ G3以上のレースが0件(等級データが無いキャッシュの可能性)。処理を中止します。")
+            return
 
     split = train_valid_test_split(rows, valid_start=valid_start, test_start=test_start)
     assert_no_leak(split)
@@ -89,7 +108,7 @@ def main() -> None:
     X_valid, y_valid, race_ids_valid, _ = vectorize(valid_matrix, feature_cols, fit_stats=fit_stats)
     X_test, y_test, race_ids_test, _ = vectorize(test_matrix, feature_cols, fit_stats=fit_stats)
 
-    w = train_race_model(X_train, y_train, race_ids_train, l2=1.0, lr=0.2, n_iter=400)
+    w = train_race_model(X_train, y_train, race_ids_train, l2=5.0, lr=0.2, n_iter=400)
     importance = feature_importance(w, feature_cols)
 
     print("\n=== 特徴量重要度 Top10 ===")
@@ -99,14 +118,31 @@ def main() -> None:
     proba_valid = predict_proba(X_valid, race_ids_valid, w)
     proba_test = predict_proba(X_test, race_ids_test, w)
 
-    cal_input = [{"predicted_prob": float(p), "won": bool(y)} for p, y in zip(proba_valid, y_valid)]
-    cal = calibration_bins(cal_input, n_bins=5)
-    print("\n=== キャリブレーション結果(Valid、予測確率帯 vs 実勝率) ===")
-    for b in cal:
-        actual = f"{b['actual_win_rate']:.1%}" if b["actual_win_rate"] is not None else "N/A"
-        print(f"  {b['predicted_range']:>8}  n={b['n']:>4}  実勝率={actual}")
+    def _calibration_report(label, p, y):
+        cal_input = [{"predicted_prob": float(pp), "won": bool(yy)} for pp, yy in zip(p, y)]
+        cal = calibration_bins(cal_input, n_bins=5)
+        print(f"\n=== キャリブレーション結果({label}、予測確率帯 vs 実勝率) ===")
+        for b in cal:
+            actual = f"{b['actual_win_rate']:.1%}" if b["actual_win_rate"] is not None else "N/A"
+            print(f"  {b['predicted_range']:>8}  n={b['n']:>4}  実勝率={actual}")
+        return cal
 
-    ev_rows = build_ev_rows(test_matrix, proba_test, race_ids_test)
+    _calibration_report("Valid、較正前", proba_valid, y_valid)
+
+    # 確率較正(temperature scaling、2026-11-29追加): Valid側でパラメータを学習し、
+    # Valid・Test双方に適用後、レース内で再正規化する(race_model.pyのdocstring参照)。
+    temp_a, temp_b = fit_temperature_scaling(proba_valid, y_valid)
+    proba_valid_calibrated = renormalize_within_race(
+        apply_temperature_scaling(proba_valid, temp_a, temp_b), race_ids_valid
+    )
+    proba_test_calibrated = renormalize_within_race(
+        apply_temperature_scaling(proba_test, temp_a, temp_b), race_ids_test
+    )
+    print(f"\n[確率較正] temperature scaling: a={temp_a:.3f} b={temp_b:.3f}"
+          f"(a<1は較正前の過信を緩和する方向)")
+    _calibration_report("Valid、較正後", proba_valid_calibrated, y_valid)
+
+    ev_rows = build_ev_rows(test_matrix, proba_test_calibrated, race_ids_test)
     print(f"\n[EV評価] Test期間の賭け候補 {len(ev_rows)}件")
 
     shrinkages = [0.3, 0.5, 0.7]
@@ -157,9 +193,10 @@ def main() -> None:
         baseline_stats = {
             "roi_excluding_max_payout": roi_excluding_max_payout(baseline_bets),
             "sharpe": baseline_sr["sharpe"],
+            "std_return": baseline_sr["std_return"],
             "n_bets": len(baseline_bets),
         }
-        verdict = evaluate_pdca_adoption(best, baseline_stats, min_test_races=20)
+        verdict = evaluate_pdca_adoption(best, baseline_stats, best_bets, baseline_bets, min_test_races=20)
         print(f"\n=== PDCA採用判定 ===\n  adopt={verdict['adopt']}\n  reasons={verdict['reasons']}")
 
 
