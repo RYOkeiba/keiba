@@ -123,7 +123,13 @@ def run_one_scope(rows: list[dict], full_history: list[dict], label: str) -> dic
     thresholds = [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5]
 
     print(f"\n[{label}] ウィンドウ分割+特徴量構築中(モデル共通、1回のみ)...")
-    windows_built = build_windows_once(rows, full_history)
+    try:
+        windows_built = build_windows_once(rows, full_history)
+    except AssertionError as e:
+        print(f"⚠️ [{label}] ウォークフォワード窓を構築できませんでした({e})。"
+              f"対象レース数が少なすぎる、または期間がMIN_TRAIN_MONTHS({MIN_TRAIN_MONTHS}ヶ月)+"
+              f"TEST_MONTHS({TEST_MONTHS}ヶ月)に対して短すぎる可能性があります。このスコープはスキップします。")
+        return {"label": label, "models": {}, "skipped": True}
     print(f"[{label}] 窓数={len(windows_built)}")
     for wb in windows_built:
         print(f"  train_end={wb['train_end']} test_end={wb['test_end']} "
