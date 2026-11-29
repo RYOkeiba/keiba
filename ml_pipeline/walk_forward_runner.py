@@ -43,9 +43,16 @@ def run_walk_forward(
     step_months: int = 3,
     min_jockey_rides: int = 5,
     recency_half_life_days: float | None = None,
+    full_history: list[dict] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """複数ウィンドウを回し、各ウィンドウのTest予測を1つのリストにプールして返す。
     戻り値: (pooled_test_rows(各行にmodel_probを追加), window_summaries)
+
+    full_history: 省略時はウィンドウのTrain+Test(records由来)のみを特徴量の履歴に使う。
+    recordsを等級等で絞り込んである場合(例: G3以上限定の再評価)、指定すると
+    絞り込み前の全データを履歴として使える(build_feature_matrixは対象行より厳密に
+    前の日付のみ使うため、未来方向のリークは生じない。PDCA#4のG3限定版で、
+    対象外クラスの過去走も「馬の実力の履歴」として正しく使うために追加、2026-11-29)。
     """
     windows = walk_forward_windows(records, min_train_months, test_months, step_months)
     assert windows, (
@@ -58,7 +65,7 @@ def run_walk_forward(
     for w in windows:
         if not w["train"] or not w["test"]:
             continue
-        history_pool = w["train"] + w["test"]
+        history_pool = full_history if full_history is not None else (w["train"] + w["test"])
         train_matrix = build_feature_matrix(w["train"], history_pool=history_pool, min_jockey_rides=min_jockey_rides)
         test_matrix = build_feature_matrix(w["test"], history_pool=history_pool, min_jockey_rides=min_jockey_rides)
 
