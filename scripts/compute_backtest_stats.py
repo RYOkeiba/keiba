@@ -140,6 +140,41 @@ def determine_tier(n_races: int, ci_low: float | None, ci_high: float | None,
     return "判断保留"
 
 
+def per_bet_returns(bets: list[dict]) -> list[float]:
+    """1件ごとのリターン率 (payout-stake)/stake のリスト。stake=0(見送り)は対象外
+    （ポートフォリオに含まれない賭けなのでブレ幅の計算に入れない）。"""
+    return [(b["payout"] - b["stake"]) / b["stake"] for b in bets if b["stake"] > 0]
+
+
+def sharpe_ratio(bets: list[dict], ddof: int = 1) -> dict:
+    """シャープレシオ = リターン率の平均 / 標準偏差。回収率が同じでも、
+    一発の大穴(outlier)に依存した高分散の戦略ほどシャープレシオは下がる
+    （methodology/README.md外部依頼の設計思想、data/backtest/kikuka_ev_lesson.mdの
+    教訓＝一発の的中で見かけ上の回収率が跳ねる問題への対策指標）。
+    n<2は分散が定義できないためreliable=Falseで明示する（他の自己テスト関数と同じ方針）。
+    """
+    returns = per_bet_returns(bets)
+    n = len(returns)
+    if n < 2:
+        return {
+            "n": n,
+            "mean_return": returns[0] if n == 1 else None,
+            "std_return": None,
+            "sharpe": None,
+            "reliable": False,
+        }
+    mean = sum(returns) / n
+    var = sum((r - mean) ** 2 for r in returns) / (n - ddof)
+    std = var**0.5
+    return {
+        "n": n,
+        "mean_return": mean,
+        "std_return": std,
+        "sharpe": (mean / std if std > 0 else None),
+        "reliable": True,
+    }
+
+
 def calibration_bins(predictions: list[dict], n_bins: int = 5) -> list[dict]:
     """確率校正: predicted_probを帯（0-20%,20-40%...）に分け、各帯の実際の勝率と比較する。
     predictions: [{"predicted_prob": float(0-1), "won": bool}, ...]
@@ -227,5 +262,28 @@ if __name__ == "__main__":
     pd_n1 = paired_diff_confidence_interval(ai_sample[:1], fav_sample[:1])
     assert pd_n1["reliable"] is False, "n=1では信頼区間は計算不可のはず"
     print("paired_diff_confidence_interval/determine_tier 自己テストOK")
+
+    # sharpe_ratio 自己テスト: 回収率は同じでも分散が違う2戦略を比較
+    # 戦略A: 105円⇔115円を繰り返す安定型(低分散・高シャープレシオが期待値)
+    # (全件同額だと分散0でシャープレシオが未定義(None)になるため、わずかな分散を持たせる)
+    steady = [{"race_id": f"s{i}", "stake": 100, "payout": 105 if i % 2 == 0 else 115}
+              for i in range(10)]
+    # 戦略B: 9回外して1回だけ大穴で的中、平均回収率は戦略Aと同じ110%だが分散が巨大
+    jackpot = [{"race_id": f"j{i}", "stake": 100, "payout": 0} for i in range(9)]
+    jackpot.append({"race_id": "j9", "stake": 100, "payout": 1100})
+    sr_steady = sharpe_ratio(steady)
+    sr_jackpot = sharpe_ratio(jackpot)
+    assert abs(roi(steady) - roi(jackpot)) < 1e-9, "両戦略の回収率は同じになるよう設計したはず"
+    assert sr_steady["reliable"] and sr_jackpot["reliable"]
+    assert sr_steady["sharpe"] > sr_jackpot["sharpe"], (
+        "回収率が同じでも、安定した戦略の方がシャープレシオは高いはず"
+        f"(steady={sr_steady['sharpe']}, jackpot={sr_jackpot['sharpe']})"
+    )
+    print(f"シャープレシオ: 安定戦略={sr_steady['sharpe']:.2f} 大穴依存戦略={sr_jackpot['sharpe']:.2f}"
+          f"（回収率は両方{roi(steady):.0%}で同じだが、安定戦略の方が高いはず）")
+
+    sr_n1 = sharpe_ratio(steady[:1])
+    assert sr_n1["reliable"] is False, "n=1では分散が定義できずreliable=Falseのはず"
+    print("sharpe_ratio 自己テストOK")
 
     print("自己テストすべてOK")

@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 data/.audit_log.jsonl
 data/.discord_log.jsonl
+ml_pipeline/.cache/
