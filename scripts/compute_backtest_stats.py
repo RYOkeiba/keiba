@@ -183,17 +183,36 @@ def calibration_bins(predictions: list[dict], n_bins: int = 5) -> list[dict]:
     for p in predictions:
         prob = p["predicted_prob"]
         idx = min(int(prob * n_bins), n_bins - 1)
-        bins[idx].append(p["won"])
+        bins[idx].append(p)
     result = []
     for i, b in enumerate(bins):
         lo, hi = i / n_bins, (i + 1) / n_bins
-        actual_rate = sum(b) / len(b) if b else None
+        actual_rate = (sum(x["won"] for x in b) / len(b)) if b else None
+        mean_pred = (sum(x["predicted_prob"] for x in b) / len(b)) if b else None
         result.append({
             "predicted_range": f"{lo:.0%}-{hi:.0%}",
             "n": len(b),
             "actual_win_rate": actual_rate,
+            "mean_predicted_prob": mean_pred,
         })
     return result
+
+
+def calibration_error(bins: list[dict]) -> float | None:
+    """calibration_bins()の出力から、予測確率と実際の勝率の食い違いを1つの数値にする。
+    各帯の|平均予測確率 - 実勝率|をサンプル数で重み付け平均する(帯ごとの件数が違うため、
+    単純平均ではなく件数加重平均にする)。空の帯はNoneになるので除外する。
+    データが無ければ(全帯が空)Noneを返す(0点ではなく「計算不可」として区別する、
+    他の自己テスト関数と同じ方針)。小さいほど校正が良い(0が完全校正)。
+    """
+    weighted = [
+        (b["n"], abs(b["mean_predicted_prob"] - b["actual_win_rate"]))
+        for b in bins if b["n"] > 0 and b["actual_win_rate"] is not None
+    ]
+    total_n = sum(n for n, _ in weighted)
+    if total_n == 0:
+        return None
+    return sum(n * e for n, e in weighted) / total_n
 
 
 if __name__ == "__main__":
@@ -227,6 +246,17 @@ if __name__ == "__main__":
         {"predicted_prob": 0.7, "won": True},
     ])
     print("確率校正ビン:", cal)
+
+    # calibration_error: 帯ごとの|平均予測確率-実勝率|を件数加重平均した値を確認
+    # 0.3の帯(n=3): |0.3 - 1/3| ≈ 0.0333、0.7の帯(n=1): |0.7 - 1.0| = 0.3
+    # 加重平均 = (3*0.0333 + 1*0.3) / 4 = 0.1
+    err = calibration_error(cal)
+    assert err is not None and abs(err - 0.1) < 1e-6, f"calibration_errorの計算が誤り: {err}"
+    print(f"calibration_error: {err:.4f}（0が完全校正、手計算の期待値0.1と一致）")
+
+    empty_err = calibration_error(calibration_bins([]))
+    assert empty_err is None, "予測データが無ければNone(計算不可)を返すべき"
+    print("calibration_error(空データ): None（計算不可として区別、0と混同しない）")
 
     # paired_diff_confidence_interval / determine_tier の自己テスト
     ai_sample = [

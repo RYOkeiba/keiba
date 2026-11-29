@@ -25,10 +25,15 @@ import numpy as np
 DEFAULT_FEATURE_COLUMNS = [
     "n_past_races",
     "avg_finish_last3",
+    "last_finish_position",
+    "last_time_diff_sec",
     "days_since_last_race",
     "body_weight_diff_last",
     "win_rate_lifetime",
+    "turf_recent_avg_finish",
+    "dirt_recent_avg_finish",
     "jockey_course_win_rate",
+    "trainer_course_win_rate",
     "draw",
 ]
 

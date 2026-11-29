@@ -59,6 +59,8 @@ def load_kikuka_as_rows() -> list[dict]:
                 "trainer_id": "unknown",
                 "draw": None,
                 "course_id": "京都_turf_3000",  # 菊花賞は常に京都芝3000m
+                "surface": "turf",
+                "distance_m": 3000,
                 "odds": h.get("odds"),
                 "popularity": h.get("ninki"),
                 "finish_position": finish_position,

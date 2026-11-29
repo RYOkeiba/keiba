@@ -337,10 +337,13 @@ def cache_to_feature_rows(race_cache: dict) -> list[dict]:
                 "trainer_id": h.get("trainer_id") or "unknown",
                 "draw": h.get("draw"),
                 "course_id": race.get("course_id") or "unknown",
+                "surface": race.get("surface"),  # build_features.pyの芝/ダート別集計に使う
+                "distance_m": race.get("distance_m"),
                 "odds": h.get("odds"),
                 "popularity": h.get("popularity"),
                 "finish_position": h.get("finish_position"),
                 "time_diff_sec": h.get("time_diff_sec"),
+                "last_3f_sec": h.get("last_3f_sec"),
                 "body_weight_diff": h.get("body_weight_diff"),
             })
     return rows
