@@ -98,3 +98,137 @@ TOTAL RESULT: ALL PASS (0 failures)
      実際の金銭を賭ける仕組みは一切含まない。将来的にも追加しない）。
 
 ---
+
+## PDCA#2: 試合シミュレーター（複数競技）＋バイト・ショップ経済ループ＋セーブ/ロード基盤
+
+### Plan（事前登録）
+`HANDOVER.md` の「PDCA#2 事前登録」参照。PDCA#1の計算エンジン(`src/adaptation.ts`等)の
+ロジック・定数は変更せず再利用のみ。合格基準：PDCA#1既存4シナリオが回帰なく全PASSを維持した上で、
+PDCA#2新規検証5項目（試合バランス／減量連動／バイトのトレードオフ実効果／アップグレード実効果／
+セーブロード忠実性）がすべてPASSし、`npm run build`成功、本番系ディレクトリ無変更。
+
+### Do（実装内容）
+- `data/sports.json`: MMA・柔道・ボクシング・パワーリフティング・陸上100m/3000mの6競技。
+  各競技にFitness6軸への重み(statWeights)・階級制有無(hasWeightClass)・基本賞金/ランキングポイント。
+- `data/jobs.json`: 事務・警備・引っ越し・深夜コンビニの4バイト。給与・肉体疲労(筋損傷/関節ストレス)・
+  夜勤による翌日睡眠ペナルティを持つ。
+- `data/upgrades.json`: ジム環境(公営体育館/24時間ジム/専門道場)・寝具(煎餅布団/マットレス/
+  オーダーメイド)・食事(コンビニ弁当/自炊/栄養士監修)の3カテゴリ×3段階。各tierにコストと効果。
+- `data/supplements.json`: 既存5種に`priceYen`(購入価格)を追加(PDCA#1の効果定義自体は無変更)。
+- `src/economy.ts`: 所持金・アップグレード所有状況・サプリ在庫・試合/バイト履歴を持つ
+  `EconomyState`。`workJob`(収入付与＋肉体/睡眠トレードオフの算出)、`purchaseUpgrade`/
+  `purchaseSupplement`(残高チェック付き購入)、`filterSessionsByGymRank`(ジム設備ランクによる
+  実行可否判定)、現在所有tierから各種効果(刺激倍率・睡眠品質上限・栄養効率)を導く関数群。
+- `src/matchSimulator.ts`: 競技ごとのFitness重み付けレーティングと、PDCA#1の
+  `competitionDayPerformance`(水抜きモデル)をそのまま再利用した階級制競技のコンディション補正から、
+  決定的(RNG不使用、再現性のため)に勝敗・賞金・ランキングポイント・展開ログを算出。
+- `src/pdca2Constants.ts`: PDCA#2専用の新規定数(試合のCNS疲労ペナルティ係数等)を分離し、
+  PDCA#1の`constants.ts`は一切変更しない。
+- `src/gameState.ts`: `AthleteState`(PDCA#1)+`EconomyState`(PDCA#2)を束ねる`GameState`。
+  `stepGameDay()`がPDCA#1の`stepDay()`を**そのまま呼び出した上で**、
+  (1)ジム設備ランクによるセッションのフィルタ、(2)寝具tierによる睡眠品質の上限clamp、
+  (3)前日の夜勤バイトによる睡眠ペナルティの自動適用(`EconomyState.pendingSleepQualityPenalty`
+  としてGameStateの一部に保持し、呼び出し側が手動で引き継ぐ必要がない設計)、
+  (4)栄養tierによるグリコーゲン回復効率の反映(carbIntakeGramsを倍率調整して渡すのみ)、
+  (5)ジム/栄養tierによるフィットネス獲得倍率を適用する。(5)は「今日の減衰後の値」と
+  「今日のインパルス」を既知の指数減衰式から逆算して分離し、インパルス側だけに倍率を掛けることで
+  PDCA#1の計算ロジック自体には一切手を加えずに正確に合成している(adaptation.tsからは
+  既存の`FITNESS_AXES`等を公開しただけで、計算式・定数は変更していない)。
+- `src/save.ts`: `GameState`をJSON文字列へシリアライズ/デシリアライズする`serializeGameState`/
+  `deserializeGameState`(状態が素のJSON値のみで構成されているため変換ロジックは単純)。
+- `verify/run_verification_pdca2.ts`: 5項目の検証(試合バランス6競技×強者/弱者、水抜きの勝敗連動、
+  バイトのトレードオフ実効果、アップグレードの実効果、セーブ/ロード忠実性)。
+- `package.json`: `verify`を`verify:pdca1`+`verify:pdca2`の直列実行に変更
+  (PDCA#1の既存シナリオが回帰なく通ることを毎回自動確認する)。
+
+### Check（検証結果）
+`npm run build && npm run verify` の実行結果(全14項目PASS、終了コード0)を記録する。
+
+```
+=== シナリオ1〜4 (PDCA#1, 既存9項目) ===
+TOTAL RESULT: ALL PASS (0 failures)
+
+=== 検証1: 試合バランス（フィットネス優位側が勝つ） ===
+[PASS] [MMA] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=67.00 > opponentScore=38.50
+[PASS] [MMA] 明確に劣るフィットネスの側は敗北する — athleteScore=15.50 < opponentScore=38.50
+[PASS] [パワーリフティング] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=80.00 > opponentScore=45.00
+[PASS] [パワーリフティング] 明確に劣るフィットネスの側は敗北する — athleteScore=20.00 < opponentScore=45.00
+[PASS] [陸上100m] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=66.00 > opponentScore=38.00
+[PASS] [陸上100m] 明確に劣るフィットネスの側は敗北する — athleteScore=15.00 < opponentScore=38.00
+[PASS] [柔道] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=68.00 > opponentScore=39.00
+[PASS] [柔道] 明確に劣るフィットネスの側は敗北する — athleteScore=15.75 < opponentScore=39.00
+[PASS] [ボクシング] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=66.50 > opponentScore=38.25
+[PASS] [ボクシング] 明確に劣るフィットネスの側は敗北する — athleteScore=15.25 < opponentScore=38.25
+[PASS] [陸上3000m] 明確に優位なフィットネスを持つ側が勝利する — athleteScore=60.00 > opponentScore=35.00
+[PASS] [陸上3000m] 明確に劣るフィットネスの側は敗北する — athleteScore=15.00 < opponentScore=35.00
+
+=== 検証2: 水抜き減量が試合結果に連動する ===
+  水抜きなし: athleteScore=50.50 opponentScore=42.92 → 勝利
+  急激な水抜き: athleteScore=37.17 opponentScore=42.92 → 敗北
+[PASS] 水抜きなしでは同条件の相手に勝利する — won=true
+[PASS] 急激な水抜きをすると同条件の相手に敗北する(試合当日パフォーマンス低下が勝敗に反映される) — won=false
+[PASS] 水抜きによってレーティング自体が低下している — aggressive=37.17 < noCut=50.50
+
+=== 検証3: バイトのトレードオフが実際に効く ===
+  バイトなし: muscleDamage=1.52 jointStress=1.24 money=50000
+  引っ越し(肉体労働): muscleDamage=7.52 jointStress=6.24 money=64000
+[PASS] 肉体労働バイトを行った日はmuscleDamageが明確に高く残る — with=7.52 > without=1.52
+[PASS] 肉体労働バイトを行った日はjointStressが明確に高く残る — with=6.24 > without=1.24
+[PASS] バイトにより所持金が増える — with=64000 > without=50000
+  深夜バイト翌日(ペナルティ有): CNS疲労=1.39 / 同条件(ペナルティ無しの対照): CNS疲労=1.25
+[PASS] 深夜バイトの翌日は、ユーザー入力を変えなくても睡眠ペナルティが自動適用され、CNS疲労がより高く残る — withPenalty=1.39 > withoutPenalty=1.25
+
+=== 検証4: アップグレードの実効果 ===
+[PASS] 公営体育館(gymRank=0)ではネックハーネス(gymRankRequired=2)は実行不可 — allowed=0, blocked=1
+[PASS] 資金が十分あれば24時間ジム(tier1)を購入できる — success=true, money=850000
+[PASS] 続けて競技専門道場(tier2)を購入できる — success=true, money=250000
+[PASS] 専門道場(gymRank=2)にアップグレード後はネックハーネスが実行可能になる — allowed=1, blocked=0
+[PASS] 購入ごとに所持金が正しく減算されている — moneyYen=250000 === expected=250000
+[PASS] 残高不足の場合は購入が拒否され、所持金も変化しない — success=false, money=1000
+
+=== 検証5: セーブ/ロードの忠実性 ===
+  通しで10日: day=10, fitness.hypertrophy=4.03, money=152000
+  5日目でセーブ/ロード→残り5日: day=10, fitness.hypertrophy=4.03, money=152000
+[PASS] セーブ/ロードを挟んでも、挟まなかった場合とGameStateが完全一致する(JSON往復でドリフトしない) — 完全一致
+
+=================================================
+TOTAL RESULT: ALL PASS (0 failures)
+```
+
+`npm run build`（tsc）もエラー0で成功。`git diff --stat -- methodology/ data/races/ scripts/ ml_pipeline/` は空（本番系未変更）を確認済み。
+
+検証スクリプト作成時に見つけた2つの設計上の注意点(エンジン自体の不具合ではなく、検証条件の誤り/
+設計判断)を記録する：
+- 検証3の初回実行時、トレーニング種目に`low_bar_squat`(gymRankRequired=1)を使ったため、
+  初期状態(公営体育館=gymRank0)で全セッションがブロックされ、CNS疲労が常に0になり検証不能だった。
+  `bench_press`(gymRankRequired=0)に変更して解消。ジム設備ランクによる制約が意図通り働いている
+  ことの証左でもある。
+- 深夜バイトの睡眠ペナルティが「前日に新規刺激(トレーニング)が無い」場合、翌日のCNS疲労の
+  睡眠依存回復項(`decayed`に比例)の基準値自体が0のため、ペナルティの有無による差が出ない
+  (0×どんな係数でも0)ことが分かった。1日目にトレーニングでCNS疲労を積んでから2日目をレストにする
+  構成に変更し、「睡眠による回復速度の差」を正しく検出できるようにした。これはエンジンの欠陥ではなく、
+  「疲労が全く無い状態では睡眠の良し悪しに意味がない」という物理的に正しい挙動。
+
+### Act（判断・次サイクルへの申し送り）
+- PDCA#2の合格基準(PDCA#1既存9項目+PDCA#2新規5項目=計14項目が回帰なく全PASS、build成功、
+  本番系無変更)を満たした。試合シミュレーター・経済ループ・セーブ/ロード基盤が完成し、
+  PDCA#3(スマホ最適化UI)に進める状態になった。
+- 次サイクルで使うべき既知の簡略化・申し送り事項：
+  1. 試合シミュレーターはRNGを使わず決定的(フィットネス・疲労・コンディションのみで勝敗が決まる)。
+     検証の再現性を優先した意図的な設計だが、ゲームとしての「ドラマ性」(僅差の逆転等)が欲しい場合は
+     PDCA#3でUI層に見せ方の演出を加える、または明示的なシード付きRNGを検討する
+     (その場合も検証スクリプトはシードを固定して決定的に保つこと)。
+  2. `OpponentProfile`は`AthleteState`を簡略化した型で、対戦相手自身の疲労・グリコーゲン等は
+     持たない(常にfitness値そのままで評価される)。対戦相手にも疲労モデルを適用したい場合は
+     PDCA#3以降でAthleteStateをそのまま使う設計に拡張できる。
+  3. アップグレードのうち、寝具の`cnsRecoveryBonusMultiplier`と食事の`weightCutSideEffectReduction`は
+     データ上は定義済みだが、前者は未実装(sleepQualityCapの上限clampのみ適用)、後者は
+     `matchSimulator.ts`の呼び出し側が明示的に`weightCutSideEffectReduction`を渡した場合のみ
+     有効(gameState.ts側の日次ループには未結線)。PDCA#3で経済UIを作る際に、どの効果を
+     どこで結線するか合わせて設計すること。
+  4. アップグレードの購入は現在tierの次のtierのみ購入可能(スキップ不可)、
+     セーブ/ロードは全情報がプレーンなJSON値のみで構成されているためシリアライズ/デシリアライズは
+     単純なJSON.stringify/parseで足りている。PDCA#3でSNS連携等の非JSON値(関数・Map等)を
+     状態に追加する場合はこの前提が崩れるため注意。
+
+---

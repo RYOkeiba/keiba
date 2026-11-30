@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "jobs": [
+    {
+      "id": "clerical_work",
+      "name": "事務",
+      "payYen": 6000,
+      "hours": 4,
+      "physicalLoad": { "muscleDamage": 0.5, "jointStress": 0.3 },
+      "nightShift": false,
+      "sleepQualityPenaltyNextDay": 0,
+      "notes": "低負荷・低収入。トレーニングへの悪影響がほぼない"
+    },
+    {
+      "id": "security_guard",
+      "name": "警備",
+      "payYen": 9000,
+      "hours": 6,
+      "physicalLoad": { "muscleDamage": 2.5, "jointStress": 3.0 },
+      "nightShift": false,
+      "sleepQualityPenaltyNextDay": 0.05,
+      "notes": "立ち仕事中心。中程度の肉体疲労(特に関節ストレス)が蓄積する"
+    },
+    {
+      "id": "moving_company",
+      "name": "引っ越し",
+      "payYen": 14000,
+      "hours": 7,
+      "physicalLoad": { "muscleDamage": 6.0, "jointStress": 5.0 },
+      "nightShift": false,
+      "sleepQualityPenaltyNextDay": 0.05,
+      "notes": "肉体労働＝筋/関節疲労が大きく増える。高収入だがトレーニング回復を圧迫する"
+    },
+    {
+      "id": "night_convenience",
+      "name": "深夜コンビニ",
+      "payYen": 10000,
+      "hours": 6,
+      "physicalLoad": { "muscleDamage": 1.0, "jointStress": 0.5 },
+      "nightShift": true,
+      "sleepQualityPenaltyNextDay": 0.35,
+      "notes": "夜勤＝睡眠の質が大きく低下する(翌日のCNS回復・GH由来の筋修復が鈍る)"
+    }
+  ]
+}

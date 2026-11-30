@@ -5,10 +5,11 @@
       "id": "whey_protein",
       "name": "ホエイプロテイン",
       "effects": {
-        "proteinSynthesisMultiplier": 1.10,
+        "proteinSynthesisMultiplier": 1.1,
         "glycogenRefillBonus": 0
       },
-      "notes": "筋タンパク合成効率を高め、筋肥大・筋損傷回復をわずかに促進する。副作用なし。"
+      "notes": "筋タンパク合成効率を高め、筋肥大・筋損傷回復をわずかに促進する。副作用なし。",
+      "priceYen": 3500
     },
     {
       "id": "creatine",
@@ -18,7 +19,8 @@
         "bodyWeightDeltaKg": 0.5,
         "injuryRiskDelta": 0
       },
-      "notes": "ATP再合成を速め高強度出力を上げるが、細胞内水分貯留により体重が微増する（階級制競技では計量に影響）。"
+      "notes": "ATP再合成を速め高強度出力を上げるが、細胞内水分貯留により体重が微増する（階級制競技では計量に影響）。",
+      "priceYen": 2800
     },
     {
       "id": "caffeine",
@@ -27,7 +29,8 @@
         "cnsOutputMultiplier": 1.08,
         "sleepQualityPenaltyIfLateIntake": 0.15
       },
-      "notes": "CNS出力を一時的にブーストするが、トレ後半（夜）に摂取すると睡眠の質を下げ翌日のCNS回復を遅らせる。"
+      "notes": "CNS出力を一時的にブーストするが、トレ後半（夜）に摂取すると睡眠の質を下げ翌日のCNS回復を遅らせる。",
+      "priceYen": 1500
     },
     {
       "id": "beta_alanine",
@@ -35,15 +38,17 @@
       "effects": {
         "anaerobicBufferMultiplier": 1.06
       },
-      "notes": "筋内pH緩衝能を高め、高強度種目後半の無酸素性の粘り（失速の遅延）を改善する。"
+      "notes": "筋内pH緩衝能を高め、高強度種目後半の無酸素性の粘り（失速の遅延）を改善する。",
+      "priceYen": 2200
     },
     {
       "id": "maltodextrin",
       "name": "マルトデキストリン",
       "effects": {
-        "glycogenRefillBonus": 0.20
+        "glycogenRefillBonus": 0.2
       },
-      "notes": "トレ前摂取でグリコーゲン充填を補助し、当日のグリコーゲン残量を上げる（吸収が速いぶん体脂肪化しやすい）。"
+      "notes": "トレ前摂取でグリコーゲン充填を補助し、当日のグリコーゲン残量を上げる（吸収が速いぶん体脂肪化しやすい）。",
+      "priceYen": 1800
     }
   ]
 }

@@ -10,7 +10,9 @@ import {
   SLEEP_MUSCLE_RECOVERY_COEF,
 } from "./constants.js";
 
-const FITNESS_AXES: FitnessAxis[] = [
+// PDCA#2(gameState.ts)がジム/栄養アップグレードによる刺激量の再スケールに再利用するため export する
+// (値・ロジックは変更していない、既存の内部定数を公開しているだけ)
+export const FITNESS_AXES: FitnessAxis[] = [
   "maxStrength",
   "power",
   "hypertrophy",
@@ -18,7 +20,7 @@ const FITNESS_AXES: FitnessAxis[] = [
   "anaerobicCapacity",
   "skill",
 ];
-const FATIGUE_AXES: FatigueAxis[] = ["cnsFatigue", "muscleDamage", "jointStress"];
+export const FATIGUE_AXES: FatigueAxis[] = ["cnsFatigue", "muscleDamage", "jointStress"];
 
 export function zeroFitness(): FitnessState {
   return { maxStrength: 0, power: 0, hypertrophy: 0, vo2max: 0, anaerobicCapacity: 0, skill: 0 };

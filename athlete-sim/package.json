@@ -6,7 +6,9 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "verify": "npm run build && node dist/verify/run_verification.js"
+    "verify:pdca1": "node dist/verify/run_verification.js",
+    "verify:pdca2": "node dist/verify/run_verification_pdca2.js",
+    "verify": "npm run build && npm run verify:pdca1 && npm run verify:pdca2"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

@@ -65,11 +65,141 @@ export interface Supplement {
   name: string;
   effects: SupplementEffects;
   notes?: string;
+  priceYen?: number;
 }
 
 export interface SupplementMaster {
   version: string;
   supplements: Supplement[];
+}
+
+// ---------------------------------------------------------------------------
+// PDCA#2: 試合シミュレーター・経済ループ・セーブ/ロード
+// ---------------------------------------------------------------------------
+
+export interface Job {
+  id: string;
+  name: string;
+  payYen: number;
+  hours: number;
+  physicalLoad: { muscleDamage: number; jointStress: number };
+  nightShift: boolean;
+  sleepQualityPenaltyNextDay: number;
+  notes?: string;
+}
+
+export interface JobMaster {
+  version: string;
+  jobs: Job[];
+}
+
+export interface UpgradeTier {
+  tier: number;
+  id: string;
+  name: string;
+  costYen: number;
+  gymRank?: number;
+  stimulusMultiplier?: number;
+  sleepQualityCap?: number;
+  cnsRecoveryBonusMultiplier?: number;
+  proteinSynthesisMultiplier?: number;
+  glycogenRefillEfficiency?: number;
+  weightCutSideEffectReduction?: number;
+  notes?: string;
+}
+
+export interface UpgradeCategory {
+  id: string;
+  name: string;
+  tiers: UpgradeTier[];
+}
+
+export interface UpgradeMaster {
+  version: string;
+  categories: UpgradeCategory[];
+}
+
+export type Sport = {
+  id: string;
+  name: string;
+  category: "combat" | "strength" | "track";
+  hasWeightClass: boolean;
+  statWeights: Partial<FitnessState>;
+  basePrizeMoneyYen: number;
+  baseRankingPoints: number;
+  notes?: string;
+};
+
+export interface SportMaster {
+  version: string;
+  sports: Sport[];
+}
+
+/** 所持金・所有アップグレード・サプリ在庫・ランキング・試合履歴などの経済状態 */
+export interface EconomyState {
+  moneyYen: number;
+  /** カテゴリID(gym/bedding/nutrition) → 現在所有しているtier番号 */
+  ownedUpgradeTiers: Record<string, number>;
+  /** サプリID → 在庫数 */
+  supplementInventory: Record<string, number>;
+  /** スポーツID → 累計ランキングポイント */
+  rankingPointsBySport: Record<string, number>;
+  matchHistory: MatchRecord[];
+  jobHistory: JobRecord[];
+  /** 前日の夜勤バイト等により、今日の睡眠品質から差し引かれるペナルティ(セーブ/ロード対象の状態) */
+  pendingSleepQualityPenalty: number;
+}
+
+export interface MatchRecord {
+  day: number;
+  sportId: string;
+  opponentName: string;
+  won: boolean;
+  athleteScore: number;
+  opponentScore: number;
+  prizeMoneyYen: number;
+  rankingPointsDelta: number;
+}
+
+export interface JobRecord {
+  day: number;
+  jobId: string;
+  payYen: number;
+}
+
+/** 試合シミュレーターにおける対戦相手の簡易プロファイル */
+export interface OpponentProfile {
+  name: string;
+  fitness: FitnessState;
+  /** 階級制競技向け: 試合当日の複合コンディション(0-1, 1.0が万全) */
+  conditionScore: number;
+}
+
+export interface MatchOutcome {
+  won: boolean;
+  athleteScore: number;
+  opponentScore: number;
+  prizeMoneyYen: number;
+  rankingPointsDelta: number;
+  log: string[];
+}
+
+export interface PurchaseResult {
+  success: boolean;
+  reason?: string;
+  newMoneyYen: number;
+}
+
+export interface JobOutcome {
+  payYen: number;
+  fatigueImpulse: Pick<FatigueState, "muscleDamage" | "jointStress">;
+  sleepQualityPenaltyNextDay: number;
+}
+
+/** AthleteState(PDCA#1) + EconomyState(PDCA#2) を束ねたセーブ/ロード対象の全体状態 */
+export interface GameState {
+  athlete: AthleteState;
+  economy: EconomyState;
 }
 
 /** 1種目分のその日のセッション内容。レジスタンス系はsets、持久/技術系はminutesを使う */
