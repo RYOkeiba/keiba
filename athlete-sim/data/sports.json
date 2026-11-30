@@ -1,0 +1,92 @@
+{
+  "version": "1.0.0",
+  "sports": [
+    {
+      "id": "mma",
+      "name": "MMA",
+      "category": "combat",
+      "hasWeightClass": true,
+      "statWeights": {
+        "maxStrength": 0.15,
+        "power": 0.20,
+        "hypertrophy": 0.05,
+        "vo2max": 0.15,
+        "anaerobicCapacity": 0.20,
+        "skill": 0.25
+      },
+      "basePrizeMoneyYen": 300000,
+      "baseRankingPoints": 100,
+      "notes": "階級制。計量後の水抜き状態(competitionDayPerformance)がスタミナ・打撃耐性・CNS出力に直結する"
+    },
+    {
+      "id": "judo",
+      "name": "柔道",
+      "category": "combat",
+      "hasWeightClass": true,
+      "statWeights": {
+        "maxStrength": 0.25,
+        "power": 0.15,
+        "hypertrophy": 0.10,
+        "vo2max": 0.10,
+        "anaerobicCapacity": 0.15,
+        "skill": 0.25
+      },
+      "basePrizeMoneyYen": 200000,
+      "baseRankingPoints": 90,
+      "notes": "階級制。組み技のためグリップ力(ファットグリップ懸垂等)・skill軸の寄与が大きい"
+    },
+    {
+      "id": "boxing",
+      "name": "ボクシング",
+      "category": "combat",
+      "hasWeightClass": true,
+      "statWeights": {
+        "maxStrength": 0.10,
+        "power": 0.25,
+        "hypertrophy": 0.05,
+        "vo2max": 0.15,
+        "anaerobicCapacity": 0.20,
+        "skill": 0.25
+      },
+      "basePrizeMoneyYen": 250000,
+      "baseRankingPoints": 95,
+      "notes": "階級制。ネックハーネス等の頚部耐性は被弾時のCNS出力低下を緩和する想定(モデル簡略化のためskill軸に内包)"
+    },
+    {
+      "id": "powerlifting",
+      "name": "パワーリフティング",
+      "category": "strength",
+      "hasWeightClass": false,
+      "statWeights": {
+        "maxStrength": 1.00
+      },
+      "basePrizeMoneyYen": 150000,
+      "baseRankingPoints": 80,
+      "notes": "最大筋力のみで競う。本モデルでは減量要素を適用しない(計量なしの純粋な筋力測定競技として扱う)"
+    },
+    {
+      "id": "track_100m",
+      "name": "陸上100m",
+      "category": "track",
+      "hasWeightClass": false,
+      "statWeights": {
+        "power": 0.60,
+        "anaerobicCapacity": 0.40
+      },
+      "basePrizeMoneyYen": 120000,
+      "baseRankingPoints": 70
+    },
+    {
+      "id": "track_3000m",
+      "name": "陸上3000m",
+      "category": "track",
+      "hasWeightClass": false,
+      "statWeights": {
+        "vo2max": 0.70,
+        "anaerobicCapacity": 0.30
+      },
+      "basePrizeMoneyYen": 120000,
+      "baseRankingPoints": 70
+    }
+  ]
+}

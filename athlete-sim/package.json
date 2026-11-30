@@ -1,0 +1,17 @@
+{
+  "name": "athlete-sim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Athlete/fighter training simulation engine (PDCA#1: calculation engine only)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "verify:pdca1": "node dist/verify/run_verification.js",
+    "verify:pdca2": "node dist/verify/run_verification_pdca2.js",
+    "verify": "npm run build && npm run verify:pdca1 && npm run verify:pdca2"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}

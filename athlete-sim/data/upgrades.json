@@ -1,0 +1,85 @@
+{
+  "version": "1.0.0",
+  "categories": [
+    {
+      "id": "gym",
+      "name": "ジム環境",
+      "tiers": [
+        {
+          "tier": 0,
+          "id": "public_gym",
+          "name": "公営体育館",
+          "costYen": 0,
+          "gymRank": 0,
+          "stimulusMultiplier": 0.85,
+          "notes": "混雑ペナルティ・マグネシウム禁止・器具制限。初期状態"
+        },
+        {
+          "tier": 1,
+          "id": "gym_24h",
+          "name": "24時間ジム",
+          "costYen": 150000,
+          "gymRank": 1,
+          "stimulusMultiplier": 1.00
+        },
+        {
+          "tier": 2,
+          "id": "specialized_dojo",
+          "name": "競技専門道場",
+          "costYen": 600000,
+          "gymRank": 2,
+          "stimulusMultiplier": 1.10,
+          "notes": "パワーラック・プラットフォーム・特殊マシン完備。ニッチ種目を解禁し適応効率も上がる"
+        }
+      ]
+    },
+    {
+      "id": "bedding",
+      "name": "寝具",
+      "tiers": [
+        { "tier": 0, "id": "futon", "name": "煎餅布団", "costYen": 0, "sleepQualityCap": 0.60 },
+        { "tier": 1, "id": "mattress", "name": "高反発マットレス", "costYen": 80000, "sleepQualityCap": 0.85 },
+        {
+          "tier": 2,
+          "id": "custom_bedding",
+          "name": "オーダーメイド寝具・遮光空調完備",
+          "costYen": 400000,
+          "sleepQualityCap": 1.00,
+          "cnsRecoveryBonusMultiplier": 1.10
+        }
+      ]
+    },
+    {
+      "id": "nutrition",
+      "name": "食事・栄養管理",
+      "tiers": [
+        {
+          "tier": 0,
+          "id": "convenience_meals",
+          "name": "コンビニ弁当中心",
+          "costYen": 0,
+          "proteinSynthesisMultiplier": 0.90,
+          "glycogenRefillEfficiency": 0.90
+        },
+        {
+          "tier": 1,
+          "id": "home_kitchen",
+          "name": "自炊キッチン強化",
+          "costYen": 100000,
+          "proteinSynthesisMultiplier": 1.00,
+          "glycogenRefillEfficiency": 1.00
+        },
+        {
+          "tier": 2,
+          "id": "dietitian_plan",
+          "name": "栄養士監修ミールプラン",
+          "costYen": 500000,
+          "proteinSynthesisMultiplier": 1.15,
+          "glycogenRefillEfficiency": 1.15,
+          "weightCutSideEffectReduction": 0.20,
+          "notes": "タンパク質合成効率・減量精度UP。水抜きの副作用(脱水コスト)を軽減する"
+        }
+      ]
+    }
+  ]
+}

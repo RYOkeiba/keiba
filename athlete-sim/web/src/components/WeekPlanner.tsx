@@ -1,0 +1,299 @@
+import { useState } from "react";
+import {
+  consumeSupplement,
+  currentGymRank,
+  loadExerciseMaster,
+  loadJobMaster,
+  loadSupplementMaster,
+  stepGameDay,
+} from "../engine";
+import type { GameState, IntensityMode, SessionItem } from "../engine";
+
+const MODE_LABELS: Record<IntensityMode, string> = {
+  conservative: "堅実",
+  standard: "標準",
+  overreach: "限界突破",
+};
+
+interface Slot {
+  id: number;
+  exerciseId: string;
+  mode: IntensityMode;
+  amount: number;
+}
+
+type DayKind = "rest" | "train" | "job";
+
+interface DayPlan {
+  kind: DayKind;
+  slots: Slot[];
+  jobId: string;
+}
+
+const DAY_LABELS = ["月", "火", "水", "木", "金", "土", "日"];
+
+let nextSlotId = 1;
+
+function isTimeBasedExercise(exerciseType: string): boolean {
+  return exerciseType === "aerobic" || exerciseType === "skill";
+}
+
+function makeEmptyDayPlan(defaultJobId: string): DayPlan {
+  return { kind: "rest", slots: [], jobId: defaultJobId };
+}
+
+function makeSlot(exerciseId: string, exerciseType: string): Slot {
+  return {
+    id: nextSlotId++,
+    exerciseId,
+    mode: "standard",
+    amount: isTimeBasedExercise(exerciseType) ? 20 : 3,
+  };
+}
+
+interface WeekPlannerProps {
+  gameState: GameState;
+  onApplyWeek: (nextState: GameState, log: string[]) => void;
+}
+
+export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
+  const exerciseMaster = loadExerciseMaster();
+  const jobMaster = loadJobMaster();
+  const supplementMaster = loadSupplementMaster();
+  const gymRank = currentGymRank(gameState.economy);
+  const defaultExercise = exerciseMaster.exercises.find((e) => e.gymRankRequired <= gymRank) ?? exerciseMaster.exercises[0];
+  const defaultJobId = jobMaster.jobs[0].id;
+
+  const [sleepQuality, setSleepQuality] = useState(0.7);
+  const [carbIntakeGrams, setCarbIntakeGrams] = useState(280);
+  const [selectedSupplementIds, setSelectedSupplementIds] = useState<string[]>([]);
+  const [days, setDays] = useState<DayPlan[]>(() =>
+    Array.from({ length: 7 }, () => makeEmptyDayPlan(defaultJobId)),
+  );
+
+  function updateDay(index: number, patch: Partial<DayPlan>) {
+    setDays((prev) => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)));
+  }
+
+  function addSlot(index: number) {
+    setDays((prev) =>
+      prev.map((d, i) => (i === index ? { ...d, slots: [...d.slots, makeSlot(defaultExercise.id, defaultExercise.type)] } : d)),
+    );
+  }
+
+  function updateSlot(dayIndex: number, slotId: number, patch: Partial<Slot>) {
+    setDays((prev) =>
+      prev.map((d, i) =>
+        i === dayIndex ? { ...d, slots: d.slots.map((s) => (s.id === slotId ? { ...s, ...patch } : s)) } : d,
+      ),
+    );
+  }
+
+  function removeSlot(dayIndex: number, slotId: number) {
+    setDays((prev) =>
+      prev.map((d, i) => (i === dayIndex ? { ...d, slots: d.slots.filter((s) => s.id !== slotId) } : d)),
+    );
+  }
+
+  function toggleSupplement(id: string) {
+    setSelectedSupplementIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
+  }
+
+  function applyWeek() {
+    let state = gameState;
+    const log: string[] = [];
+
+    for (let i = 0; i < days.length; i++) {
+      const day = days[i];
+      const sessions: SessionItem[] = day.slots.map((slot) => {
+        const exercise = exerciseMaster.exercises.find((e) => e.id === slot.exerciseId)!;
+        const timeBased = isTimeBasedExercise(exercise.type);
+        return {
+          exerciseId: slot.exerciseId,
+          mode: slot.mode,
+          sets: timeBased ? undefined : slot.amount,
+          minutes: timeBased ? slot.amount : undefined,
+        };
+      });
+
+      // 在庫がある分だけサプリを使用し、使った分は在庫から消費する
+      let economy = state.economy;
+      const usableSupplementIds = selectedSupplementIds.filter((id) => (economy.supplementInventory[id] ?? 0) > 0);
+      for (const id of usableSupplementIds) {
+        economy = consumeSupplement(economy, id);
+      }
+      state = { ...state, economy };
+
+      const result = stepGameDay(state, {
+        sessions,
+        sleepQuality,
+        carbIntakeGrams,
+        supplementIds: usableSupplementIds,
+        jobId: day.kind === "job" ? day.jobId : undefined,
+      });
+      state = result.state;
+
+      const dayLabel = `${DAY_LABELS[i]}(Day${result.summary.day})`;
+      const parts: string[] = [`${dayLabel}: Form=${result.summary.form.toFixed(1)}`];
+      if (day.kind === "job" && result.jobOutcome) {
+        parts.push(`バイト+¥${result.jobOutcome.payYen.toLocaleString()}`);
+      }
+      if (result.blockedSessions.length > 0) {
+        parts.push(
+          `実行不可(設備不足): ${result.blockedSessions.map((s) => s.exerciseId).join(", ")}`,
+        );
+      }
+      if (result.summary.injuryTriggeredToday) {
+        parts.push("⚠怪我が発生しました");
+      }
+      log.push(parts.join(" / "));
+    }
+
+    onApplyWeek(state, log);
+    setDays(Array.from({ length: 7 }, () => makeEmptyDayPlan(defaultJobId)));
+  }
+
+  return (
+    <div className="panel">
+      <h3 className="section-title">共通設定</h3>
+      <label className="field">
+        睡眠品質: {sleepQuality.toFixed(2)}
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={sleepQuality}
+          onChange={(e) => setSleepQuality(Number(e.target.value))}
+        />
+      </label>
+      <label className="field">
+        糖質摂取量(g/日)
+        <input
+          type="number"
+          min={0}
+          value={carbIntakeGrams}
+          onChange={(e) => setCarbIntakeGrams(Number(e.target.value))}
+        />
+      </label>
+      {supplementMaster.supplements.length > 0 && (
+        <div className="field">
+          使用するサプリ(在庫がある分のみ消費されます)
+          <div className="chip-row">
+            {supplementMaster.supplements.map((s) => {
+              const stock = gameState.economy.supplementInventory[s.id] ?? 0;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`chip ${selectedSupplementIds.includes(s.id) ? "chip--active" : ""}`}
+                  disabled={stock <= 0}
+                  onClick={() => toggleSupplement(s.id)}
+                >
+                  {s.name} (在庫{stock})
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <h3 className="section-title">週間スケジュール</h3>
+      {days.map((day, dayIndex) => (
+        <div className="day-card" key={dayIndex}>
+          <div className="day-card__header">
+            <strong>{DAY_LABELS[dayIndex]}曜日</strong>
+            <div className="segmented">
+              {(["rest", "train", "job"] as DayKind[]).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className={day.kind === kind ? "segmented__active" : ""}
+                  onClick={() => updateDay(dayIndex, { kind })}
+                >
+                  {kind === "rest" ? "休養" : kind === "train" ? "トレーニング" : "バイト"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {day.kind === "train" && (
+            <div className="day-card__body">
+              {day.slots.map((slot) => {
+                const exercise = exerciseMaster.exercises.find((e) => e.id === slot.exerciseId)!;
+                const locked = exercise.gymRankRequired > gymRank;
+                const timeBased = isTimeBasedExercise(exercise.type);
+                return (
+                  <div className="slot-row" key={slot.id}>
+                    <select
+                      value={slot.exerciseId}
+                      onChange={(e) => {
+                        const nextExercise = exerciseMaster.exercises.find((ex) => ex.id === e.target.value)!;
+                        updateSlot(dayIndex, slot.id, {
+                          exerciseId: nextExercise.id,
+                          amount: isTimeBasedExercise(nextExercise.type) ? 20 : 3,
+                        });
+                      }}
+                    >
+                      {exerciseMaster.exercises.map((ex) => (
+                        <option key={ex.id} value={ex.id} disabled={ex.gymRankRequired > gymRank}>
+                          {ex.name}
+                          {ex.gymRankRequired > gymRank ? "(設備不足)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={slot.mode}
+                      onChange={(e) => updateSlot(dayIndex, slot.id, { mode: e.target.value as IntensityMode })}
+                    >
+                      {(Object.keys(MODE_LABELS) as IntensityMode[]).map((m) => (
+                        <option key={m} value={m}>
+                          {MODE_LABELS[m]}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      className="slot-amount"
+                      value={slot.amount}
+                      onChange={(e) => updateSlot(dayIndex, slot.id, { amount: Number(e.target.value) })}
+                      title={timeBased ? "分" : "セット数"}
+                    />
+                    <span className="slot-unit">{timeBased ? "分" : "set"}</span>
+                    <button type="button" className="icon-btn" onClick={() => removeSlot(dayIndex, slot.id)}>
+                      ×
+                    </button>
+                    {locked && <span className="warn-text">設備不足で実行不可</span>}
+                  </div>
+                );
+              })}
+              {day.slots.length < 3 && (
+                <button type="button" className="add-btn" onClick={() => addSlot(dayIndex)}>
+                  + 種目を追加
+                </button>
+              )}
+            </div>
+          )}
+
+          {day.kind === "job" && (
+            <div className="day-card__body">
+              <select value={day.jobId} onChange={(e) => updateDay(dayIndex, { jobId: e.target.value })}>
+                {jobMaster.jobs.map((job) => (
+                  <option key={job.id} value={job.id}>
+                    {job.name}(¥{job.payYen.toLocaleString()}
+                    {job.nightShift ? "・夜勤" : ""})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      ))}
+
+      <button type="button" className="primary-btn" onClick={applyWeek}>
+        この週を進める
+      </button>
+    </div>
+  );
+}
