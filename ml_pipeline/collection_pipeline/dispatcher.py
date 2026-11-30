@@ -10,15 +10,17 @@ CLI/オーケストレーター」「直前フェーズ失敗時は古いオッ�
   final_status="SKIPPED_STALE"として確定し、以後のdispatchループから除外される
   (=それ以上の推論・利用を行わない、という意思表示。古いデータを使い続けない)。
 
-⚠️ 実装状況(2026-11-29): 本ファイルはディスパッチの判定ロジック本体であり、
-実際にnetkeiba/JRAへアクセスしてPhase1〜3のデータを取得・パースする関数
-(fetch_phase_fn)は未実装(呼び出し側が注入する前提、自己テストはモックで行う)。
-Phase1(静的データ)・Phase2(枠順確定)はrace.netkeiba.com/race/shutuba.html等の
-**事前**ページを対象とするが、このページの構造は本セッションでは実HTML検証を
-行っていない(fetch_historical_results.pyのrace.netkeiba.com/race/result.htmlとは
-別ページ)。実装時は必ず実際の直近レースのshutuba.htmlを取得して構造を確認してから
-パーサを書くこと(本セッションでのresult.html検証と同じ手順を踏む。
-当て推量のセレクタは書かない)。
+✅ 実装状況(2026-11-30更新): Subagent委任での実HTML調査(race.netkeiba.com/race/shutuba.html、
+2026-11-22の実在レース2件)に基づき、`shutuba_parser.py`(パーサ)・`phase_fetchers.py`
+(安全スキップ判定込みのFetchPhaseFn実装)を追加した。Phase1〜Phase3は全て同じ
+shutuba.htmlを再取得する設計(構造は共通、実HTML確認済み)。Phase3a/b/cでは
+config.pyの安全スキップ閾値(オッズ欠損・馬体重欠損率)を適用する。
+
+⚠️ 既知の制約: 「本当に未来の」race_idをdiscoveryする手段(出走登録が何日前に
+公開されるか)はこのセッションでは未確認(2026-12-05以降の全日付で0件だった、
+phase_fetchers.pyのdocstring参照)。したがって本番運用を始める前に、
+出走登録の公開タイミングを別途実データで確認し、discoveryロジック(本ファイルの
+範囲外、別途必要)を実装すること。
 """
 from __future__ import annotations
 
@@ -30,19 +32,20 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db  # noqa: E402
 import phase_windows  # noqa: E402
+from phase_fetchers import make_fetch_phase_fn  # noqa: E402
 
 FetchPhaseFn = Callable[[dict, str], dict]  # (race_row, phase_name) -> {"ok": bool, "complete": bool, "error": str|None}
 
 
-def default_fetch_phase(race_row: dict, phase: str) -> dict:
-    """本物のネットワーク取得関数(未実装、プレースホルダ)。
-    実装時はここでphase1_baseline.py/phase2_confirmed.py/phase3_snapshot.pyの
-    各fetch関数を呼び分ける。
-    """
-    raise NotImplementedError(
-        f"phase={phase}の実データ取得はまだ実装していません"
-        "(実HTML検証後に phase1_baseline.py 等へ実装すること)"
-    )
+def _default_netkeiba_fetch(url: str) -> str:
+    """本番用のHTTP取得関数(遅延import: このモジュールの他の自己テストが
+    ネットワーク不要なまま動くようにする)。"""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "scripts"))
+    from fetch_netkeiba import fetch  # noqa: E402
+    return fetch(url)
+
+
+default_fetch_phase: FetchPhaseFn = make_fetch_phase_fn(_default_netkeiba_fetch)
 
 
 def run_dispatch_cycle(
