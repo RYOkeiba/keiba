@@ -23,9 +23,11 @@ npm run build
 
 echo "==> gh-pages ブランチ用のworktreeを作成: ${WORKTREE_DIR}"
 cd "${REPO_ROOT}"
-git fetch origin gh-pages 2>/dev/null || true
-if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
-  git worktree add -B gh-pages "${WORKTREE_DIR}" origin/gh-pages
+# shallow clone(--depth 1)ではfetchの既定refspecがmainしか追跡しないことがあるため、
+# refs/remotes/origin/gh-pagesの有無ではなくFETCH_HEADを直接使って既存ブランチの有無を判定する
+# (これによりoriginのgh-pagesを正しい親として積み重ね、非fast-forward pushを防ぐ)。
+if git fetch origin gh-pages 2>/dev/null; then
+  git worktree add -B gh-pages "${WORKTREE_DIR}" FETCH_HEAD
 else
   git worktree add --detach "${WORKTREE_DIR}"
   (cd "${WORKTREE_DIR}" && git checkout --orphan gh-pages && git rm -rf . > /dev/null)
