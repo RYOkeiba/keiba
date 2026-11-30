@@ -1,0 +1,63 @@
+name: deploy monitor to GitHub Pages
+
+# monitor/（モバイル監視UI）の静的ビルド(dist/)をGitHub Pagesへ公開する。
+# 起動条件: 手動実行(workflow_dispatch)、または monitor/ 配下が main 以外の
+# 対象ブランチへ push された時。ml_pipeline/ や本番系(methodology/・data/races/・scripts/)
+# は対象外。秘密情報(secrets)は使わない（Pagesは公開リポジトリ前提の静的配信）。
+# 前提: リポジトリ設定 Settings > Pages > Source を「GitHub Actions」にしておくこと。
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - "claude/pdca15-mobile-monitor-dashboard-nla2z0"
+    paths:
+      - "monitor/**"
+      - ".github/workflows/deploy_monitor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-monitor
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: monitor/package-lock.json
+
+      - name: Install dependencies
+        working-directory: monitor
+        run: npm ci
+
+      - name: Build static site
+        working-directory: monitor
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: monitor/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
