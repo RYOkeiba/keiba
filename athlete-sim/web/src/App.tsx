@@ -8,6 +8,7 @@ import { useGameState } from "./state";
 import "./App.css";
 
 type Tab = "home" | "week" | "shop" | "match";
+type MatchMode = "entry" | "exhibition";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "home", label: "ホーム" },
@@ -20,6 +21,8 @@ function App() {
   const { gameState, setGameState, resetGame, lastSavedAt } = useGameState();
   const [tab, setTab] = useState<Tab>("home");
   const [weekLog, setWeekLog] = useState<string[]>([]);
+  const [matchMode, setMatchMode] = useState<MatchMode>("entry");
+  const hasActiveFightEntry = Boolean(gameState.economy.upcomingFightEntry);
 
   function handleApplyWeek(nextState: typeof gameState, log: string[]) {
     setGameState(nextState);
@@ -72,12 +75,39 @@ function App() {
         )}
         {tab === "week" && <WeekPlanner gameState={gameState} onApplyWeek={handleApplyWeek} />}
         {tab === "shop" && <Shop gameState={gameState} onUpdateState={setGameState} />}
-        {tab === "match" && (
-          <>
+        {tab === "match" &&
+          (hasActiveFightEntry ? (
             <FightCamp gameState={gameState} onUpdateState={setGameState} />
-            <MatchArena gameState={gameState} onUpdateState={setGameState} />
-          </>
-        )}
+          ) : (
+            <>
+              <div className="segmented match-mode-toggle">
+                <button
+                  type="button"
+                  className={matchMode === "entry" ? "segmented__active" : ""}
+                  onClick={() => setMatchMode("entry")}
+                >
+                  本戦にエントリー
+                </button>
+                <button
+                  type="button"
+                  className={matchMode === "exhibition" ? "segmented__active" : ""}
+                  onClick={() => setMatchMode("exhibition")}
+                >
+                  エキシビション(今すぐ)
+                </button>
+              </div>
+              <p className="muted small match-mode-hint">
+                {matchMode === "entry"
+                  ? "階級制の試合を2〜6週間後に予約し、減量計画を経て計量→試合まで自動で進みます。"
+                  : "階級に関係なく今すぐ1試合だけ行います(結果はすぐ反映されますが本戦の記録とは別枠です)。"}
+              </p>
+              {matchMode === "entry" ? (
+                <FightCamp gameState={gameState} onUpdateState={setGameState} />
+              ) : (
+                <MatchArena gameState={gameState} onUpdateState={setGameState} />
+              )}
+            </>
+          ))}
       </main>
 
       <footer className="app-footer">

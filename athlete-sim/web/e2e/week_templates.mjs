@@ -168,6 +168,17 @@ async function run() {
         `restoredSleepValue=${restoredSleepValue}`,
       );
 
+      // ---- (c) 「月曜の内容を全曜日にコピー」で他の曜日にも同じ構成が反映される ----
+      console.log("\n=== (c) 月曜の内容を全曜日にコピー ===");
+      await page.getByRole("button", { name: "月曜の内容を全曜日にコピー" }).click();
+      const tuesday = page.locator(".day-card").nth(1);
+      const tuesdayTrainingActive = await tuesday
+        .getByRole("button", { name: "トレーニング", exact: true })
+        .evaluate((el) => el.classList.contains("segmented__active"));
+      assertTrue("コピー後、火曜も「トレーニング」になる", tuesdayTrainingActive, `tuesdayTrainingActive=${tuesdayTrainingActive}`);
+      const tuesdaySlotCount = await tuesday.locator(".slot-row").count();
+      assertTrue("コピー後、火曜にも種目スロットが1つ反映される", tuesdaySlotCount === 1, `tuesdaySlotCount=${tuesdaySlotCount}`);
+
       assertTrue("ブラウザのconsole/pageエラーが発生していない", consoleErrors.length === 0, JSON.stringify(consoleErrors));
       await page.close();
     } finally {

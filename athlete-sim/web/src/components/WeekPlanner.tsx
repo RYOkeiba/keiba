@@ -113,6 +113,22 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
     setSelectedSupplementIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
   }
 
+  /** 月曜(先頭)の内容を他の曜日すべてにコピーする(7日分を1つずつ設定する手間を省く) */
+  function copyMondayToAllDays() {
+    const source = days[0];
+    setDays((prev) =>
+      prev.map((d, i) =>
+        i === 0
+          ? d
+          : {
+              kind: source.kind,
+              jobId: source.jobId,
+              slots: source.slots.map((s) => ({ ...s, id: nextSlotId++ })),
+            },
+      ),
+    );
+  }
+
   function applyWeek() {
     let state = gameState;
     const log: string[] = [];
@@ -314,6 +330,9 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
       )}
 
       <h3 className="section-title">週間スケジュール</h3>
+      <button type="button" className="add-btn" onClick={copyMondayToAllDays}>
+        月曜の内容を全曜日にコピー
+      </button>
       {days.map((day, dayIndex) => (
         <div className="day-card" key={dayIndex}>
           <div className="day-card__header">
