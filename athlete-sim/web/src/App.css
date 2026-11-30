@@ -381,3 +381,43 @@
 .peaking--risk {
   color: var(--lose);
 }
+
+.template-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.template-row input[type="text"] {
+  flex: 1;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+.template-row select {
+  flex: 1;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+}
+.template-row .add-btn,
+.template-row .icon-btn {
+  width: auto;
+  white-space: nowrap;
+}
+
+.body-silhouette {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.body-silhouette__caption {
+  text-align: center;
+  max-width: 220px;
+  margin-top: 4px;
+}

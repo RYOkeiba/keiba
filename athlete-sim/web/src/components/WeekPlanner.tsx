@@ -8,6 +8,15 @@ import {
   stepGameDayWithFightCamp,
 } from "../engine";
 import type { GameState, IntensityMode, SessionItem } from "../engine";
+import {
+  deleteWeekPlanTemplate,
+  loadWeekPlanTemplates,
+  saveWeekPlanTemplate,
+  type SerializableDayPlan,
+  type WeekPlanTemplate,
+} from "../weekPlanTemplates";
+
+const MAX_REPEAT_WEEKS = 12;
 
 const MODE_LABELS: Record<IntensityMode, string> = {
   conservative: "堅実",
@@ -70,6 +79,11 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
   const [days, setDays] = useState<DayPlan[]>(() =>
     Array.from({ length: 7 }, () => makeEmptyDayPlan(defaultJobId)),
   );
+  const [repeatWeeks, setRepeatWeeks] = useState(1);
+  const [templates, setTemplates] = useState<WeekPlanTemplate[]>(() => loadWeekPlanTemplates());
+  const [templateName, setTemplateName] = useState("");
+  const [selectedTemplateName, setSelectedTemplateName] = useState("");
+  const [templateMessage, setTemplateMessage] = useState<string | null>(null);
 
   function updateDay(index: number, patch: Partial<DayPlan>) {
     setDays((prev) => prev.map((d, i) => (i === index ? { ...d, ...patch } : d)));
@@ -103,6 +117,7 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
     let state = gameState;
     const log: string[] = [];
 
+    for (let week = 0; week < repeatWeeks; week++) {
     for (let i = 0; i < days.length; i++) {
       const day = days[i];
       // day.kindが"train"でない間はUI上スロット編集を隠しているだけで、
@@ -167,13 +182,94 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
       }
       log.push(parts.join(" / "));
     }
+    }
 
     onApplyWeek(state, log);
     setDays(Array.from({ length: 7 }, () => makeEmptyDayPlan(defaultJobId)));
+    setRepeatWeeks(1);
+  }
+
+  function handleSaveTemplate() {
+    const trimmedName = templateName.trim();
+    if (!trimmedName) {
+      setTemplateMessage("テンプレート名を入力してください");
+      return;
+    }
+    const serializableDays: SerializableDayPlan[] = days.map((d) => ({
+      kind: d.kind,
+      slots: d.slots.map((s) => ({ exerciseId: s.exerciseId, mode: s.mode, amount: s.amount })),
+      jobId: d.jobId,
+    }));
+    const next = saveWeekPlanTemplate({
+      name: trimmedName,
+      days: serializableDays,
+      sleepQuality,
+      carbIntakeGrams,
+      selectedSupplementIds,
+    });
+    setTemplates(next);
+    setSelectedTemplateName(trimmedName);
+    setTemplateMessage(`「${trimmedName}」として保存しました`);
+  }
+
+  function handleLoadTemplate() {
+    const template = templates.find((t) => t.name === selectedTemplateName);
+    if (!template) return;
+    setDays(
+      template.days.map((d) => ({
+        kind: d.kind,
+        jobId: d.jobId,
+        slots: d.slots.map((s) => ({ id: nextSlotId++, exerciseId: s.exerciseId, mode: s.mode, amount: s.amount })),
+      })),
+    );
+    setSleepQuality(template.sleepQuality);
+    setCarbIntakeGrams(template.carbIntakeGrams);
+    setSelectedSupplementIds(template.selectedSupplementIds);
+    setTemplateMessage(`「${template.name}」を読み込みました`);
+  }
+
+  function handleDeleteTemplate() {
+    if (!selectedTemplateName) return;
+    const next = deleteWeekPlanTemplate(selectedTemplateName);
+    setTemplates(next);
+    setTemplateMessage(`「${selectedTemplateName}」を削除しました`);
+    setSelectedTemplateName("");
   }
 
   return (
     <div className="panel">
+      <h3 className="section-title">メニューテンプレート</h3>
+      {templateMessage && <p className="muted small">{templateMessage}</p>}
+      <div className="template-row">
+        <input
+          type="text"
+          placeholder="テンプレート名"
+          value={templateName}
+          onChange={(e) => setTemplateName(e.target.value)}
+        />
+        <button type="button" className="add-btn" onClick={handleSaveTemplate}>
+          現在の週を保存
+        </button>
+      </div>
+      {templates.length > 0 && (
+        <div className="template-row">
+          <select value={selectedTemplateName} onChange={(e) => setSelectedTemplateName(e.target.value)}>
+            <option value="">テンプレートを選択...</option>
+            {templates.map((t) => (
+              <option key={t.name} value={t.name}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="add-btn" disabled={!selectedTemplateName} onClick={handleLoadTemplate}>
+            読み込む
+          </button>
+          <button type="button" className="icon-btn" disabled={!selectedTemplateName} onClick={handleDeleteTemplate}>
+            削除
+          </button>
+        </div>
+      )}
+
       <h3 className="section-title">共通設定</h3>
       <label className="field">
         睡眠品質: {sleepQuality.toFixed(2)}
@@ -310,8 +406,19 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
         </div>
       ))}
 
+      <label className="field">
+        この構成を何週間繰り返すか: {repeatWeeks}週
+        <input
+          type="range"
+          min={1}
+          max={MAX_REPEAT_WEEKS}
+          step={1}
+          value={repeatWeeks}
+          onChange={(e) => setRepeatWeeks(Number(e.target.value))}
+        />
+      </label>
       <button type="button" className="primary-btn" onClick={applyWeek}>
-        この週を進める
+        {repeatWeeks === 1 ? "この週を進める" : `この構成で${repeatWeeks}週間進める`}
       </button>
     </div>
   );

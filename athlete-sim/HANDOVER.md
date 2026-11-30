@@ -354,3 +354,9 @@ RIR手入力は行わず、種目プリセット＋強度モード（堅実/標�
 - 週進行の主エントリポイントは`gameState.ts`の`stepGameDay()`ではなく
   `fightCamp.ts`の`stepGameDayWithFightCamp()`になった(`WeekPlanner.tsx`はこちらを呼ぶ)。
   以後UIから1日を進める処理を書く場合はこちらを使うこと。
+
+---
+
+## PDCA#6（UX改善: 週間メニューの繰り返し適用＋保存/読み込み）
+詳細は`PDCA_LOG.md`のPDCA#6参照。ユーザーフィードバック「一周ごとトレーニング組むのめんどくさい」
+への対応。計算エンジン(`src/`)は無変更、`web/`側のUIのみ。

@@ -1,3 +1,4 @@
+import { BodySilhouette } from "./BodySilhouette";
 import { Gauge } from "./Gauge";
 import type { GameState } from "../engine";
 
@@ -44,6 +45,8 @@ export function Dashboard({ gameState }: DashboardProps) {
           <span className="stat-chip__value">{athlete.bodyWeightKg.toFixed(1)}kg</span>
         </div>
       </div>
+
+      <BodySilhouette hypertrophy={athlete.fitness.hypertrophy} maxStrength={athlete.fitness.maxStrength} />
 
       <Gauge
         label="グリコーゲン"
