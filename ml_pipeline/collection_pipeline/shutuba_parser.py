@@ -227,7 +227,7 @@ if __name__ == "__main__":
         print("beautifulsoup4が無いため自己テストをスキップします", file=sys.stderr)
         sys.exit(0)
 
-    cache_dir = Path(__file__).resolve().parent.parent / ".cache"
+    fixture_dir = Path(__file__).resolve().parent / "fixtures"
     fixtures = [
         ("_shutuba_probe_202608050611.html", {
             # G1レースはgrade="G1"かつclass_level="オープン"が同時に出る
@@ -245,7 +245,7 @@ if __name__ == "__main__":
     ]
 
     for fname, expected in fixtures:
-        path = cache_dir / fname
+        path = fixture_dir / fname
         assert path.exists(), f"実データ固定サンプルが見つからない(自己テストにはfixtureが必要): {path}"
         html = path.read_text(encoding="utf-8", errors="ignore")
 
@@ -283,7 +283,7 @@ if __name__ == "__main__":
 
     # 予測ラップテーブル(PredictRap_Table)混入防止の確認:
     # table.ShutubaTable単体スコープで、tr.HorseListの全体数(18+2=20件)より少ないことを確認
-    html = (cache_dir / "_shutuba_probe_202608050611.html").read_text(encoding="utf-8", errors="ignore")
+    html = (Path(__file__).resolve().parent / "fixtures" / "_shutuba_probe_202608050611.html").read_text(encoding="utf-8", errors="ignore")
     soup_check = BeautifulSoup(html, "html.parser")
     all_horselist_rows = soup_check.select("tr.HorseList")
     assert len(all_horselist_rows) == 20, (

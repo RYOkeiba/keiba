@@ -105,7 +105,7 @@ if __name__ == "__main__":
     import tempfile
 
     cache_dir = Path(__file__).resolve().parent.parent / ".cache"
-    probe_html = (cache_dir / "_shutuba_probe_202608050611.html").read_text(
+    probe_html = (Path(__file__).resolve().parent / "fixtures" / "_shutuba_probe_202608050611.html").read_text(
         encoding="utf-8", errors="ignore"
     )
 
