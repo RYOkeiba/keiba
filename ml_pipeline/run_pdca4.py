@@ -321,17 +321,21 @@ def load_or_build_cache(tag: str, refresh: bool, label: str = "win") -> dict:
         race_model.LABEL_KEY = prev_key
 
 
+def _cache_meta(tag: str, feature_cols: list[str], label: str) -> dict:
+    return {"tag": tag, "feature_cols": feature_cols, "valid_frac": VALID_FRAC,
+            "half_life": RECENCY_HALF_LIFE_DAYS, "label": label}
+
+
 def _build_cache(tag: str, feature_cols: list[str], label: str, path: Path) -> dict:
     t0 = time.time()
     rows_all = cache_to_feature_rows(load_json_cache(RACE_CACHE_PATH))
     rows_g3 = [r for r in rows_all if r.get("grade") in ("G1", "G2", "G3")]
     scopes = {}
-    for label, rows in (("全レース版", rows_all), ("G3以上限定版", rows_g3)):
-        res = compute_preds_for_scope(rows, rows_all, feature_cols, label)
+    for scope_label, rows in (("全レース版", rows_all), ("G3以上限定版", rows_g3)):  # 引数labelを上書きしないこと(PDCA#12で混入したバグ)
+        res = compute_preds_for_scope(rows, rows_all, feature_cols, scope_label)
         if res is not None:
-            scopes[label] = res
-    cache = {"meta": {"tag": tag, "feature_cols": feature_cols, "valid_frac": VALID_FRAC,
-                      "half_life": RECENCY_HALF_LIFE_DAYS, "label": label}, "scopes": scopes}
+            scopes[scope_label] = res
+    cache = {"meta": _cache_meta(tag, feature_cols, label), "scopes": scopes}
     path.write_text(json.dumps(cache, ensure_ascii=False, default=str), encoding="utf-8")
     print(f"[キャッシュ] {path.name} を保存({time.time() - t0:.0f}秒)")
     return cache
@@ -449,6 +453,10 @@ def selftest() -> None:
     assert preds_cache_path("pdca9", "mod").name == "preds_pdca9.json", "旧ラベルのキャッシュ名は従来のまま"
     assert preds_cache_path("pdca9", "win").name == "preds_pdca9_win.json"
     assert "target" in _ROW_KEYS and "target_mod" in _ROW_KEYS
+    assert _cache_meta("pdca9", ["a"], "win")["label"] == "win" and _cache_meta("pdca9", ["a"], "mod")["label"] == "mod"
+    import inspect
+    src = inspect.getsource(_build_cache)
+    assert "for label," not in src and "for label in" not in src, "_build_cacheのループ変数が引数labelを上書きしてはならない"
     print("run_pdca4.py 自己テストOK(評価ラベル切替・キャッシュパス・既定=真の1着)")
 
 
