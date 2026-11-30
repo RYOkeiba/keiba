@@ -641,3 +641,57 @@ leak-reviewerがPASSであること(特に: 期待値フィルタが実払戻を
 - 完成済み: 事前登録(1fdb867、補足8a73e49・a6b9be9)、`fetch_sanrentan.py`(増分保存・再開可)、`run_pdca14.py`(買い目生成・合成オッズEVフィルタ・指標・採否判定、`--selftest`PASS)。
 - 再開手順: `python3 fetch_sanrentan.py --from-preds`(取得済みはスキップ、約1時間45分)→ `--retry-errors` → `python3 run_pdca14.py --json out.json` → 結果を本節へ追記 → leak-reviewer監査。
   事前登録のルール・基準は変更しない(結果を見る前に確定済み)。
+
+## PDCA#15 事前登録(2026-11-30、**実装の前に確定。以後の変更・追加・削除は禁止**)
+
+**1サイクル1軸: レース別DB・毎レース自己分析エンジン・可視化モニターの基盤新設**(インフラ整備サイクル。MLの精度・ROIの評価は対象外、既存の予測・学習ロジックは**一切変更しない**)。
+オーナー指示により、直前依頼(DB・自己分析・モニター・相棒・自己進化の基盤)と本依頼(仕様の正式明記+PDCA#15開始)を**1つのPDCA#15に統合**する。仕様の正本は`AI_HANDOVER.md`「内部アーキテクチャ仕様」。
+
+### 仮説(機能・安全性)
+- **H1(DB)**: Testの全レースを、参照整合性を保ったままSQLiteへ取り込め、再取り込みで件数が変わらない(冪等)。
+- **H2(自己分析)**: 確定結果と予測の照合から、決定的(同入力→同出力)に診断タグ・不足属性を付与でき、条件別の収集深度の引き上げと進化バックログの起票が規則どおり動く。
+- **H3(安全)**: 自己進化の仕組みは**本番モデルの重みを変更しない**。新属性は「リーク監査通過+ガードレール通過+オーナー承認」が揃わない限りコード上昇格できない。
+- **H4(UI)**: モニターが390×844で5タブ・相棒吹き出し・ボトムシートを横溢れ・コンソールエラー無しで表示する。
+
+### 変更範囲(厳守)
+新規のみ: `ml_pipeline/race_db.py`・`postmortem_analyzer.py`・`export_monitor_data.py`、`monitor/`(React+Vite+Tailwind)、`monitor/public/dashboard_data.json`、`ml_pipeline/.cache/race_db.sqlite`(gitignore)。
+**変更しない**: `methodology/` `data/races/` `scripts/`、既存の`build_features.py`・`race_model.py`・`lgb_model.py`・`run_pdca*.py`・`ev_sharpe_simulator.py`・`collection_pipeline/`(読み取り・importのみ)。
+データの出所: `historical_races.json`(結果)、予測キャッシュ`preds_pdca9_win.json`の①線形(Test、生model_prob)、`payouts.json`・`payouts_sanrentan.json`(取得済み分のみ)、収集パイプラインDB(あれば)。**未来レースの予想・結果・収支を捏造しない**。実戦(本番仮想投資)の収支は未連携と表示し、バックテストと厳密に分離する。
+
+### DBスキーマ(SQLite、`PRAGMA foreign_keys=ON`)
+- `races`(race_id PK, race_date, post_time, basho, race_no, race_name, grade, class_level, surface, distance_m, head_count, depth_level INT DEFAULT 1 CHECK 1..3, status ∈{upcoming,settled}, source ∈{collection,backtest}, updated_at)
+- `race_entries`(race_id FK, umaban, horse_id, horse_name, draw, jockey, odds, popularity, model_prob, market_prob, mark, ability, finish_position, passage, PRIMARY KEY(race_id, umaban)); mark∈{◎,○,▲,△,軸,空}、ability∈{S,A,B,C,D}(model_probの順位: 1位=S、2〜3位=A、4〜6位=B、7〜10位=C、他=D)。
+- `race_bets_and_results`(id PK, race_id FK, bet_type ∈{単勝,複勝,三連単}, combos_json, points, stake, payout, hit, ev, is_backtest INT)
+- `race_notes`(id PK, race_id FK, kind ∈{collection,memo,self}, body, created_at)
+- `race_postmortems`(race_id PK FK, tags_json, missing_attrs_json, summary, depth_before, depth_after, created_at)
+- `evolution_backlog`(id PK, key UNIQUE, title, hypothesis, source_tags_json, evidence_count, status ∈{proposed,shadow_testing,promoted,rejected}, leak_audit_passed, guardrail_passed, owner_approved, created_at, updated_at)
+- 補助: `depth_ledger`(condition_key PK, depth_level, updated_at)、`depth_history`(id PK, condition_key, from_lv, to_lv, reason, race_id, at)。
+- 印: ◎=model_prob1位、○=2位、▲=3位、△=4〜5位、軸=#14の2着固定馬F(`run_pdca14.choose_fixed`)。推奨買い目: 単勝◎・複勝◎、三連単は#14のM1フォーメーション(払戻取得済みのレースのみ精算、未取得は`hit`=NULL・精算なし)。
+
+### 自己分析ルール(決定的・優先順に複数付与可)
+- **期待値通り的中**: 三連単M1の買い目が的中。
+- **2着軸的中・3着ヒモ抜け**: Fが2着、1着がA(F以外のモデル上位3)、3着がC(F以外のモデル上位6)に無い。
+- **過剰人気トラップ**: ◎が人気1〜3位で着順4位以下(競走中止等の数値着順なしは除く)。
+- **展開読み違い**: ◎が先行型(通過順の最終コーナー相対位置≤0.5)で着順4位以下かつ勝ち馬が差し型(相対位置>0.5)、またはその逆(◎が差し型で勝ち馬が先行型)。
+- **バイアス見落とし**: 同日・同場・同馬場の先行レース(2件以上)で3着内の≥60%が前(相対位置≤0.35)または後ろ(≥0.65)に偏り、◎が逆の型で着順4位以下、勝ち馬が偏りと一致。
+- **分類不能**: 上のどれにも当たらず的中も無い場合(不足属性=ラップ/コース適性)。
+- **不足属性**への対応: 展開読み違い→{前後半3F・ペース(Lv2)、脚質分布(Lv2)}、バイアス見落とし→{当日馬場バイアス(Lv2)、内外トラックバイアス(Lv3)}、過剰人気トラップ→{15分前時系列オッズ(Lv2)、調教評価(Lv3)}、2着軸的中・3着ヒモ抜け→{騎手コース別2〜3着率(Lv2)、三連単2着付け合成オッズ監視(Lv3)}、分類不能→{前後半3F・ペース(Lv2)}。
+- **収集深度の自動引き上げ**: 条件キー=`馬場-距離帯(≤1400/1401-1800/1801-2200/≥2201)-(重賞|その他)`。直近20確定レース(同キー)で、ある不足属性が要求するLvのタグが**3回以上** → そのキーのdepthを**1段階だけ**引き上げ(最大Lv3、1レースにつき最大1段階)、`depth_history`に理由付きで記録。
+- **進化バックログ**: ある不足属性の累積件数(全レース)が**5以上**で`evolution_backlog`に`proposed`で起票(keyで冪等、重複起票しない)。
+- **昇格ゲート**: `promote(key)`は`leak_audit_passed`・`guardrail_passed`・`owner_approved`が全て1でなければ例外。いずれのモジュールもモデルファイル・本番ディレクトリを書き換えない。
+
+### 合格基準(全て満たす)
+1. **DB**: Testの全レース(馬番対応OKのもの)を取り込み、`races`件数=取り込み対象数、`race_entries`件数=予測行数、`PRAGMA integrity_check`=ok・`foreign_key_check`=空、再取り込みで各表の件数不変。
+2. **自己分析**: 確定レースの100%に1つ以上のタグ(分類不能含む)、同入力で出力が同一(決定性)、深度引き上げ・バックログ起票・昇格ゲートが単体テストで規則どおり、`evolution_backlog`の重複なし。
+3. **エクスポート**: `monitor/public/dashboard_data.json`が必須キー(hud, agent_status, timeline, picks, results, bankroll, evolution, races)を持ち、サイズ≤600KB、未来レースに結果・収支が入っていない、実戦=未連携の明示。
+4. **UI/E2E**(ヘッドレスChromium 390×844、`npm run build`成功後のビルド成果物で): 5タブ全て描画、相棒吹き出しの詳細展開、全タブのレースカードからボトムシート(出馬表・買い目・自己分析の3セクション)が開く、**全画面でscrollWidth≤clientWidth(横溢れ0)**、**コンソールエラー・pageerror・失敗リクエスト0**、数値要素に`tabular-nums`、枠番8色(白黒赤青黄緑橙桃)の適用。
+5. **安全**: `git diff origin/main --name-only -- methodology/ data/races/ scripts/`が空、既存ファイル(上記「変更しない」)の差分が無い、既存の自己テストが全てPASS、leak-reviewer PASS。
+
+### UI仕様
+ダークネイビー(#0A1020/#111A2E)×エメラルド(#10B981)×ゴールド(#F5C451)、JRA枠番カラー、数値は`tabular-nums`、390px幅最適化(最大幅480で中央寄せ)、タップ領域≥44px、片手親指で3秒把握(上部HUD固定+下部5タブ固定)。
+常設HUD: AI Lv(PDCA世代)・総収支・ROI(**バックテストと明記**)・次走カウントダウン+相棒クロード(SVGアバター・表情差分、タップで進捗バー&詳細ポップオーバー)。
+タブ: 進行(予定+逆算タイムライン+Depthバッジ+パイプライン稼働)/予想(印・2着固定軸・EV・S〜D能力バー・推奨買い目)/戦績(予想vs結果・HIT・自己分析タグ)/収支(KPI・SVG資産推移・券種別/月別、実戦とバックテスト分離)/進化(年表・獲得/封印スキル・世代比較・AI自律提案パネル)。
+レース詳細ボトムシート(どのタブからも開く): 出馬表&能力バー/買い目&答え合わせ/収集データ&自己分析・メモ。
+
+### 運用・禁止事項
+push承認済み(作業ブランチのみ)。結果を見た後に合格基準・ルール・スキーマを緩める/変更することを禁止(失敗は失敗として記録)。
