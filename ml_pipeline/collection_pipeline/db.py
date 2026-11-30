@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS races (
     final_status TEXT NOT NULL DEFAULT 'pending',
     updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
 CREATE TABLE IF NOT EXISTS fetch_audit (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     race_id TEXT NOT NULL,
@@ -73,11 +77,26 @@ def upsert_race(
         INSERT INTO races (race_id, race_date, post_time, grade, basho, surface, distance_m, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(race_id) DO UPDATE SET
-            post_time=excluded.post_time, grade=excluded.grade, basho=excluded.basho,
-            surface=excluded.surface, distance_m=excluded.distance_m, updated_at=excluded.updated_at
+            post_time=COALESCE(excluded.post_time, races.post_time),
+            grade=COALESCE(excluded.grade, races.grade),
+            basho=COALESCE(excluded.basho, races.basho),
+            surface=COALESCE(excluded.surface, races.surface),
+            distance_m=COALESCE(excluded.distance_m, races.distance_m),
+            updated_at=excluded.updated_at
         """,
         (race_id, race_date, post_time, grade, basho, surface, distance_m, datetime.now().isoformat()),
     )
+    conn.commit()
+
+
+def get_meta(conn: sqlite3.Connection, key: str) -> str | None:
+    row = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else None
+
+
+def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
+    conn.execute("INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                 (key, value))
     conn.commit()
 
 

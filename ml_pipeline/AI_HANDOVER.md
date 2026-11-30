@@ -138,7 +138,7 @@
 | `run_pdca4.py` | **最新・本番用**。3年分をウォークフォワードで評価し、①市場オフセット残差線形モデル ②LightGBM(オフセットあり) ③LightGBM(オフセットなし) ④1番人気単勝ベースライン、の4系統を比較。全レース版・G3以上限定版の両方を出力。ウィンドウ毎の特徴量構築をモデル間で共有し重複計算を避ける設計(`build_windows_once`)。`run_one_scope`の`min_bets`引数でスコープ毎に閾値選択の最小サンプル数を調整可能(PDCA#5)。実行方法: `python3 run_pdca4.py`(所要時間: フルデータで約15〜30分)。 |
 | `PDCA_LOG.md` | PDCA#4以降の実行結果・仮説・棄却理由・教訓の記録(PDCA#1〜#3は本READMEと会話履歴のみ)。新しいPDCAサイクルを行うたびに追記すること。 |
 
-### 段階的収集パイプライン(実体化済み、discoveryは未検証)
+### 段階的収集パイプライン(discovery含め実体化済み、2026-11-30)
 | ファイル | 役割 |
 |---|---|
 | `collection_pipeline/config.py` | 対象切替(`ML_PIPELINE_TARGET_MODE`="G1_G3"/"ALL")、Phase1〜3の収集タイミング定数。 |
@@ -146,7 +146,8 @@
 | `collection_pipeline/phase_windows.py` | 「今、どのレースのどのフェーズを実行すべきか」を判定するロジック。 |
 | `collection_pipeline/shutuba_parser.py` | 出馬表(`race.netkeiba.com/race/shutuba.html`)の解析。実HTML確認済み(2026-11-22の実在レース2件)。`parse_shutuba_metadata`/`parse_shutuba_horses`/`fetch_shutuba_snapshot`。未来レースのオッズ・取消/除外の実表示は未確認(docstring参照)。 |
 | `collection_pipeline/phase_fetchers.py` | `make_fetch_phase_fn`: shutuba_parserを使った実際のフェッチ関数。Phase3でconfig.pyの安全スキップ閾値(オッズ欠損・馬体重欠損率)を適用し、スナップショットJSONを`.cache/collection/snapshots/`に保存。 |
-| `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は`phase_fetchers.make_fetch_phase_fn`経由で**実装済み**(2026-11-30)。discovery(新規レースの発見)はこのファイルの範囲外、別途必要。 |
+| `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は`phase_fetchers.make_fetch_phase_fn`経由で**実装済み**(2026-11-30)。`run_full_cycle`でdiscovery→dispatchを1回実行。 |
+| `collection_pipeline/discovery.py` | 未来レース自動発見。`race.netkeiba.com/top/race_list_sub.html?kaisai_date=YYYYMMDD`(出走登録済みのレースだけ掲載、未公開日は約1.4KBの空の殻)から`race_id`(12桁)・発走時刻・グレード(`Icon_GradeType`番号: 1=G1は実確認済み、2=G2・3=G3は**推定で未検証**、他は対象外扱い)・場(race_id5-6桁目01〜10=JRA)を抽出。今日〜+7日を走査、**6時間に1回**のみ実行(`meta.last_discovery_at`)。発走済みレースは登録しない。 |
 | `collection_pipeline/run_e2e_dryrun.py` | db+phase_windows+dispatcher+phase_fetchersを結合したドライランE2Eテスト。モックfetch_fn(実HTML fixtureを返す)でネットワーク不使用。 |
 | `.github/workflows/ml_pipeline_collection.yml` | 5分おきcronでdispatcherを起動するGitHub Actions設定。SQLite状態をactions/cacheで永続化。 |
 
@@ -209,9 +210,10 @@ evaluate_pdca_adoption()  → adopt=True/False + 理由
   `dispatcher.py`の`default_fetch_phase`プレースホルダを実装に置き換え済み。
   `run_e2e_dryrun.py`でSQLite状態管理・`fetched_at<post_time`監査・
   安全スキップ(SKIPPED_STALE)の実動作をドライランE2Eで確認済み。
-  **既知の制約**: 2026-12-05以降の未来日では出走登録(race_id)がまだ
-  公開されておらず、discovery(本当に未来のレースを見つける処理)の実装・
-  検証は未着手(出走登録が何日前に公開されるか自体が未確認)。
+  **discovery実装済み(2026-11-30)**: 2026-12-06(中京11R チャンピオンズC G1、
+  race_id=202607040211)が一覧に掲載されていることを実サイトで確認し、
+  discoveryで自動登録できることを実環境で検証済み(他日は未公開=0件)。
+  G2/G3のアイコン番号(2/3)は実例が無く未検証なので、最初のG2/G3掲載時に要確認。
 - **Task一覧**: #1〜#39全て`completed`。
 
 ## 既知のバグ・教訓(繰り返さないこと)
@@ -258,7 +260,7 @@ evaluate_pdca_adoption()  → adopt=True/False + 理由
     数値でなくテキストになる。`shutuba_parser.py`では先頭の数値(body_weight)
     だけ取り、括弧内が`[+-]?\d+`に一致しない場合はdiffをNoneにする
     (無理に整数変換しない)。
-12. **未来race_idのdiscoveryは未検証**(2026-11-30発見): 2026-12-05以降の
+12. **(解決済み・2026-11-30)未来race_idのdiscovery**: 以下は発見時の記録。`discovery.py`で解決。元の記述: : 2026-12-05以降の
     どの日付でも`db.netkeiba.com/race/list/{date}/`に対象race_idが
     まだ1件も現れない(出走登録が未公開)。出走登録が何日前に公開されるかは
     このセッションでは確認できていない。collection_pipeline/を本番運用する
@@ -307,3 +309,15 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
   オッズ上限(Valid選定)の評価が約1分で回る。初回学習は約33分/タグ。`--refresh`で再学習。
 - PDCA#8(オッズ上限)・#9(`pace_pressure_interaction`)とも全系統adopt=False。詳細は`PDCA_LOG.md`末尾。
 - 次候補: 同日同場バイアス・騎手/厩舎の直近トレンド等(上記リスト参照)。再挑戦時は事前に仮説・候補集合を固定すること。
+
+## discovery稼働・本稼働切り替え手順(2026-11-30)
+- 自己テスト: `python3 collection_pipeline/discovery.py`、E2Eドライラン: `python3 collection_pipeline/run_e2e_dryrun.py`
+  (モックfetch。discovery→Phase1〜3→SQLite→`fetched_at<post_time`監査→発走済み非登録まで検証)。
+- 実機確認: `python3 collection_pipeline/run_dispatch.py`(実サイトを読み、`.cache/collection/pipeline_state.db`に登録。
+  gitignore済。確認後に不要ならDBファイルを削除)。
+- 本稼働: PRを`main`へマージ → GitHubの Actions タブで「ml_pipeline collection dispatcher」を Enable
+  (スケジュール実行は`main`にあるワークフローのみ有効)。5分cron、状態は`actions/cache`、
+  新規スナップショットは`snapshots-<run_id>`artifactで90日保管。秘密情報は不使用。
+- 既知の注意: ①`Icon_GradeType`のG2/G3番号は未検証 ②GitHub Actionsのcronは遅延・間引きがあり得る
+  (遅れて発走後に到達したレースは`SKIPPED_STALE`で安全に確定、リーク無し) ③`ml_pipeline/`の
+  過去データのoddsは確定オッズ(PDCA_LOG参照)。

@@ -16,11 +16,9 @@ CLI/オーケストレーター」「直前フェーズ失敗時は古いオッ�
 shutuba.htmlを再取得する設計(構造は共通、実HTML確認済み)。Phase3a/b/cでは
 config.pyの安全スキップ閾値(オッズ欠損・馬体重欠損率)を適用する。
 
-⚠️ 既知の制約: 「本当に未来の」race_idをdiscoveryする手段(出走登録が何日前に
-公開されるか)はこのセッションでは未確認(2026-12-05以降の全日付で0件だった、
-phase_fetchers.pyのdocstring参照)。したがって本番運用を始める前に、
-出走登録の公開タイミングを別途実データで確認し、discoveryロジック(本ファイルの
-範囲外、別途必要)を実装すること。
+✅ discovery(2026-11-30実装): `discovery.py`が race.netkeiba.com の開催日一覧
+(race_list_sub.html)から出走登録済みの未来の対象レース(G1〜G3・JRA)だけを登録する
+(当て推量のrace_id生成はしない)。`run_full_cycle`がdiscovery→dispatchを1回で実行する。
 """
 from __future__ import annotations
 
@@ -32,6 +30,7 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import db  # noqa: E402
+import discovery  # noqa: E402
 import phase_windows  # noqa: E402
 from phase_fetchers import make_fetch_phase_fn  # noqa: E402
 
@@ -118,6 +117,22 @@ def run_dispatch_cycle(
             db.mark_final_status(conn, race_row["race_id"], "ok")
             summary["finalized_ok"].append(race_row["race_id"])
 
+    return summary
+
+
+def run_full_cycle(
+    conn, now: datetime, fetch_phase_fn: FetchPhaseFn = default_fetch_phase,
+    list_fetch_fn: Callable[[str], str] = _default_netkeiba_fetch,
+) -> dict:
+    """discovery(未来の対象レースを発見しDB登録、6時間間隔)→dispatch(今実行すべきフェーズ)を
+    1回で実行する。discoveryが失敗してもdispatchは続行する(既登録レースの収集を止めない)。"""
+    try:
+        disc = discovery.discover(conn, now, list_fetch_fn)
+    except Exception as e:  # noqa: BLE001
+        disc = {"ran": False, "registered": [], "ignored_past": [], "ignored_nontarget": [],
+                "errors": [("discovery", str(e))]}
+    summary = run_dispatch_cycle(conn, now, fetch_phase_fn=fetch_phase_fn)
+    summary["discovery"] = disc
     return summary
 
 

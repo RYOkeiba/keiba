@@ -246,3 +246,7 @@ Train内側Valid(時系列末尾20%、窓k以前のValid予測のみ)で行い�
   結果ページ由来の確定オッズ(`fetch_historical_results.py`)で、発走前オッズではない。オッズ上限・EV・market_probは
   全PDCA(ベースライン含む)でこの値に依存するため、上限フィルタの効果は楽観的に出うる。結論(採用不可)は
   変わらないが、採用検討前に発走前オッズへの差し替えと再検証が必須。
+
+## 付記: 収集パイプライン(2026-11-30) — PDCAではなく基盤整備
+discovery実装・dispatcher統合・Actionsワークフロー修正(スナップショット永続化、concurrency、
+permissions最小化)を実施。MLの評価結果には影響しない。詳細は`AI_HANDOVER.md`末尾の稼働手順。

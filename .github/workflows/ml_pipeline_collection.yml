@@ -1,24 +1,32 @@
 name: ml_pipeline collection dispatcher
 
 # 設計方針(ml_pipeline/README.md・ml_pipeline/collection_pipeline/参照):
-# 既存本番系(data/races/・methodology/)とは完全隔離・ドライラン前提。
-# 5分おき(GitHub Actionsのcronで指定できる最小粒度)にdispatcher.run_dispatch_cycleを
-# 起動し、各レースの発走時刻から見て「今実行すべきフェーズ」だけを処理する。
-# 状態(ml_pipeline/.cache/collection/pipeline_state.db、SQLite)はactions/cacheで
-# 実行間に永続化する(ブランチへの自動コミットは行わない)。
-#
-# ⚠️ 現状の制約: discovery(対象レースの発見・DB登録)とPhase1〜3の実データ取得関数は
-# まだ未実装(collection_pipeline/dispatcher.pyのdocstring参照)。有効化しても
-# 現時点では安全に何もしない(エラーにはならないが収集も進まない)。
+# 既存本番系(data/races/・methodology/)とは完全隔離・ドライラン前提(馬券は買わない)。
+# 5分おき(GitHub Actionsのcronの最小粒度)にdispatcher.run_full_cycleを起動する:
+#   1) discovery: race.netkeiba.com の開催日一覧から出走登録済みのG1〜G3(JRA)を発見しSQLiteへ登録
+#      (6時間に1回だけ一覧を取得。未公開の間は何もしない)
+#   2) dispatch: 各レースの発走時刻から見て「今実行すべきフェーズ」(Phase1〜3c)だけを処理
+# 状態(SQLite)と収集スナップショット(JSON)は ml_pipeline/.cache/collection/ に置き、
+# actions/cacheで実行間に引き継ぐ。さらに、その回に新規作成されたスナップショットだけを
+# artifactとして保存する(キャッシュは7日で破棄され得るため)。ブランチへの自動コミットは行わない。
+# 秘密情報(secrets)は一切使わない。
 
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ml-pipeline-collection
+  cancel-in-progress: false
+
 jobs:
   dispatch:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -30,22 +38,44 @@ jobs:
         run: pip install beautifulsoup4
 
       # actions/cacheは同一keyの既存キャッシュを上書きしないため、実行ごとに一意な
-      # keyで保存し、restore-keysのprefixマッチで直前の実行分を復元する
-      # (継続的に更新される状態を持たせる場合の標準的な方法)。
-      - name: Restore pipeline state (SQLite)
+      # keyで保存し、restore-keysのprefixマッチで直前の実行分を復元する。
+      - name: Restore pipeline state (SQLite + snapshots)
         uses: actions/cache/restore@v4
         with:
-          path: ml_pipeline/.cache/collection/pipeline_state.db
+          path: ml_pipeline/.cache/collection
           key: ml-pipeline-collection-state-${{ github.run_id }}
           restore-keys: |
             ml-pipeline-collection-state-
 
-      - name: Run dispatch cycle
+      - name: Mark start time
+        run: touch "$RUNNER_TEMP/run_marker"
+
+      - name: Run discovery + dispatch cycle
         run: python3 ml_pipeline/collection_pipeline/run_dispatch.py
 
-      - name: Save pipeline state (SQLite)
+      - name: Collect newly created snapshots
+        id: snap
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/new_snapshots"
+          if [ -d ml_pipeline/.cache/collection/snapshots ]; then
+            find ml_pipeline/.cache/collection/snapshots -name '*.json' -newer "$RUNNER_TEMP/run_marker" \
+              -exec cp {} "$RUNNER_TEMP/new_snapshots/" \;
+          fi
+          n=$(find "$RUNNER_TEMP/new_snapshots" -name '*.json' | wc -l)
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+
+      - name: Upload new snapshots
+        if: always() && steps.snap.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots-${{ github.run_id }}
+          path: ${{ runner.temp }}/new_snapshots
+          retention-days: 90
+
+      - name: Save pipeline state (SQLite + snapshots)
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: ml_pipeline/.cache/collection/pipeline_state.db
+          path: ml_pipeline/.cache/collection
           key: ml-pipeline-collection-state-${{ github.run_id }}
