@@ -26,8 +26,12 @@
 """
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import sys
+import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
@@ -40,7 +44,11 @@ from lgb_model import lgb_fit_predict_no_offset, lgb_fit_predict_with_offset  # 
 from fetch_historical_results import RACE_CACHE_PATH, cache_to_feature_rows, load_json_cache  # noqa: E402
 from run_grid_search import best_by_sharpe, format_table, run_grid_search  # noqa: E402
 from ev_sharpe_simulator import evaluate_pdca_adoption, generate_bets_at_threshold  # noqa: E402
-from compute_backtest_stats import roi, roi_excluding_max_payout, sharpe_ratio  # noqa: E402
+from compute_backtest_stats import (  # noqa: E402
+    calibration_bins, calibration_error, roi, roi_excluding_max_payout, sharpe_ratio,
+)
+from run_grid_search import best_by_sharpe, run_grid_search  # noqa: E402
+from ev_sharpe_simulator import shrink_probability  # noqa: E402
 from probability_model import market_implied_probabilities  # noqa: E402
 
 RECENCY_HALF_LIFE_DAYS = 365.0
@@ -224,7 +232,183 @@ def run_one_scope(rows: list[dict], full_history: list[dict], label: str, min_be
     return report
 
 
+
+# ── PDCA#8/#9: 予測キャッシュ(--cache-preds)+Valid側選定のオッズ上限フィルタ ──────────
+# 各ウォークフォワード窓で、Trainを時系列末尾20%(Valid)とそれ以前(Fit)に分け、
+#   Fitで学習→Valid予測(選定用) / Train全体で学習→Test予測(評価用)
+# の2種類の予測をキャッシュに保存する。shrinkage・EV閾値・オッズ上限は
+# 「窓k以前のValid予測のみ」(いずれも窓kのTestより前の期間)で選定し、窓kのTestへ
+# 固定適用する(Testの結果は選定に一切使わない)。キャッシュがあれば再学習しない。
+VALID_FRAC = 0.2
+CACHE_DIR = Path(__file__).resolve().parent / ".cache"
+FEATURE_SETS = {
+    "base": [c for c in DEFAULT_FEATURE_COLUMNS if c != "pace_pressure_interaction"],  # PDCA#8
+    "pdca9": list(DEFAULT_FEATURE_COLUMNS),  # PDCA#9(馬別交互作用特徴量を追加)
+}
+SHRINKAGES = [0.3, 0.5, 0.7]
+THRESHOLDS = [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5]
+MAX_ODDS_CANDIDATES = [None, 20.0, 15.0, 10.0]  # 事前固定(Test結果を見て決めていない)
+SELECT_MIN_BETS = {"全レース版": 100, "G3以上限定版": 15}  # Valid側選定の最小賭け数(事前固定)
+_ROW_KEYS = ("race_id", "race_date", "odds", "model_prob", "target_mod")
+
+
+def split_fit_valid(train_matrix: list[dict], valid_frac: float = VALID_FRAC) -> tuple[list[dict], list[dict]]:
+    """Trainを日付境界で時系列に分割する(Valid=末尾valid_frac。同一レースは同日なので分断されない)。"""
+    dates = sorted(r["race_date"] for r in train_matrix)
+    cut = dates[int(len(dates) * (1 - valid_frac))]
+    fit = [r for r in train_matrix if r["race_date"] < cut]
+    valid = [r for r in train_matrix if r["race_date"] >= cut]
+    assert fit and valid, "Fit/Validのどちらかが空(Trainが小さすぎる)"
+    assert max(r["race_date"] for r in fit) < min(r["race_date"] for r in valid), "Fit/Validが時系列で重なっている"
+    return fit, valid
+
+
+def _slim(rows: list[dict], proba) -> list[dict]:
+    return [{**{k: r.get(k) for k in _ROW_KEYS}, "model_prob": float(p)} for r, p in zip(rows, proba)]
+
+
+def compute_preds_for_scope(rows, full_history, feature_cols, label) -> dict | None:
+    try:
+        windows_built = build_windows_once(rows, full_history)
+    except AssertionError as e:
+        print(f"[{label}] 窓を構築できずスキップ: {e}")
+        return None
+    out = {"windows": [{"train_end": w["train_end"], "test_end": w["test_end"]} for w in windows_built], "models": {}}
+    for model_name, fn in MODEL_VARIANTS.items():
+        per_window = []
+        for wb in windows_built:
+            fit, valid = split_fit_valid(wb["train_matrix"])
+            p_valid = fn(fit, valid, feature_cols, RECENCY_HALF_LIFE_DAYS)
+            p_test = fn(wb["train_matrix"], wb["test_matrix"], feature_cols, RECENCY_HALF_LIFE_DAYS)
+            per_window.append({"valid": _slim(valid, p_valid), "test": _slim(wb["test_matrix"], p_test)})
+        out["models"][model_name] = per_window
+        print(f"[{label}] {model_name}: 学習・予測完了({len(per_window)}窓)", flush=True)
+    return out
+
+
+def load_or_build_cache(tag: str, refresh: bool) -> dict:
+    path = CACHE_DIR / f"preds_{tag}.json"
+    feature_cols = FEATURE_SETS[tag]
+    if path.exists() and not refresh:
+        cache = json.loads(path.read_text(encoding="utf-8"))
+        assert cache["meta"]["feature_cols"] == feature_cols, "キャッシュの特徴量列が現在の設定と不一致(--refreshで再生成)"
+        print(f"[キャッシュ] {path.name} を読み込み(再学習なし)")
+        return cache
+    t0 = time.time()
+    rows_all = cache_to_feature_rows(load_json_cache(RACE_CACHE_PATH))
+    rows_g3 = [r for r in rows_all if r.get("grade") in ("G1", "G2", "G3")]
+    scopes = {}
+    for label, rows in (("全レース版", rows_all), ("G3以上限定版", rows_g3)):
+        res = compute_preds_for_scope(rows, rows_all, feature_cols, label)
+        if res is not None:
+            scopes[label] = res
+    cache = {"meta": {"tag": tag, "feature_cols": feature_cols, "valid_frac": VALID_FRAC,
+                      "half_life": RECENCY_HALF_LIFE_DAYS}, "scopes": scopes}
+    path.write_text(json.dumps(cache, ensure_ascii=False, default=str), encoding="utf-8")
+    print(f"[キャッシュ] {path.name} を保存({time.time() - t0:.0f}秒)")
+    return cache
+
+
+def evaluate_cached_model(windows: list[dict], caps: list, min_bets_valid: int) -> dict:
+    """窓ごとにValid(窓k以前、レース毎に最新窓の予測)で条件選定→窓kのTestへ固定適用。"""
+    bets_all, test_ev_all, cal_input, chosen = [], [], [], []
+    latest_valid: dict[str, list[dict]] = {}
+    for k, w in enumerate(windows):
+        by_race: dict[str, list[dict]] = {}
+        for r in w["valid"]:
+            by_race.setdefault(r["race_id"], []).append(r)
+        latest_valid.update(by_race)  # 同じレースは新しい窓の予測で置換
+        valid_rows = [r for rs in latest_valid.values() for r in rs]
+        ev_valid = pooled_to_ev_rows(valid_rows)
+        ev_test = pooled_to_ev_rows(w["test"])
+        test_ev_all.extend(ev_test)
+        if not ev_valid:
+            chosen.append(None)
+            continue
+        best = best_by_sharpe(run_grid_search(ev_valid, SHRINKAGES, THRESHOLDS, stake=100,
+                                              min_bets=min_bets_valid, max_odds_list=caps))
+        if best is None:
+            chosen.append(None)
+            continue
+        chosen.append((best["shrinkage"], best["threshold"], best["max_odds"]))
+        bets_all.extend(generate_bets_at_threshold(ev_test, best["threshold"], stake=100,
+                                                   shrinkage=best["shrinkage"], max_odds=best["max_odds"]))
+        cal_input.extend({"predicted_prob": shrink_probability(r["model_prob"], r["market_prob"], best["shrinkage"]),
+                          "won": r["won"]} for r in ev_test)
+    return {"bets": bets_all, "test_ev": test_ev_all, "cal_input": cal_input, "chosen": chosen}
+
+
+def evaluate_from_cache(cache: dict) -> list[dict]:
+    table = []
+    for label, scope in cache["scopes"].items():
+        baseline_bets = None
+        for model_name, windows_pred in scope["models"].items():
+            windows = [{"valid": wp["valid"], "test": wp["test"]} for wp in windows_pred]
+            for variant, caps in (("上限なし", [None]), ("オッズ上限Valid選定", MAX_ODDS_CANDIDATES)):
+                res = evaluate_cached_model(windows, caps, SELECT_MIN_BETS[label])
+                if baseline_bets is None:
+                    baseline_bets = favorite_baseline_bets(res["test_ev"])
+                    b_sr = sharpe_ratio(baseline_bets)
+                    baseline_stats = {
+                        "roi": roi(baseline_bets), "roi_excluding_max_payout": roi_excluding_max_payout(baseline_bets),
+                        "sharpe": b_sr["sharpe"], "std_return": b_sr["std_return"], "n_bets": len(baseline_bets),
+                    }
+                    table.append({"scope": label, "model": "ベースライン(1番人気)", "variant": "-",
+                                  "n_bets": len(baseline_bets), "hit": sum(b["payout"] > 0 for b in baseline_bets) / len(baseline_bets),
+                                  "roi": baseline_stats["roi"], "roi_ex": baseline_stats["roi_excluding_max_payout"],
+                                  "std_ratio": 1.0, "ci_low": None, "ci_high": None, "cal": None,
+                                  "sharpe": baseline_stats["sharpe"], "adopt": None, "caps": ""})
+                bets = res["bets"]
+                if len(bets) < 2:
+                    table.append({"scope": label, "model": model_name, "variant": variant, "n_bets": len(bets),
+                                  "adopt": False, "reason": "賭け数不足"})
+                    continue
+                sr = sharpe_ratio(bets)
+                cal = calibration_error(calibration_bins(res["cal_input"], n_bins=5)) if res["cal_input"] else None
+                cand = {"roi": roi(bets), "roi_excluding_max_payout": roi_excluding_max_payout(bets),
+                        "sharpe": sr["sharpe"], "std_return": sr["std_return"], "n_bets": len(bets),
+                        "calibration_error": cal}
+                verdict = evaluate_pdca_adoption(cand, baseline_stats, bets, baseline_bets, min_test_races=20)
+                ci = verdict["confidence_interval"]
+                table.append({
+                    "scope": label, "model": model_name, "variant": variant, "n_bets": len(bets),
+                    "hit": sum(b["payout"] > 0 for b in bets) / len(bets), "roi": cand["roi"],
+                    "roi_ex": cand["roi_excluding_max_payout"],
+                    "std_ratio": (sr["std_return"] / baseline_stats["std_return"]) if sr["std_return"] and baseline_stats["std_return"] else None,
+                    "ci_low": ci.get("ci_low"), "ci_high": ci.get("ci_high"), "cal": cal, "sharpe": sr["sharpe"],
+                    "adopt": verdict["adopt"], "caps": ",".join("-" if c is None else (str(c[2]) if c[2] is not None else "-") for c in res["chosen"]),
+                    "reasons": verdict["reasons"],
+                })
+    return table
+
+
+def print_table(tag: str, table: list[dict]) -> None:
+    def f(x, pct=False, nd=3):
+        return "N/A" if x is None else (f"{x:.1%}" if pct else f"{x:.{nd}f}")
+    print(f"\n### 結果表 tag={tag}")
+    print("| スコープ | モデル | 方式 | n_bets | 的中率 | ROI | 外れ値除外ROI | STD比 | 95%CI | 較正誤差 | シャープ | 採用 | 選定上限(窓順) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for t in table:
+        if "reason" in t:
+            print(f"| {t['scope']} | {t['model']} | {t['variant']} | {t['n_bets']} | - | - | - | - | - | - | - | False({t['reason']}) | |")
+            continue
+        ci = "-" if t["ci_low"] is None else f"[{t['ci_low']:+.1%}, {t['ci_high']:+.1%}]"
+        print(f"| {t['scope']} | {t['model']} | {t['variant']} | {t['n_bets']} | {f(t['hit'], True)} | {f(t['roi'], True)} | "
+              f"{f(t['roi_ex'], True)} | {f(t['std_ratio'], nd=1)}x | {ci} | {f(t['cal'], nd=4)} | {f(t['sharpe'], nd=4)} | {t['adopt']} | {t['caps']} |")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cache-preds", action="store_true",
+                        help="予測キャッシュ(.cache/preds_<tag>.json)を使う/無ければ作る。Valid側選定のオッズ上限評価を実行")
+    parser.add_argument("--features", choices=sorted(FEATURE_SETS), default="pdca9")
+    parser.add_argument("--refresh", action="store_true", help="キャッシュを無視して再学習・上書き")
+    args = parser.parse_args()
+    if args.cache_preds:
+        cache = load_or_build_cache(args.features, args.refresh)
+        print_table(args.features, evaluate_from_cache(cache))
+        return
+
     cache = load_json_cache(RACE_CACHE_PATH)
     rows_all = cache_to_feature_rows(cache)
     n_races_all = len({r["race_id"] for r in rows_all})

@@ -66,6 +66,10 @@ DEFAULT_FEATURE_COLUMNS = [
     "layoff_x_avg_finish",
     # PDCA#7(2026-11-30)で追加: 同レース内の展開負荷(逃げ・先行馬比率)
     "race_pace_load_ratio",
+    # PDCA#9(2026-11-30)で追加: 自馬の逃げ先行度×同レース他馬の逃げ先行頭数
+    # (race_pace_load_ratioと異なり馬ごとに値が異なるため、線形softmaxモデルでも
+    # 数学的に予測へ影響できる。build_features.pyのコメント・PDCA_LOG.md参照)
+    "pace_pressure_interaction",
 ]
 
 

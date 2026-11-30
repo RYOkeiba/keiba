@@ -504,6 +504,30 @@ def build_feature_matrix(
                 out[i]["missing_reasons"]["race_pace_load_ratio"] = (
                     "未取得（同レース全馬の脚質情報が無い）"
                 )
+
+        # 自馬の逃げ先行度×同レース他馬の逃げ先行頭数(PDCA#9、2026-11-30追加):
+        # PDCA#7の教訓(レース単位特徴量は「馬ごとに異なる値」になる交互作用化が
+        # 必須。レース内softmaxの線形モデルはシフト不変性により、全馬で同一値の
+        # 特徴量には数学的に反応できない、PDCA_LOG.md参照)を踏まえた再実装。
+        # own_is_front_runner(自身がlast_running_style=0/1(逃げ・先行)なら1、
+        # 2/3(差し・追込)なら0)と、「自分を除く」同レースの逃げ・先行馬数の積。
+        # 自身が逃げ・先行型のときだけ非ゼロになり、同型の相手が多いレースほど
+        # 値が大きくなる(先行争いの激化=自身のペースへの悪影響の代理指標)。
+        # 馬ごとに値が異なる(own_is_front_runnerが0/1で分岐し、他馬数の算出も
+        # 自分自身を除くため)ため、線形softmaxモデルでも予測に影響できる。
+        known_idxs = [i for i in idxs if out[i].get("last_running_style") is not None]
+        n_front_total = sum(1 for i in known_idxs if out[i]["last_running_style"] in (0, 1))
+        for i in idxs:
+            style = out[i].get("last_running_style")
+            if style is None or not known_idxs:
+                out[i]["pace_pressure_interaction"] = None
+                out[i]["missing_reasons"]["pace_pressure_interaction"] = (
+                    "未取得（自身または同レース他馬の脚質情報が無い）"
+                )
+                continue
+            own_is_front = 1 if style in (0, 1) else 0
+            n_other_front = n_front_total - own_is_front
+            out[i]["pace_pressure_interaction"] = float(own_is_front * n_other_front)
     return out
 
 
@@ -650,6 +674,23 @@ if __name__ == "__main__":
         f"last_running_styleからの手計算と一致しないはず: r4_rows={r4_rows}"
     )
     print(f"race_pace_load_ratio: レース内で値が一致し、手計算({expected_pace})と一致することを確認")
+
+    # pace_pressure_interaction(PDCA#9)の自己テスト: 全レースで、自馬の先行フラグ×自分以外の
+    # 先行馬数の手計算と一致し、(先行型・差し型が混在するレースでは)馬ごとに値が異なること
+    n_mixed = 0
+    for rid in {m["race_id"] for m in matrix}:
+        rr = [m for m in matrix if m["race_id"] == rid]
+        known = [m for m in rr if m.get("last_running_style") is not None]
+        n_front = sum(1 for m in known if m["last_running_style"] in (0, 1))
+        for m in rr:
+            if m.get("last_running_style") is None:
+                assert m["pace_pressure_interaction"] is None
+                continue
+            own = 1 if m["last_running_style"] in (0, 1) else 0
+            assert m["pace_pressure_interaction"] == float(own * (n_front - own)), (rid, m)
+        if len({m["pace_pressure_interaction"] for m in known}) > 1:
+            n_mixed += 1
+    print(f"pace_pressure_interaction: 全レースで手計算と一致(馬ごとに値が分かれるレース{n_mixed}件)")
 
     # history_poolを明示的に分離するケース(Valid/Test用の正しい使い方)の回帰テスト:
     # r1-r3を「Train」、r4を「Test」とみなし、Testの特徴量を作る際にhistory_poolとして

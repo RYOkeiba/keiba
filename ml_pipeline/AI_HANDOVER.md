@@ -301,3 +301,9 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
    (`for f in *.py collection_pipeline/*.py; do python3 $f; done`相当)を
    必ず再実行し、`PDCA_LOG.md`に結果を追記し、ローカルコミット
    (pushは持ち主の明示承認を得てから)。
+
+## PDCA#8〜#9 完了(2026-11-30)
+- `run_pdca4.py --cache-preds --features base|pdca9`で予測キャッシュ(`.cache/preds_*.json`、gitignore)を使い、
+  オッズ上限(Valid選定)の評価が約1分で回る。初回学習は約33分/タグ。`--refresh`で再学習。
+- PDCA#8(オッズ上限)・#9(`pace_pressure_interaction`)とも全系統adopt=False。詳細は`PDCA_LOG.md`末尾。
+- 次候補: 同日同場バイアス・騎手/厩舎の直近トレンド等(上記リスト参照)。再挑戦時は事前に仮説・候補集合を固定すること。

@@ -31,8 +31,11 @@ def run_grid_search(
     thresholds: list[float],
     stake: int = 100,
     min_bets: int = 20,
+    max_odds_list: list[float | None] | None = None,
 ) -> list[dict]:
-    """ev_rows: [{"race_id","odds","model_prob","market_prob","won"}, ...]
+    """max_odds_list(PDCA#8): 単勝オッズ上限の候補(Noneは上限なし)。省略時は[None]で
+    従来動作と同一(結果行数もshrinkage×thresholdのまま)。
+    ev_rows: [{"race_id","odds","model_prob","market_prob","won"}, ...]
     shrinkageごとに1回だけキャリブレーション誤差を計算し(閾値に依存しないため)、
     閾値ごとにROI・シャープレシオ等をsimulate_thresholdsで計算する。
     """
@@ -45,11 +48,13 @@ def run_grid_search(
         ]
         cal_err = calibration_error(calibration_bins(cal_input, n_bins=5))
 
-        threshold_results = simulate_thresholds(
-            ev_rows, thresholds, stake=stake, shrinkage=shrinkage, min_bets=min_bets
-        )
-        for tr in threshold_results:
-            results.append({"shrinkage": shrinkage, "calibration_error": cal_err, **tr})
+        for cap in (max_odds_list if max_odds_list is not None else [None]):
+            threshold_results = simulate_thresholds(
+                ev_rows, thresholds, stake=stake, shrinkage=shrinkage, min_bets=min_bets,
+                max_odds=cap,
+            )
+            for tr in threshold_results:
+                results.append({"shrinkage": shrinkage, "calibration_error": cal_err, **tr})
     return results
 
 
@@ -126,5 +131,11 @@ if __name__ == "__main__":
     assert all(r["insufficient_sample"] for r in tiny)
     assert best_by_sharpe(tiny) is None
     print("\nサンプル不足時はbest_by_sharpeがNoneを返すことを確認(オーバーフィット対策)")
+
+    caps = [None, 10.0, 5.0]
+    res_cap = run_grid_search(ev_rows, shrinkages, thresholds, min_bets=5, max_odds_list=caps)
+    assert len(res_cap) == len(shrinkages) * len(thresholds) * len(caps), len(res_cap)
+    assert {r["max_odds"] for r in res_cap} == set(caps)
+    print(f"run_grid_search: max_odds_list指定で{len(res_cap)}通り(shrinkage×threshold×上限)を生成")
 
     print("\nrun_grid_search.py 自己テストすべてOK")
