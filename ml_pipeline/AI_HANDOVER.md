@@ -348,3 +348,11 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
   再学習の効果は小さい(+3〜4pt)、採用判定は全て不採用(C: 81検定中1件=#11全体×馬連×B、補正後p≈1.00で非推奨)。
 - 以後の既定は真の1着(学習・評価とも)。旧結果の再現は`--label mod --eval-label mod`。
 - 次: #13案(`PDCA_LOG.md`末尾): 履歴特徴量(勝率系)のラベル統一、3着内確率モデル、2026年holdout、発走前オッズ。
+
+## PDCA#13 完了(2026-11-30)
+- 履歴特徴量(過去勝率系)の勝ち定義を真の1着へ(`build_features.HISTORY_WIN_LABEL`、既定`target`)。キャッシュ名: `preds_<tag>_<学習ラベル>[_hwin].json`、metaに`history_label`。
+  再学習: `python3 run_pdca4.py --cache-preds --features pdca9 --label win --hist-label win`(旧再現は`--hist-label mod`)。
+  比較: `python3 run_pdca13.py`(対数損失)、`python3 run_pdca12.py --systems C,D`(84検定)。**注意**: PDCA#12の系統C再現は`--label win --hist-label mod`。
+- 結果: 対数損失・ROI・採否とも**改善なし**(採用True 0/84、市場の確率よりモデルの対数損失は良くない)。ラベルノイズはボトルネックではなかった。詳細は`PDCA_LOG.md`末尾。
+- 注意(誤用防止): `run_backfill_grade_class.py`・`run_backfill.py`・`run_pdca*.py`(引数なし)・`fetch_*.py`(--from-preds)は**実行用CLIで自己テストではない**。自己テストは`--selftest`付き、または`python3 <module>.py`でテストが走るもののみ。
+- (旧記述の訂正)上の「PDCA#12(ラベル正規化)進行状況」節の「系統C未実行」は途中経過で、PDCA#12完了節のとおり系統Cは実行済み。
