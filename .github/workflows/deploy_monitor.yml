@@ -10,6 +10,7 @@ on:
   workflow_dispatch: {}
   push:
     branches:
+      - "main"
       - "claude/pdca15-mobile-monitor-dashboard-nla2z0"
     paths:
       - "monitor/**"
