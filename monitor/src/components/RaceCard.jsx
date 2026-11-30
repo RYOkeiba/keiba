@@ -1,0 +1,58 @@
+import { GradeBadge, MarkBadge, HitStamp } from "./Badges";
+import { formatDateTime, formatCountdown } from "../lib/format";
+
+export default function RaceCard({ race, onOpen, now }) {
+  const marks = (race.entries || [])
+    .filter((e) => e.mark)
+    .sort((a, b) => "◎○▲△☆".indexOf(a.mark) - "◎○▲△☆".indexOf(b.mark))
+    .slice(0, 4);
+
+  const settled = race.final_status === "settled";
+  const productionBet = (race.bets_and_results || []).find((b) => b.source === "production");
+  const countdownSec = race.post_time && now ? Math.round((new Date(race.post_time) - now) / 1000) : null;
+
+  const cur = (race.timeline || []).find((s) => s.status !== "done") || race.timeline?.[race.timeline.length - 1];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(race)}
+      className="block w-full min-w-0 overflow-hidden rounded-xl border border-white/10 bg-surface p-3 text-left shadow-card active:scale-[0.99]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <GradeBadge grade={race.grade} />
+          <span className="num">{race.basho || "開催地不明"}{race.race_number ? `${race.race_number}R` : ""}</span>
+        </div>
+        {settled ? (
+          <HitStamp hit={productionBet ? !!productionBet.hit : null} />
+        ) : (
+          <span className="num text-[11px] font-bold text-gold">
+            {countdownSec !== null ? formatCountdown(countdownSec) : "日程未定"}
+          </span>
+        )}
+      </div>
+
+      <h3 className="mt-1 truncate text-[15px] font-bold text-slate-50">{race.race_name}</h3>
+      <p className="num mt-0.5 text-[11px] text-slate-500">
+        {formatDateTime(race.post_time)} 発走
+        {race.surface && race.distance_m ? ` ・ ${race.surface === "turf" ? "芝" : "ダ"}${race.distance_m}m` : ""}
+      </p>
+
+      {marks.length > 0 ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {marks.map((m) => (
+            <span key={m.umaban} className="flex min-w-0 items-center gap-1 rounded-md bg-surface-light px-1.5 py-0.5">
+              <MarkBadge mark={m.mark} />
+              <span className="max-w-[72px] truncate text-[11px] text-slate-300">{m.horse_name}</span>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 text-[11px] text-slate-500">
+          {cur ? `現在: ${cur.label}(${cur.status === "done" ? "完了" : cur.status === "in_progress" ? "進行中" : "予定"})` : "進行状況データなし"}
+        </p>
+      )}
+    </button>
+  );
+}

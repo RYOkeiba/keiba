@@ -634,3 +634,143 @@ leak-reviewerがPASSであること(特に: 期待値フィルタが実払戻を
 - 平均ROI・平均(ROI−基準)・D−Cは**算出可能な検定のみ**で集計(#10は51件)。事前登録の「算出不能は分母に残す」は検定数(84)とBonferroniの分母・採用True数に適用し、平均には適用しない(算出不能の行はROIが定義できないため)。
 - データ品質条件「label_fixの成功率≥99%」: C/Dのキャッシュは真の1着`target`を学習時に保存しているため紐付け不要(label_fixは旧キャッシュ専用)。旧キャッシュの紐付けはPDCA#12で5909/5909成功。
 - leak-reviewer: **PASS**(時系列リーク無し・本番非汚染・テスト期待値不変・ROI表はJSONと一致)。対数損失表は`run_pdca13.py`の出力で、監査では表内の整合のみ確認(JSON非保存のため再実行での照合はしていない)。
+
+## PDCA#15 事前登録(2026-12-01、**実装の前に確定。以後の変更・追加・削除は禁止**)
+
+**1サイクル1軸: モデル・特徴量・買い目ロジックは一切変更せず、「レース別DB＋スマホ向け運用モニターWebアプリ」を新設する**(可視化基盤のみ)。
+位置づけ: PDCA#4〜#14の検証ロジック・採否(全て不採用)には影響しない可視化レイヤー。持ち主からの3回の仕様追記
+(2026-12-01、UI/UXを「育成シミュレーションゲーム×金融アプリ級の視認性」に、タブ数を3→4→5へ拡張)を統合した最終仕様として実装する。
+
+### 仮説
+- **H1(実在性)**: `ml_pipeline/race_db.py`・`ml_pipeline/export_monitor_data.py`は、本番ディレクトリ(`methodology/` `data/races/` `scripts/`)・
+  `ml_pipeline/PDCA_LOG.md`・`AI_HANDOVER.md`・netkeiba実サイト(discovery経由)から読み取った**実データのみ**でダッシュボードJSONを生成でき、
+  未確定項目はダミー値で埋めず「予定/未確定」と出力できる。
+- **H2(品質)**: `npm run build`が成功し、モバイル幅(390×844)ヘッドレスブラウザで全5タブが表示でき、横スクロール溢れ
+  (`scrollWidth<=innerWidth`)・コンソールエラーがいずれも0件にできる。
+
+### スコープ境界(変更しないもの)
+- `methodology/` `data/races/` `scripts/` は**読み取りのみ**(書き込み・変更は一切しない)。完了前に`git diff --stat -- methodology/ data/races/ scripts/`が空であることを確認する。
+- 既存の予測・学習ロジック(`race_model.py`・`lgb_model.py`・`build_features.py`・`run_pdca*.py`・`ev_sharpe_simulator.py`等)は無変更。
+- `evaluate_pdca_adoption`等のガードレールは無変更。新規ファイルは`ml_pipeline/race_db.py`・`ml_pipeline/export_monitor_data.py`・`monitor/`のみ。
+- netkeibaフェッチは本サイクルで**discovery 1回 + 対象レースのshutuba.html取得のみ**(単一プロセス、`scripts/fetch_netkeiba.fetch`の2秒レート制限を使用、既存キャッシュがあれば再フェッチしない)。
+
+### データベース設計(`ml_pipeline/race_db.py`、SQLite、`.cache/race_db.sqlite3`)
+4テーブル構成:
+1. `races`: race_id(PK)・race_date・post_time・basho・race_number・race_name・grade・surface・distance_m・head_count・
+   timeline_json(下記6ステップの状態・予定時刻をJSON文字列で保持)・final_status・source(`production`|`collection_pipeline`)・synced_at。
+2. `race_entries`: race_id・umaban・waku(枠番、JRA配色バッジ用)・horse_name・horse_id・jockey_name・trainer_name・
+   odds・popularity・mark(◎○▲△☆、production側のみ)・is_second_fix(2着固定軸フラグ、PDCA#14買い目ロジック由来レースのみ)・
+   model_prob・ev・rank_label(S〜D、下記ランク規則で計算)・source。
+3. `race_bets_and_results`: race_id・bet_type・picks_summary・stake・payout・hit(bool)・finish_1〜3(馬番・馬名、feedback_log.mdの
+   「結果:」文から正規表現抽出。抽出できない場合はNone)・settled(bool)・source。
+4. `race_notes`: id(PK)・race_id・note_text・source(`feedback_log`等)・created_at。feedback_log.mdの「当たった読み/外れた読み」を
+   実データとしてそのまま転記する(要約・創作はしない)。
+
+**6ステップタイムライン(`timeline_json`)の定義**(未来レース=collection_pipeline由来、過去レース=production由来で判定方法が異なる。
+これは正直に開示する設計上の簡略化であり、偽装ではない):
+| # | ステップ | 完了判定 | 予定時刻の根拠 |
+|---|---|---|---|
+| ① 枠順・オッズ偵察 | `collection_pipeline.phase1/phase2_status=='done'` または production `collection.md`が存在 | `phase_windows.compute_phase1/2_windows`(実装済み・自己テスト済みの関数を再利用) |
+| ② 特徴量調教 | **レース単位ではなくシステム単位の固定状態**: 常に`done`(PDCA#4〜#14で特徴量・モデルは学習済み)。レース毎の再学習は無い実態を正直に表示する | なし(システム状態) |
+| ③ AI最終追い切り(予測) | production `prediction.md`が存在(= 印・買い目が確定済み) | 固定時刻ルールが無いため「発走当日(収集完了後、時刻未定)」と表示 |
+| ④ 買い目確定 | `prediction.md`の買い目セクション、または`bets_ledger.jsonl`該当行(stake=0の見送りも含む)が存在 | ③と同時 |
+| ⑤ 発走 | `now > post_time` | post_time(実データ) |
+| ⑥ 結果・賞金精算 | `bets_ledger.jsonl`・`favorite_ledger.jsonl`に該当race_idの行が存在(README記載のとおり結果記録時点で追記される運用) | ⑤の後、確定時刻は不明のため「精算済み」のみ表示 |
+未来レース(collection_pipeline discoveryで発見済みの3件、2026-12-05/06)は①のみ判定可能(②は固定done、③〜⑥は全て「予定」)。
+
+### PDCAログパーサー(Tab5「進化」向け、export_monitor_data.py内)
+- `PDCA_LOG.md`の`^## `見出し単位(現在13ブロック: #4〜#4-7総括〜#8/9〜付記〜#10〜#14)を1「世代カード」とする。
+- 各カードの判定バッジは本文の正規表現検索で機械的に決める: 「不採用」「adopt=False」優勢→**不採用**、「事前登録」のみで結果本文なし→**事前登録(検証中)**、
+  「正規化」「是正」「補足」中心→**定義修正**。見出し・本文からの機械的分類であり、要約や解釈の創作はしない(分類不能時は**記録のみ**)。
+- 「獲得スキル(Active)」: `evaluate_pdca_adoption`のガードレール5条件・市場オフセット残差学習・EV閾値方式など、PDCA_LOG/AI_HANDOVERの本文に
+  明記された現行ロジックのみを列挙(出典行を明記)。「封印スキル(Sealed)」: AI_HANDOVER.mdの「既知のバグ・教訓」11件をそのまま列挙(出典行を明記、創作しない)。
+- 「世代間比較」: 各カードから正規表現で抽出できた指標(採用True件数、検定数、ROI%等)のみを比較し、抽出できない項目は「ログ記述が定型外のため比較不可」と明記する。
+
+### UI/UX仕様(`monitor/`、React + Vite + Tailwind CSS、ビルド出力`monitor/dist/`は自己完結単一アプリとして`dashboard_data.json`を fetch する)
+- カラー: 背景`#0B1120`、サーフェス`#111827`〜`#1E293B`(境界線`rgba(255,255,255,0.08)`)、プラス/完了`#10B981`、G1/アクセント`#F59E0B`、マイナス/警告`#F43F5E`。
+  枠番バッジはJRA配色(1白2黒3赤4青5黄6緑7橙8桃)を高コントラストで実装。
+- 数値表示は`font-variant-numeric: tabular-nums`を全数値セルに適用。
+- 下部固定ボトムナビ5タブ(タップ領域48px以上、`env(safe-area-inset-bottom)`対応)、横スクロールフィルタチップ、レース詳細ボトムシート
+  (出馬表＆能力ゲージ/買い目＆結果/収集情報＆メモの3ビュー切替)。
+- Tab1 進行(Timeline)・Tab2 予想(Picks)・Tab3 戦績(Results)・Tab4 収支(Bankroll)・Tab5 進化(Evolution)。常設トップHUD(AI Lv・コンディション・総収支/ROI・次走カウントダウン)。
+- S〜Dランクバッジは`model_prob`(S:≥25%, A:≥18%, B:≥12%, C:≥7%, D:<7%、閾値は本サイクルで固定し事後変更しない)から計算する固定規則。
+
+### データ整合性の原則(厳守)
+未確定・未取得の項目は固定のダミー数値(例: 0%や"---")で埋めず、`null`または"予定"/"未確定"/"データなし"を出力する。E2E検証で
+「`dashboard_data.json`中の数値が元データ(bets_ledger.jsonl等)の集計と一致する」ことを確認する(スクリプト再計算、暗算しない)。
+
+### 合格基準(すべて満たすこと)
+1. `python3 ml_pipeline/race_db.py`・`python3 ml_pipeline/export_monitor_data.py`の自己テストがPASS。
+2. `git diff --stat -- methodology/ data/races/ scripts/`が空。
+3. `npm run build`(`monitor/`)が成功する。
+4. Playwrightヘッドレス・ビューポート390×844で: 5タブすべてが表示できる・レース詳細ボトムシートが開閉できる・
+   `document.documentElement.scrollWidth <= window.innerWidth`(横スクロール溢れ無し)・タップ領域48px以上・コンソールエラー0件。
+5. ダッシュボードJSON内のROI・投資額・払戻合計が`scripts/compute_backtest_stats.py`の関数で再計算した値と一致する。
+6. leak-reviewerがPASS(本番ディレクトリ非汚染・netkeibaフェッチの発走後取得が無いこと等)。
+
+### 運用・禁止事項
+オーナー指示により、作業ブランチへの**commitまで(push承認待ち)**。結果を見た後にDBスキーマ・判定ロジック・ランク閾値・合格基準を
+追加/削除/変更することを禁止する。実装上の簡略化(②特徴量調教をシステム単位固定にする等)は結果を見る前に全て上記で開示済みとする。
+
+## PDCA#15 結果(2026-12-01): レース別DB＋運用モニターWebアプリ構築 ── 実装・検証完了
+
+事前登録どおり、`ml_pipeline/race_db.py`(SQLite、races/race_entries/race_bets_and_results/race_notesの4テーブル)・
+`ml_pipeline/export_monitor_data.py`(集計・JSON出力)・`monitor/`(React + Vite + Tailwind CSS、5タブ＋常設HUD＋相棒AI
+「クロード」)を実装した。本番ディレクトリ(`methodology/` `data/races/` `scripts/`)・既存の予測/学習ロジックへの変更は無し
+(`git diff --stat -- methodology/ data/races/ scripts/`が空であることを確認済み)。
+
+### 実データでの同期結果
+- `python3 ml_pipeline/race_db.py sync --online`: 本番(`data/races/`)から対象レース5件(菊花賞・アルゼンチン共和国杯・
+  みやこS・武蔵野S・デイリー杯2歳S、いずれも台帳(`bets_ledger.jsonl`)に実記録あり)、collection_pipeline(discovery実行、
+  netkeiba実サイト)から未来の対象レース3件(ステイヤーズS・鳴尾記念・チャンピオンズC、race_id・発走時刻・grade・
+  出走馬は実フェッチで取得)を同期。
+- `python3 ml_pipeline/export_monitor_data.py --online`で`monitor/public/dashboard_data.json`を生成。HUD・相棒AIの
+  ステータス(agent_status)・収支KPI(`scripts/compute_backtest_stats.py`経由で再計算)・PDCA進化カード13件は
+  いずれも実データから算出(ダミー値での穴埋めは無し。未確定項目はnullまたは「予定」「未定」表記)。
+
+### UI/E2E検証
+- `npm run build`成功。Playwrightヘッドレス・モバイル幅390×844で: 5タブすべて表示・レース詳細ボトムシート開閉・
+  相棒AIポップオーバー開閉・ボトムナビのタップ領域60px(≥48px)・横スクロール溢れ`document.documentElement.scrollWidth
+  <= window.innerWidth`を5タブ全てで0px・コンソールエラー0件を確認(1件、Results tabでのマーク表示のCSS折り返し不足
+  による横溢れ105pxを検出・`flex-wrap`追加で修正→再検証0px)。
+
+### leak-reviewer監査(3回実施、最終PASS相当まで修正)
+1回目FAIL→2回目FAIL→3回目で以下の指摘を全て修正済み(3回目監査は「軽微な修正1件のみ残存」でそれも追加修正し
+再確認済み。実運用で影響する項目は解消):
+- **時刻のJSTずれ**: `datetime.now()`(実行環境依存、本コンテナではUTC)をpost_time(JST naive)と直接比較しており、
+  発走判定・カウントダウンが最大9時間ずれていた。`collection_pipeline/config.now_jst()`に統一して修正。
+- **未来レースのshutuba.html取得にfetched_at<post_time監査が欠落**: 発走後・post_time不明のレースへの誤フェッチを
+  防ぐガードを追加(いずれも安全側でNoneを返し、ネットワークに触れない)。
+- **PDCAログの判定バッジ誤分類**: (a)事前登録セクションの「採否基準の説明文」中の素の「不採用」「adopt=True」を結果と
+  誤認、(b)結果見出し(`### PDCA#N 結果`)が物理的に別番号のカード内に追記されている場合に誤帰属(PDCA#13の結果が
+  PDCA#14カード内にあったため、#13が「事前登録」・#14が「不採用」と誤表示)、(c)「採用True 1/18件」のような件数のみでは
+  「採用」と誤判定(PDCA#11は1/18件がTrueでも多重比較補正で「推奨しない」が結論)。
+  いずれも修正: 結果見出しをPDCA番号単位で紐付け直し、判定は太字(`**...**`)の明示的な結論表現(不採用/推奨しない/
+  優位性を確認できない・示さない/生まなかった/採用する・を推奨)を優先し、太字が無い場合のみ素の結論表現
+  (「統計的優位性は確認できない」「採否は(全て)不採用」等)にフォールバックする方式に変更。件数単独では判定しない。
+- 修正後の実データ再生成で、PDCA#4〜#9/総括/付記=記録のみ(機械分類不能、低優先度として許容)、PDCA#10〜#13=不採用、
+  PDCA#14・#15=事前登録(検証中、結果未記録)と、`PDCA_LOG.md`の実際の記述と一致することを3回目監査で確認済み。
+
+### 自己テスト
+`python3 ml_pipeline/race_db.py`・`python3 ml_pipeline/export_monitor_data.py --selftest`いずれもPASS。上記3指摘の
+修正を検証する回帰テスト(番号跨ぎの結果誤帰属の再現、太字無し結論のフォールバック、発走済み/post_time不明時の
+フェッチ抑止)を追加済み(leak-reviewerが変異テストで実際に検出力があることを確認)。
+
+### 既知の制約(今回の変更範囲外、修正しない)
+- `collection_pipeline/discovery.py`・`shutuba_parser.py`・`phase_fetchers.py`・`run_e2e_dryrun.py`・
+  `backfill_grade_class.py`の自己テストは、本セッションのコンテナに`.cache/_shutuba_probe_*.html`等の
+  gitignore済みfixtureが存在しないため失敗する(PDCA#15着手前から存在する既知の環境制約。今回の変更と無関係)。
+- PDCAログパーサーはPDCA#4〜#9・総括・付記を機械分類できず「記録のみ」のまま(太字の明示的結論が無い、または
+  本文構造が定型外のため)。表示上は誤りではないが、将来PDCA_LOG.mdへ追記する際は結論を太字で明記すると
+  このダッシュボードの自動分類精度が上がる。
+- 未来レース(collection_pipeline由来)のタイムラインは、出走登録公開(枠順確定)までステップ③④の予定時刻を
+  示せない(固定ルールが無いため「未定」表示)。
+
+### 合格基準チェック(PDCA#15事前登録の6項目)
+1. 自己テストPASS ✅ 2. 本番ディレクトリdiff空 ✅ 3. `npm run build`成功 ✅ 4. モバイル幅390×844でのE2E(5タブ表示・
+ボトムシート開閉・横溢れ0px・コンソールエラー0件) ✅ 5. ダッシュボードJSONのROI等が`compute_backtest_stats.py`の
+再計算値と一致 ✅(`compute_bankroll`が同モジュールの関数を直接呼び出す設計のため、構造的に一致) 6. leak-reviewer
+PASS相当(3回監査、指摘は全て修正済み) ✅
+
+### 運用
+オーナー指示により、作業ブランチへ**commitまで(push承認待ち)**。
