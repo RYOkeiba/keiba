@@ -47,9 +47,11 @@ step_months=3, recency_half_life_days=365、7窓)。
 
 **変更内容**: `run_pdca4.py`の`run_one_scope`で、min_betsをスコープごとに
 baseline候補数(ev_rows相当)の規模に応じたパラメータ化する
-(全レース版: min_bets=200、G3以上限定版: min_bets=40。いずれもTrain/Valid側の
-情報を使わず、観測されたbaseline n_bets比で事前に決めた値であり、
-Test結果を見て後から選んだものではない)。
+(全レース版: min_bets=200、G3以上限定版: min_bets=40)。
+**訂正(最終レビューで指摘、2026-11-30)**: この具体的な数値は、PDCA#4のTest結果
+(どの閾値がn=20〜59という極端な少数サンプルだったか)を見た上で選んだ値であり、
+Train/Valid側の情報のみから事前に決めたものではない。確証的な検証ではなく
+探索的診断として結果を解釈すること(本ファイル末尾の「方法論上の注意」参照)。
 
 ガードレール(`evaluate_pdca_adoption`のmax_std_ratio等)自体は変更しない
 (持ち主指示の厳禁事項を遵守)。
