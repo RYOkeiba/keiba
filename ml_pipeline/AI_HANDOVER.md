@@ -135,15 +135,19 @@
 | ファイル | 役割 |
 |---|---|
 | `run_pdca_full.py` | 単一Train/Valid/Test分割でのPDCAサイクル(線形モデルのみ)。PDCA#1〜#3で使用。`grade_filter="G3PLUS"`でG1/G2/G3限定評価が可能。 |
-| `run_pdca4.py` | **最新・本番用**。3年分をウォークフォワードで評価し、①市場オフセット残差線形モデル ②LightGBM(オフセットあり) ③LightGBM(オフセットなし) ④1番人気単勝ベースライン、の4系統を比較。全レース版・G3以上限定版の両方を出力。ウィンドウ毎の特徴量構築をモデル間で共有し重複計算を避ける設計(`build_windows_once`)。実行方法: `python3 run_pdca4.py`。 |
+| `run_pdca4.py` | **最新・本番用**。3年分をウォークフォワードで評価し、①市場オフセット残差線形モデル ②LightGBM(オフセットあり) ③LightGBM(オフセットなし) ④1番人気単勝ベースライン、の4系統を比較。全レース版・G3以上限定版の両方を出力。ウィンドウ毎の特徴量構築をモデル間で共有し重複計算を避ける設計(`build_windows_once`)。`run_one_scope`の`min_bets`引数でスコープ毎に閾値選択の最小サンプル数を調整可能(PDCA#5)。実行方法: `python3 run_pdca4.py`(所要時間: フルデータで約15〜30分)。 |
+| `PDCA_LOG.md` | PDCA#4以降の実行結果・仮説・棄却理由・教訓の記録(PDCA#1〜#3は本READMEと会話履歴のみ)。新しいPDCAサイクルを行うたびに追記すること。 |
 
-### 段階的収集パイプライン(将来の本番運用向け、現在プレースホルダ)
+### 段階的収集パイプライン(実体化済み、discoveryは未検証)
 | ファイル | 役割 |
 |---|---|
 | `collection_pipeline/config.py` | 対象切替(`ML_PIPELINE_TARGET_MODE`="G1_G3"/"ALL")、Phase1〜3の収集タイミング定数。 |
 | `collection_pipeline/db.py` | SQLiteでの状態管理(`races`テーブル=各フェーズの状態、`fetch_audit`テーブル=取得ログ、`fetched_at < post_time`のリーク監査)。 |
 | `collection_pipeline/phase_windows.py` | 「今、どのレースのどのフェーズを実行すべきか」を判定するロジック。 |
-| `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は**まだ`NotImplementedError`のプレースホルダ**(実HTML検証前のため)。 |
+| `collection_pipeline/shutuba_parser.py` | 出馬表(`race.netkeiba.com/race/shutuba.html`)の解析。実HTML確認済み(2026-11-22の実在レース2件)。`parse_shutuba_metadata`/`parse_shutuba_horses`/`fetch_shutuba_snapshot`。未来レースのオッズ・取消/除外の実表示は未確認(docstring参照)。 |
+| `collection_pipeline/phase_fetchers.py` | `make_fetch_phase_fn`: shutuba_parserを使った実際のフェッチ関数。Phase3でconfig.pyの安全スキップ閾値(オッズ欠損・馬体重欠損率)を適用し、スナップショットJSONを`.cache/collection/snapshots/`に保存。 |
+| `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は`phase_fetchers.make_fetch_phase_fn`経由で**実装済み**(2026-11-30)。discovery(新規レースの発見)はこのファイルの範囲外、別途必要。 |
+| `collection_pipeline/run_e2e_dryrun.py` | db+phase_windows+dispatcher+phase_fetchersを結合したドライランE2Eテスト。モックfetch_fn(実HTML fixtureを返す)でネットワーク不使用。 |
 | `.github/workflows/ml_pipeline_collection.yml` | 5分おきcronでdispatcherを起動するGitHub Actions設定。SQLite状態をactions/cacheで永続化。 |
 
 ## データフロー
@@ -172,32 +176,43 @@ pooled test行(model_prob付き) → ev_sharpe_simulator / run_grid_search
 evaluate_pdca_adoption()  → adopt=True/False + 理由
 ```
 
-## 現在の進捗状況(2026-11-30時点)
+## 現在の進捗状況(2026-11-30更新・PDCA#4〜#7完了後)
 
-- **2023年バックフィル**: 完了(3,105レース)。
-- **2024年バックフィル**: 完了(3,174レース取得、208件失敗≒6.5%・主にHTTP 400、
-  障害レース等の既知の許容範囲)。104/104日。
-- **2025年バックフィル**: 完了(3,322レース、このセッション開始前から完了済み)。
-- **合計キャッシュ**: 9,601レース、約116,000〜120,000行(馬×レース)。
-- **2023/2025キャッシュの拡張フィールド充足率確認済み**: `weight_kg`/`passage`/
-  `finish_time_sec`/`last_3f_sec`は全年99〜100%充足。欠けていたのは
-  `grade`/`class_level`のみ(2023/2025で0%、2024の一部取得分のみ3.4%)。
-- **grade/class_level補完**(`run_backfill_grade_class.py`): このドキューム作成時点で
-  実行中(約313日分の日次一覧ページ再取得、2秒レート制限で推定10〜15分)。
-  完了後、G1/G2/G3の等級情報が全年で揃う見込み。
-- **PDCA#4本体(`run_pdca4.py`)**: 実装・バグ修正済み(G3以上限定版でウィンドウが
-  0件の場合にクラッシュしていたバグを修正済み)。grade/class_level補完完了後に
-  本番実行する予定。全レース版は現時点の部分データでのスモークテストで
-  正常動作確認済み(①市場オフセット残差線形モデルの結果は「的中率11.6%・
-  ROI 99.2%・STD比4.9倍で不採用」など、過去のPDCA同様、優位性なしの傾向)。
-  G3以上限定版はgrade補完前のデータでは62レースしかなく、ウィンドウ構築に
-  失敗していた(件数不足ではなく期間の問題。補完後に再評価が必要)。
-- **collection_pipeline/**: 骨格(config/db/phase_windows/dispatcher)は実装・
-  自己テスト済みだが、実際のフェッチ処理(`default_fetch_phase`)は
-  `NotImplementedError`のプレースホルダのまま。`shutuba.html`等の実HTML未検証。
-- **Task一覧**: このセッションのTaskCreate/TaskUpdateで管理(#1〜#39)。
-  本ドキューム作成時点でTask #37(grade/class補完)・#39(PDCA#4)がin_progress、
-  Task #38(shutuba.html検証+collection_pipeline実体化)がpending。
+- **2023/2024/2025年バックフィル**: 全完了。合計9,601レース、約132,000行(馬×レース)。
+- **grade/class_level補完**: 完了。`grade`充足率は全年約4%(JRA全レース中、
+  G1/G2/G3等の重賞が占める割合通りで正常。G1+G2+G3合計372レース/3年)、
+  `class_level`充足率は全年95%超。
+- **PDCA#4(本番、3年分ウォークフォワード、4系統比較)**: 実行完了。
+  全レース版(132,026行/9,601レース)・G3以上限定版(5,513行/372レース)の
+  両方で、①市場オフセット残差線形モデル・②LightGBM(offset有)・
+  ③LightGBM(offset無)の3モデルとも**adopt=False**(1番人気単勝ベースラインに対し
+  統計的に有意な優位性なし)。棄却理由は一貫して「STD比がガードレール(2.0倍)を
+  大きく超える(3.2〜20.1倍、ウィナーズカース疑い)」「回収率差の95%信頼区間
+  下限が0を超えない」。詳細な比較表は`ml_pipeline/PDCA_LOG.md`参照。
+- **PDCA#5〜#7(自律改善ループ、3サイクル完了)**: いずれもadopt=Falseから
+  変わらず。
+  - PDCA#5(賭け方/フィルタ最適化、min_bets引き上げ): 最悪だった
+    LightGBM(offset有)の極端な少数サンプル依存を改善(STD比20.1倍→10.9倍)
+    したが、ガードレールは超えたまま。
+  - PDCA#6(LightGBM正則化強化+内部較正): 効果なし(一部モデルは悪化)。
+  - PDCA#7(展開負荷特徴量`race_pace_load_ratio`追加): **重要な方法論上の
+    発見**: この特徴量は同レース全馬で同一値になるため、レース内softmaxの
+    線形モデルでは数学的に予測へ影響しない(softmaxのシフト不変性。
+    離散選択モデルの基本制約)。将来再挑戦する場合は、馬自身の特徴量との
+    **交互作用項**として実装すること(`build_features.py`のコメント・
+    `PDCA_LOG.md`に詳細記録済み)。
+  - **総合結論**: 現時点でこれらのモデルを本番の仮想投資判断
+    (`methodology/prediction_prompt.md`)に組み込むことは推奨しない。
+- **collection_pipeline/**: 実体化完了。Subagent委任で実在レース(2026-11-22、
+  G1/未勝利の2件)の`shutuba.html`を取得・構造確認し、`shutuba_parser.py`
+  (パーサ)・`phase_fetchers.py`(安全スキップ判定込みフェッチ関数)を実装。
+  `dispatcher.py`の`default_fetch_phase`プレースホルダを実装に置き換え済み。
+  `run_e2e_dryrun.py`でSQLite状態管理・`fetched_at<post_time`監査・
+  安全スキップ(SKIPPED_STALE)の実動作をドライランE2Eで確認済み。
+  **既知の制約**: 2026-12-05以降の未来日では出走登録(race_id)がまだ
+  公開されておらず、discovery(本当に未来のレースを見つける処理)の実装・
+  検証は未着手(出走登録が何日前に公開されるか自体が未確認)。
+- **Task一覧**: #1〜#39全て`completed`。
 
 ## 既知のバグ・教訓(繰り返さないこと)
 
@@ -230,6 +245,25 @@ evaluate_pdca_adoption()  → adopt=True/False + 理由
    `min_train_months+test_months`に対して期間が足りないと窓を0件返し、
    `assert`で落ちる。`run_pdca4.py`では`try/except AssertionError`で
    そのスコープをスキップするよう修正済み。
+10. **レース単位特徴量のsoftmax不変性**(PDCA#7、2026-11-30発見): 同レース
+    全馬で同一値になる特徴量(例: `race_pace_load_ratio`)は、レース内softmax
+    の線形モデル(`train_race_model_with_offset`)では予測に一切影響しない
+    (softmaxは全選択肢への定数加算に対して不変)。重みは0以外に収束するが
+    実効果はゼロ(直接検証で確認済み)。レース単位の情報を線形/softmaxモデルで
+    活かすには、必ず馬自身の特徴量との交互作用項にすること。LightGBM等の
+    木モデルでは非線形交互作用を通じてわずかに影響する可能性があるが、
+    それも保証されない。
+11. **出馬表(shutuba.html)の馬体重差分の非数値表記**(2026-11-30発見):
+    初出走等で前走との比較が無い場合、`"438 (前計不)"`のように括弧内が
+    数値でなくテキストになる。`shutuba_parser.py`では先頭の数値(body_weight)
+    だけ取り、括弧内が`[+-]?\d+`に一致しない場合はdiffをNoneにする
+    (無理に整数変換しない)。
+12. **未来race_idのdiscoveryは未検証**(2026-11-30発見): 2026-12-05以降の
+    どの日付でも`db.netkeiba.com/race/list/{date}/`に対象race_idが
+    まだ1件も現れない(出走登録が未公開)。出走登録が何日前に公開されるかは
+    このセッションでは確認できていない。collection_pipeline/を本番運用する
+    前に、別途この公開タイミングを実データで確認し、discoveryロジックを
+    実装する必要がある(当て推量のrace_id生成は絶対にしないこと)。
 
 ## このセッションで持ち主と確立した運用ルール
 
@@ -249,14 +283,21 @@ evaluate_pdca_adoption()  → adopt=True/False + 理由
    持ち主の明示的承認を得た上で記録に残す(本README・ml_pipeline/README.md
    の「持ち主承認の経緯」節参照)。
 
-## 次にやるべきこと
+## 次にやるべきこと(2026-11-30更新)
 
-1. `run_backfill_grade_class.py`の完了確認。
-2. `run_pdca4.py`を本番実行(3年分、全レース版+G3以上限定版)。
-   結果(ROI・外れ値除外ROI・STD・95%CI・較正誤差・シャープレシオ・採用判定)を
-   持ち主へ報告。
-3. 最小件数で`race.netkeiba.com/race/shutuba.html?race_id=...`等の実HTMLを
-   取得して構造を確認した上で、`collection_pipeline/dispatcher.py`の
-   `default_fetch_phase`(現在`NotImplementedError`)を実装し、
-   既存の自己テストスイートに回帰が無いことを確認する。
-4. 全工程完了後、ローカルコミット(pushは持ち主の明示承認を得てから)。
+PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別の指示が
+無い限り、次に取り組む候補は以下(優先度順ではなく、持ち主の指示次第):
+
+1. **`race_pace_load_ratio`の正しい再実装**: PDCA#7で発見した
+   「レース単位特徴量は交互作用化が必須」という教訓を踏まえ、馬自身の
+   `last_running_style`等との交互作用項(馬ごとに異なる値)として
+   再実装し、PDCA#8として再評価する。
+2. **discoveryロジックの実装**: `db.netkeiba.com/race/list/{date}/`で
+   実際にいつ出走登録(race_id)が公開されるのかを実データで確認した上で
+   (当て推量禁止)、`collection_pipeline/`に新規レース発見の処理を追加する。
+3. **さらなる特徴量軸**: PDCA_LOG.mdの「持ち主への推奨」節に挙げた、
+   同日同場バイアス・騎手/厩舎の直近トレンド等、PDCA#7で未着手だった軸。
+4. 新しい変更を行った場合は、`ml_pipeline/`配下の全自己テスト
+   (`for f in *.py collection_pipeline/*.py; do python3 $f; done`相当)を
+   必ず再実行し、`PDCA_LOG.md`に結果を追記し、ローカルコミット
+   (pushは持ち主の明示承認を得てから)。
