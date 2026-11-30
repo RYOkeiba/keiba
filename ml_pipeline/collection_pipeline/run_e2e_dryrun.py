@@ -6,7 +6,8 @@ shutuba_parser)を、実際に検証済みのHTML構造(モックfetch_fn経由)
 
 netkeibaへの実アクセスは行わない(fetch_fnは.cache/_shutuba_probe_*.htmlを返すモック)。
 このfixtureは発走済みレースのページのため、オッズ欄が常にプレースホルダ("---.-")になっている
-→ Phase3でSAFETY_SKIP_REQUIRE_ALL_ODDSに引っかかり、SKIPPED_STALEになるのが「正しい」結果
+→ Phase3でSAFETY_SKIP_MAX_MISSING_ODDS_RATIO(全馬欠損=欠損率100%)に引っかかり、
+SKIPPED_STALEになるのが「正しい」結果
 (=安全装置が正しく働いていることの証明。バグではない)。
 """
 from __future__ import annotations

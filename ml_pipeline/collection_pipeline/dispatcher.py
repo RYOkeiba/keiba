@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import config  # noqa: E402
 import db  # noqa: E402
 import phase_windows  # noqa: E402
 from phase_fetchers import make_fetch_phase_fn  # noqa: E402
@@ -59,6 +60,13 @@ def run_dispatch_cycle(
     for race_row in db.get_active_races(conn):
         if not race_row.get("post_time"):
             continue  # Phase1未実施で発走時刻が未登録(discovery/Phase1の責務、対象外)
+        if not config.is_target_race(race_row.get("grade")):
+            # 2026-11-30修正(最終レビューで発覚): config.is_target_race()が
+            # 定義されていたのにdispatcher/dbのどこからも呼ばれておらず、
+            # G1_G3モードでの対象限定が実質効いていなかった。discoveryが
+            # 未実装の現時点では実害が無いが、discovery実装後に備えて
+            # ここで明示的にフィルタする。
+            continue
         post_time = datetime.fromisoformat(race_row["post_time"])
         done = db.get_done_phases(race_row)
 
@@ -70,10 +78,29 @@ def run_dispatch_cycle(
                 result = fetch_phase_fn(race_row, phase)
             except Exception as e:  # noqa: BLE001 — 1レースの失敗で全体のdispatchを止めない
                 result = {"ok": False, "complete": False, "error": str(e)}
-            db.record_fetch_audit(
-                conn, race_row["race_id"], phase, now, post_time,
-                ok=result.get("ok", False), error=result.get("error"),
-            )
+            # fetched_atはフェッチ完了後の実時刻を使う(2026-11-30修正: 以前はnow引数=
+            # スケジューラ呼び出し時刻を使っていたが、実際の取得完了時刻を反映していなかった)
+            fetched_at = datetime.now()
+
+            try:
+                db.record_fetch_audit(
+                    conn, race_row["race_id"], phase, fetched_at, post_time,
+                    ok=result.get("ok", False), error=result.get("error"),
+                )
+            except AssertionError as e:
+                # 2026-11-30修正(最終レビューで発覚・再現確認済みのバグ):
+                # record_fetch_auditはfetched_at<post_timeをassertで強制するが、
+                # cronが発走時刻を過ぎて実行された場合(遅延・長時間停止後の再起動等)、
+                # これが素のAssertionErrorとしてrun_dispatch_cycle全体を中断させ、
+                # そのレースが以後ずっとpendingに取り残される致命的なバグだった。
+                # assertに頼らず、発走後到達を明示的にSKIPPED_STALEとして確定し、
+                # 他のレース・フェーズの処理は継続する(1レースの異常で全体を止めない方針
+                # を監査ログの実装漏れで破っていた)。
+                summary["errors"].append((race_row["race_id"], phase, f"発走後到達によりスキップ: {e}"))
+                db.mark_final_status(conn, race_row["race_id"], "SKIPPED_STALE")
+                summary["skipped_stale"].append(race_row["race_id"])
+                break  # このレースの残りのフェーズ(due内の以降の要素)は処理しない
+
             success = result.get("ok", False) and result.get("complete", True)
             db.mark_phase_status(conn, race_row["race_id"], phase, "done" if success else "failed")
             if success:
@@ -105,15 +132,25 @@ if __name__ == "__main__":
         post_time = datetime(2026, 12, 6, 15, 40)
         db.upsert_race(conn, "race_ok", "2026-12-06", post_time=post_time.isoformat(), grade="G1")
         db.upsert_race(conn, "race_skip", "2026-12-06", post_time=post_time.isoformat(), grade="G2")
+        # 2026-11-30追加(最終レビューで発覚した指摘3の回帰テスト): デフォルトのG1_G3モードでは
+        # grade=None(未重賞)のレースは対象外のはず
+        db.upsert_race(conn, "race_non_target", "2026-12-06", post_time=post_time.isoformat(), grade=None)
 
         # race_okは全フェーズ成功、race_skipはphase3cだけ失敗するモック
         def mock_fetch(race_row, phase):
+            assert race_row["race_id"] != "race_non_target", (
+                "対象外(grade=None、G1_G3モード)のレースはfetch_phase_fnを呼ばれないはず"
+            )
             if race_row["race_id"] == "race_skip" and phase == "phase3c":
                 return {"ok": False, "complete": False, "error": "馬体重が一部未発表"}
             return {"ok": True, "complete": True}
 
         now_before_race = post_time - timedelta(minutes=5)  # 全フェーズの時刻を過ぎている
         summary = run_dispatch_cycle(conn, now_before_race, fetch_phase_fn=mock_fetch)
+
+        assert not any(rid == "race_non_target" for rid, _ in summary["processed"]), summary
+        print("run_dispatch_cycle: config.is_target_race()によるgrade絞り込みが"
+              "dispatch経路で効くことを確認(2026-11-30修正)")
 
         assert ("race_ok", "phase3c") in summary["processed"], summary
         assert "race_ok" in summary["finalized_ok"], (
@@ -127,16 +164,20 @@ if __name__ == "__main__":
               f"skipped_stale={summary['skipped_stale']}")
 
         active_after = {r["race_id"] for r in db.get_active_races(conn)}
-        assert active_after == set(), (
-            "両レースともfinal_statusが確定したので、activeから外れるはず"
-            f"(残存: {active_after})"
+        assert active_after == {"race_non_target"}, (
+            "race_ok・race_skipはfinal_statusが確定してactiveから外れるはず。"
+            "race_non_targetは対象外フィルタで一度も処理されないため、永久にpending"
+            f"(これは意図通りの挙動): 残存={active_after}"
         )
-        print("run_dispatch_cycle: final_status確定後は両レースともactiveから除外されることを確認")
+        print("run_dispatch_cycle: final_status確定後、対象だった2レースはactiveから除外"
+              "(対象外の1レースはフィルタにより永久pendingで残る)ことを確認")
 
-        # 冪等性: 確定後に同じサイクルを再実行しても何も起きない(activeが空なので)はず
+        # 冪等性: 確定後に同じサイクルを再実行しても何も起きない(対象の2レースは既にactiveでないため、
+        # race_non_targetは依然activeだが対象外フィルタで常にスキップされ、副作用は無い)はず
         summary2 = run_dispatch_cycle(conn, now_before_race, fetch_phase_fn=mock_fetch)
         assert summary2 == {"processed": [], "skipped_stale": [], "finalized_ok": [], "errors": []}, summary2
-        print("run_dispatch_cycle(2回目、冪等性): 確定済みレースに対しては何も実行されないことを確認")
+        print("run_dispatch_cycle(2回目、冪等性): 確定済み・対象外レースに対しては"
+              "何も実行されないことを確認")
 
         # 安全スキップされたレースの監査ログにerrorが記録されているか確認
         audit = conn.execute(
@@ -146,5 +187,42 @@ if __name__ == "__main__":
         print("fetch_audit: 安全スキップの原因(error)が監査ログに残ることを確認")
 
         conn.close()
+
+    # 回帰テスト(2026-11-30、最終レビューで発見・再現されたバグ): cronが発走時刻を
+    # 過ぎてから実行された場合(長時間停止後の再起動等)、record_fetch_auditの
+    # assertがそのままAssertionErrorとして外に漏れ、run_dispatch_cycle全体が
+    # 中断していた(他レースも処理されず、対象レースはpendingのまま残り続ける)。
+    # 修正後は、そのレースをSKIPPED_STALEとして確定し、他のレース・フェーズは
+    # 正常に処理を継続できることを確認する。
+    with tempfile.TemporaryDirectory() as tmp2:
+        db_path2 = Path(tmp2) / "test_late.db"
+        conn2 = db.connect(db_path2)
+
+        # record_fetch_auditは実際の取得完了時刻(datetime.now())を使うため(2026-11-30修正、
+        # 指摘2対応)、post_timeは「本物の現在時刻」より前に設定する必要がある
+        # (合成のnowパラメータだけでは再現できない、実時刻を基準にする)。
+        late_post_time = datetime.now() - timedelta(hours=1)
+        db.upsert_race(conn2, "race_late", late_post_time.date().isoformat(),
+                        post_time=late_post_time.isoformat(), grade="G3")
+        db.upsert_race(conn2, "race_normal", late_post_time.date().isoformat(),
+                        post_time=late_post_time.isoformat(), grade="G3")
+
+        def mock_fetch_always_ok(race_row, phase):
+            return {"ok": True, "complete": True}
+
+        # 発走時刻を過ぎた時点でdispatchが走った状況を再現する(cronの長時間停止後の再起動等)
+        summary_late = run_dispatch_cycle(conn2, datetime.now(), fetch_phase_fn=mock_fetch_always_ok)
+
+        assert "race_late" in summary_late["skipped_stale"], (
+            f"発走後到達のレースはSKIPPED_STALEになるはず(クラッシュしないはず): {summary_late}"
+        )
+        assert "race_normal" in summary_late["skipped_stale"], (
+            "同サイクル内の他レースも同じ理由でSKIPPED_STALEになるが、"
+            f"例外で処理が止まらず最後まで実行されるはず: {summary_late}"
+        )
+        print(f"run_dispatch_cycle(発走後到達、回帰テスト): クラッシュせず両レースとも"
+              f"SKIPPED_STALEで確定することを確認: {summary_late['skipped_stale']}")
+
+        conn2.close()
 
     print("collection_pipeline/dispatcher.py 自己テストすべてOK")

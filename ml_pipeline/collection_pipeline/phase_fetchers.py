@@ -7,11 +7,14 @@
   取得結果はスナップショットとして`.cache/collection/snapshots/{race_id}_{phase}.json`に保存する
   (生HTMLは保存しない方針を継続、パース結果のみ保持。fetch_historical_results.pyと同じ思想)。
 - Phase3(直前スナップショット)は同じページを再取得するだけだが、ここでは
-  config.pyの安全スキップ閾値(SAFETY_SKIP_REQUIRE_ALL_ODDS・
-  SAFETY_SKIP_MAX_MISSING_WEIGHT_RATIO)を適用する。1頭でもオッズが
-  欠損(取消/除外等で正常値が取れない)していれば ok=False を返し、
+  config.pyの安全スキップ閾値(SAFETY_SKIP_MAX_MISSING_ODDS_RATIO・
+  SAFETY_SKIP_MAX_MISSING_WEIGHT_RATIO)を適用する。オッズ欠損率が閾値を
+  超えていれば(取消/除外等で正常値が取れない馬が多い)ok=Falseを返し、
   dispatcher.run_dispatch_cycleの既存ロジックでphase3c失敗→SKIPPED_STALE確定に
   つながる(古いデータで無理に推論しない、という既存方針をそのまま使う)。
+  2026-11-30修正: 当初は「1頭でもオッズ欠損があればスキップ」だったが、
+  取消1頭だけでレース全体がスキップされる問題が見つかったため、馬体重欠損と
+  同じ比率方式に統一した。
 - 本番利用のための discovery(「今週末どのレースが対象か」を見つける処理)は
   このファイルの範囲外(別途必要、下記「既知の制約」参照)。
 
@@ -50,13 +53,22 @@ def save_snapshot(race_id: str, phase: str, snapshot: dict, snapshot_dir: Path =
 
 
 def check_safety_skip(horses: list[dict]) -> str | None:
-    """config.pyの安全スキップ閾値を適用する。問題があれば理由文字列、無ければNoneを返す。"""
+    """config.pyの安全スキップ閾値を適用する。問題があれば理由文字列、無ければNoneを返す。
+
+    オッズ欠損判定(2026-11-30修正、最終レビューで発覚): 当初は1頭でもオッズ欠損が
+    あれば即スキップしていたが、取消・除外馬が1頭いるだけで出走馬全体が安全スキップ
+    されてしまう問題があった。馬体重欠損と同じ「比率の上限」方式(
+    SAFETY_SKIP_MAX_MISSING_ODDS_RATIO)に統一し、取消1頭程度は許容する。
+    """
     if not horses:
         return "出走馬データが0件(取得失敗の疑い)"
-    if config.SAFETY_SKIP_REQUIRE_ALL_ODDS:
-        n_missing_odds = sum(1 for h in horses if h.get("odds") is None)
-        if n_missing_odds > 0:
-            return f"オッズ欠損{n_missing_odds}/{len(horses)}頭(取消/除外等で非公開の疑い)"
+    n_missing_odds = sum(1 for h in horses if h.get("odds") is None)
+    missing_odds_ratio = n_missing_odds / len(horses)
+    if missing_odds_ratio > config.SAFETY_SKIP_MAX_MISSING_ODDS_RATIO:
+        return (
+            f"オッズ欠損率{missing_odds_ratio:.1%}が閾値{config.SAFETY_SKIP_MAX_MISSING_ODDS_RATIO:.1%}超"
+            f"({n_missing_odds}/{len(horses)}頭、取消/除外等で非公開の疑い)"
+        )
     n_missing_weight = sum(1 for h in horses if h.get("body_weight") is None)
     missing_ratio = n_missing_weight / len(horses)
     if missing_ratio > config.SAFETY_SKIP_MAX_MISSING_WEIGHT_RATIO:
@@ -112,8 +124,8 @@ if __name__ == "__main__":
         assert saved["grade"] == "G1" and len(saved["horses"]) == 18
         print("make_fetch_phase_fn(phase1): 正常系でok=True・スナップショット保存を確認")
 
-        # Phase3a: このfixtureはオッズが全馬プレースホルダ(未公開扱い)なので、
-        # SAFETY_SKIP_REQUIRE_ALL_ODDSにより安全スキップされるはず
+        # Phase3a: このfixtureはオッズが全馬(18/18)プレースホルダ(未公開扱い)なので、
+        # 欠損率100%>閾値20%により安全スキップされるはず
         result3a = fetch_phase({"race_id": "202608050611"}, "phase3a")
         assert result3a["ok"] is False, result3a
         assert "オッズ欠損" in result3a["error"], result3a
@@ -133,6 +145,24 @@ if __name__ == "__main__":
     ok_horses = [{"odds": 3.5, "body_weight": 480} for _ in range(10)]
     assert check_safety_skip(ok_horses) is None, "全頭正常ならNone(スキップ不要)のはず"
     print("check_safety_skip: 正常系ではNone(安全スキップ不要)を返すことを確認")
+
+    # 回帰テスト(2026-11-30、最終レビューで発見): 取消・除外馬1頭程度のオッズ欠損は
+    # 許容し(馬体重欠損と同じ比率上限方式)、レース全体を安全スキップしないことを確認
+    one_scratch_horses = [{"odds": 3.5, "body_weight": 480} for _ in range(17)] + \
+        [{"odds": None, "body_weight": None}]  # 18頭中1頭だけ取消(欠損率5.6%)
+    assert check_safety_skip(one_scratch_horses) is None, (
+        "取消1頭程度(欠損率20%以下)は許容されるはず(レース全体をスキップしない)"
+    )
+    print("check_safety_skip: 取消馬1頭程度のオッズ欠損ではレース全体を安全スキップしないことを確認"
+          "(2026-11-30修正、以前は1頭でもスキップしていた)")
+
+    mostly_missing_odds_horses = [{"odds": None, "body_weight": 480} for _ in range(15)] + \
+        [{"odds": 3.5, "body_weight": 480} for _ in range(3)]  # 18頭中15頭欠損(83%、未公開状態相当)
+    reason = check_safety_skip(mostly_missing_odds_horses)
+    assert reason is not None and "オッズ欠損率" in reason, (
+        f"オッズが大部分欠損(未公開相当)の場合は依然スキップされるはず: {reason}"
+    )
+    print(f"check_safety_skip: オッズが大部分欠損(未公開相当)の場合は依然安全スキップすることを確認: {reason}")
 
     missing_weight_horses = [{"odds": 3.5, "body_weight": 480} for _ in range(8)] + \
         [{"odds": 3.5, "body_weight": None} for _ in range(2)]  # 20%欠損(閾値と同値)

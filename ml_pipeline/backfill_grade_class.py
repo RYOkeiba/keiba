@@ -141,6 +141,20 @@ def backfill_grade_class(
             n_dates_failed += 1
             continue
 
+        # 2026-11-30修正(最終レビューで発覚): day_infoが0件の場合、ページ構造変更や
+        # エラーページ(HTTPステータスは200でも内容が空)の可能性がある。この日付を
+        # done_datesに入れてしまうと、以後の実行で永久に再試行されなくなり、本来
+        # 補完できたはずのgrade/class_levelが欠けたまま固定されてしまう。
+        # 0件は「失敗」として扱い、再試行対象として残す(races.keys()に該当日のレースが
+        # 実在する既知のケースでのみ、この判定を行う: このバックフィルはキャッシュ済み
+        # レースの補完専用であり、新規日付の列挙はしないため、day_race_index.jsonに
+        # 載っている日付は基本的に1件以上のJRAレースがあったはずという前提に基づく)。
+        if not day_info:
+            print(f"  [skip] {date_str}: 日次一覧からJRAレースを1件も解析できなかった"
+                  "(ページ構造変更等の疑い。再試行対象として残す)", file=sys.stderr)
+            n_dates_failed += 1
+            continue
+
         for race_id, (grade, class_level) in day_info.items():
             race = races.get(race_id)
             if race is None:
@@ -216,7 +230,7 @@ if __name__ == "__main__":
         save_json_cache(fake_races, tmp_cache_path)
 
         def fake_fetch(url):
-            assert "20251026" in url or True  # URL形式は気にせずサンプルHTMLを返す
+            assert "20251026" in url, f"日付がURLに正しく埋め込まれていない: {url}"
             return sample_html
 
         tmp_done_path = Path(tmp_dir) / "grade_class_done_dates.json"
@@ -232,5 +246,29 @@ if __name__ == "__main__":
         assert merged["202504040401"]["class_level"] == "未勝利"  # 変わっていない
         assert merged["202599999999"]["grade"] is None  # 一覧に無いIDは触れない
         print("backfill_grade_class: 既存値を上書きしない・一覧に無いIDを無視することを確認")
+
+    # 回帰テスト(2026-11-30、最終レビューで発見): 日次一覧からJRAレースが
+    # 1件も解析できなかった日付は、done_datesに記録されず再試行対象として
+    # 残ることを確認(ページ構造変更等でサイレントに取りこぼさないため)
+    with tempfile.TemporaryDirectory() as tmp_dir2:
+        tmp_cache_path2 = Path(tmp_dir2) / "historical_races.json"
+        save_json_cache({"202508030911": {"race_id": "202508030911", "grade": None, "class_level": None}},
+                         tmp_cache_path2)
+        tmp_done_path2 = Path(tmp_dir2) / "grade_class_done_dates.json"
+
+        def empty_fetch(url):
+            return "<html><body>JRAセクション無しの空ページ</body></html>"
+
+        result_empty = backfill_grade_class(
+            ["2025-10-26"], race_cache_path=tmp_cache_path2, fetch_fn=empty_fetch,
+            done_dates_path=tmp_done_path2,
+        )
+        assert result_empty["n_dates_done"] == 0 and result_empty["n_dates_failed"] == 1, result_empty
+        done_dates_saved = load_json_cache(tmp_done_path2)
+        assert "2025-10-26" not in done_dates_saved, (
+            "0件解析の日付はdone_datesに記録されず、再試行対象として残るはず"
+        )
+        print("backfill_grade_class: JRAレースが0件解析の日付はdone_datesに記録せず"
+              "再試行対象として残すことを確認")
 
     print("backfill_grade_class.py 自己テストすべてOK")
