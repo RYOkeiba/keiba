@@ -1,5 +1,13 @@
 import { getJob, getUpgradeCategory, getUpgradeTier, loadSupplementMaster } from "./data.js";
-import type { EconomyState, Job, JobOutcome, PurchaseResult, SessionItem, UpgradeTier } from "./types.js";
+import type {
+  EconomyState,
+  Job,
+  JobOutcome,
+  MatchOutcome,
+  PurchaseResult,
+  SessionItem,
+  UpgradeTier,
+} from "./types.js";
 
 export function createInitialEconomy(startingMoneyYen = 50000): EconomyState {
   return {
@@ -147,4 +155,52 @@ export function purchaseSupplement(
     },
   };
   return { economy: nextEconomy, result: { success: true, newMoneyYen: purchase.newMoneyYen } };
+}
+
+/**
+ * 試合シミュレーター(matchSimulator.ts)の結果を経済状態に反映する(賞金・ランキング・履歴)。
+ * PDCA#3で新規追加: matchSimulator.ts自体は副作用のない純粋関数のままにしておき、
+ * 結果の反映はこの関数(呼び出し側)に分離している。
+ */
+export function applyMatchOutcome(
+  economy: EconomyState,
+  day: number,
+  sportId: string,
+  opponentName: string,
+  outcome: MatchOutcome,
+): EconomyState {
+  return {
+    ...economy,
+    moneyYen: economy.moneyYen + outcome.prizeMoneyYen,
+    rankingPointsBySport: {
+      ...economy.rankingPointsBySport,
+      [sportId]: (economy.rankingPointsBySport[sportId] ?? 0) + outcome.rankingPointsDelta,
+    },
+    matchHistory: [
+      ...economy.matchHistory,
+      {
+        day,
+        sportId,
+        opponentName,
+        won: outcome.won,
+        athleteScore: outcome.athleteScore,
+        opponentScore: outcome.opponentScore,
+        prizeMoneyYen: outcome.prizeMoneyYen,
+        rankingPointsDelta: outcome.rankingPointsDelta,
+      },
+    ],
+  };
+}
+
+/**
+ * 在庫から1個消費する(在庫が無ければ何もしない)。PDCA#3で新規追加:
+ * 購入したサプリを実際に使うと在庫が減る、という経済ループの一貫性のための関数。
+ */
+export function consumeSupplement(economy: EconomyState, supplementId: string): EconomyState {
+  const current = economy.supplementInventory[supplementId] ?? 0;
+  if (current <= 0) return economy;
+  return {
+    ...economy,
+    supplementInventory: { ...economy.supplementInventory, [supplementId]: current - 1 },
+  };
 }

@@ -1,0 +1,33 @@
+:root {
+  --bg: #0f1115;
+  --panel-bg: #171a21;
+  --text: #e7e8ea;
+  --text-muted: #9aa0ab;
+  --border: #2a2e38;
+  --accent: #4f8cff;
+  --fitness: #4f8cff;
+  --fatigue: #ff6b6b;
+  --win: #35c97a;
+  --lose: #ff6b6b;
+
+  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+#root {
+  min-height: 100svh;
+}

@@ -232,3 +232,110 @@ TOTAL RESULT: ALL PASS (0 failures)
      状態に追加する場合はこの前提が崩れるため注意。
 
 ---
+
+## PDCA#3: スマホ最適化UI（週間編成・コンディション可視化・アップグレード・試合ログ演出）＋結合テスト
+
+### Plan（事前登録）
+`HANDOVER.md`の「PDCA#3 事前登録」参照。PDCA#1/#2の計算・経済ロジック(`src/`配下)は無変更。
+`data.ts`の`node:fs`依存をブラウザで使えるようにするため、既存ファイルを直接書き換えるのではなく
+`data.browser.ts`を新規追加しVite側の`resolve.alias`で差し替える。合格基準：PDCA#1/#2既存14項目が
+回帰なく全PASSを維持した上で、Playwright結合テスト(週進行・バイト・購入・試合・セーブロード)が
+PASSし、エンジン/Web双方の`build`が成功、本番系ディレクトリ無変更。
+
+### Do（実装内容）
+- `src/data.browser.ts`(新規): `data.ts`と同一の関数シグネチャを持つブラウザ向け実装。
+  Vite標準の静的JSON importでマスタを読み込む(node:fs不使用)。`data.ts`自体は無変更。
+- `tsconfig.json`: `src/data.browser.ts`と`web/`をNode向けビルド(`npm run build`)の対象から除外
+  (ブラウザ専用ファイルはNodeのNodeNext型解決と矛盾するため)。
+- `src/economy.ts`に2つの新規関数を追加(既存関数は無変更): `applyMatchOutcome`
+  (試合結果を所持金・ランキング・履歴に反映、matchSimulator.ts自体は副作用なしの純粋関数のまま
+  維持する設計)、`consumeSupplement`(購入したサプリを使用すると在庫が減る)。
+- `web/`(新規Vite+React+TSアプリ):
+  - `vite.config.ts`: エンジン側ファイルが参照する相対import `"./data.js"`だけを、
+    正規表現alias(`/^\.\/data\.js$/`)で`data.browser.ts`に差し替える。エンジンの他ファイルは
+    一切変更せず、ビルド後のバンドルに`node:fs`由来のコードが含まれないことを文字列検索で確認済み
+    (後述)。
+  - `src/engine.ts`: `../../src/index.js`を再exportする唯一の入口(コンポーネント側は
+    相対パスを書き散らさない)。
+  - `src/state.ts`: `GameState`をReact stateとして保持し、変更ごとに`localStorage`へ自動保存する
+    `useGameState()`フック(save.tsの`serializeGameState`/`deserializeGameState`を利用)。
+  - `src/components/Dashboard.tsx`: Fitness6軸・Fatigue3軸・グリコーゲン・体重・所持金・
+    ランキングポイント・怪我履歴のゲージ/リスト表示。
+  - `src/components/WeekPlanner.tsx`: 7日分の「休養/トレーニング(種目複数選択・強度モード・
+    セット数または分)/バイト」を組んで`gameState.ts`の`stepGameDay()`を1日ずつ適用する。
+    使用サプリは在庫がある分だけ`consumeSupplement`で消費してから渡す。
+  - `src/components/Shop.tsx`: ジム/寝具/食事の現在tier・次tierのコストを表示し`purchaseUpgrade`
+    を呼ぶ。サプリ購入は`purchaseSupplement`。残高不足時はボタンを`disabled`にする。
+  - `src/components/MatchArena.tsx`: 競技・対戦相手プリセット(新人/中堅/王者)を選び
+    `simulateMatch()`を実行、階級制競技では水抜き強度(なし/中程度/急激、`applyWaterCut`を利用)と
+    リハイドレーション時間を選べる。結果は`applyMatchOutcome`で経済状態に反映。
+  - `src/App.tsx`: ホーム/週間編成/ショップ/試合のタブ切り替え、フッターに自動保存時刻と
+    「データを削除してやり直す」ボタン。
+  - `src/App.css` / `src/index.css`: モバイル最大幅480pxを基準にしたダークテーマのレイアウト。
+  - `e2e/full_flow.mjs`(新規): 事前インストール済みPlaywright(コンテナの`/opt/pw-browsers/chromium`)
+    を使い、`vite preview`で配信したビルド済みアプリをヘッドレスChromiumで実際に操作して
+    結合テストを行う。`npm run e2e`(`web/`側、ビルド含む)で実行。
+
+### Check（検証結果）
+`cd athlete-sim && npm run verify`(PDCA#1/#2、計14項目)→ 全PASS、回帰なし(既存結果と同一数値)。
+`cd athlete-sim/web && npm run build`(`tsc -b && vite build`)→ エラー0で成功。
+ビルド後のバンドル(`dist/assets/*.js`)に`loadJson`/`DATA_DIR`/`readFileSync`等の
+`data.ts`(Node版)由来の文字列が含まれないこと、`low_bar_squat`等のJSONマスタの実データが
+直接埋め込まれていることを文字列検索で確認済み(data.browser.tsへの差し替えが実際に効いている証拠)。
+
+`npm run e2e`(`web/`側)の実行結果(全15項目PASS、終了コード0)：
+
+```
+[PASS] トレーニングを含む週を進めるとFitness(最大筋力)が0より大きくなる — maxStrength=1.8
+[PASS] 肉体労働バイトを行うと所持金が増える — before=¥50,000 after=¥64,000
+[PASS] 肉体労働バイトを行うと筋損傷(疲労)も増える — before=0.3 after=1.2
+[PASS] 資金不足の時点ではアップグレードの購入ボタンが無効化されている(初期確認) — disabled=false
+[PASS] ジム環境アップグレード購入後、現在tier表示が「24時間ジム」に更新される — current=現在: 24時間ジム
+[PASS] アップグレード購入により所持金が減る — before=¥456,000 after=¥306,000
+[PASS] 残高が足りない次tier(専門道場)は購入ボタンが無効化される — disabled=true
+[PASS] 試合実行後、勝敗バナーが表示される — banner=敗北…
+[PASS] 試合展開ログが表示される — logLength=124
+[PASS] 試合の賞金が所持金に反映される(勝敗どちらでも賞金は入る) — before=¥306,000 after=¥336,000
+[PASS] ページリロード後もDayが復元される — before=42 after=42
+[PASS] ページリロード後も所持金が復元される — before=¥336,000 after=¥336,000
+[PASS] ページリロード後も筋肥大フィットネスが復元される — before=0.4 after=0.4
+[PASS] ブラウザのconsole/pageエラーが発生していない — []
+
+TOTAL RESULT: ALL PASS (0 failures)
+```
+
+`git diff --stat -- methodology/ data/races/ scripts/ ml_pipeline/` は空（本番系未変更）を確認済み。
+
+実装中に見つかった技術的なつまずきと対処(エンジンの不具合ではなく、Vite/Rolldownの
+alias解決順序に関する問題)：
+- Vite 8(内部でRolldownを使用)の`resolve.alias`で絶対パス文字列を`find`に指定する方式は、
+  このバージョンでは経路によって期待通りマッチせず、`data.ts`(Node版、`node:fs`使用)が
+  そのままバンドルに含まれてしまった(ビルドは通るが実運用では動かないバグになり得た)。
+  正規表現`find: /^\.\/data\.js$/`(エンジン内の全ファイルが使う相対指定子"./data.js"への
+  完全一致)に変更し、文字列検索でバンドル内容を検証することで確実に差し替わっていることを確認した。
+  この手法(ビルド後バンドルの文字列検索による検証)は、ツール側の挙動が不透明な場合の
+  有効な確認手段として記録しておく。
+
+### Act（判断・次サイクルへの申し送り）
+- PDCA#3の合格基準(PDCA#1/#2既存14項目が回帰なく全PASS、エンジン/Web双方のbuild成功、
+  Playwright結合テスト15項目全PASS、本番系無変更)を満たした。ユーザー向けに動く形の
+  アスリート育成シミュレーションアプリが`athlete-sim/web/`に完成した。
+- 次サイクル以降の申し送り：
+  1. 試合の対戦相手は`MatchArena.tsx`内に埋め込んだ3段階の固定プリセット(新人/中堅/王者)。
+     対戦相手の疲労・減量コンディションは常に1.0固定(PDCA#2のOpponentProfileの制約を継承)。
+     NPCの育成・ランキング表・複数対戦相手からの選択などはPDCA#4以降の検討事項。
+  2. `useGameState()`は全変更を即時`localStorage`に自動保存する設計(明示的な「保存」操作は無い)。
+     複数セーブスロットやクラウド同期が必要になった場合は`save.ts`のシリアライズ形式
+     (`formatVersion`付き)をそのまま複数キーで使い回せる。
+  3. Web側のビルドは`tsc -b`がエンジン側ソース(`../src/*.ts`)も型チェック対象に含めるため、
+     エンジン側で型エラーを出すとWebのビルドも失敗する(むしろ安全側の特性として意図的に活用)。
+     一方、`data.browser.ts`と`web/`配下はエンジン側の`npm run build`(Node向け)から除外している
+     (`athlete-sim/tsconfig.json`の`exclude`参照)。
+  4. E2Eテスト(`web/e2e/full_flow.mjs`)は毎回`vite preview`を起動・終了する自己完結スクリプトで、
+     `localStorage.clear()`してから開始するため繰り返し実行しても安定する。CI化する場合は
+     `npm run e2e`をそのまま使える。
+  5. ショップのアップグレードのうち、寝具の`cnsRecoveryBonusMultiplier`は今回もUIに未結線
+     (PDCA#2のAct項目3から持ち越し)。栄養の`weightCutSideEffectReduction`は
+     `MatchArena.tsx`で結線済み。
+
+---
