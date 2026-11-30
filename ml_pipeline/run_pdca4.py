@@ -37,7 +37,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 from build_features import build_feature_matrix  # noqa: E402
+import race_model  # noqa: E402  (LABEL_KEYを学習時に切り替えるためモジュールとしてimport)
 from race_model import DEFAULT_FEATURE_COLUMNS  # noqa: E402
+from label_fix import ensure_true_labels  # noqa: E402
 from time_series_split import walk_forward_windows  # noqa: E402
 from walk_forward_runner import linear_offset_fit_predict  # noqa: E402
 from lgb_model import lgb_fit_predict_no_offset, lgb_fit_predict_with_offset  # noqa: E402
@@ -63,6 +65,10 @@ MODEL_VARIANTS = {
 }
 
 
+# 評価の「勝ち」ラベル(PDCA#12): 既定は真の1着"target"。旧結果の再現にだけ"target_mod"(--eval-label mod)。
+EVAL_LABEL_KEY = "target"
+
+
 def pooled_to_ev_rows(pooled: list[dict]) -> list[dict]:
     """run_walk_forwardのpooled結果(各行にmodel_prob付き)をEV評価用の行に変換する。
     市場内包確率はレース単位で再計算する(run_pdca_full.build_ev_rowsと同じロジック)。
@@ -85,7 +91,7 @@ def pooled_to_ev_rows(pooled: list[dict]) -> list[dict]:
                 "odds": r["odds"],
                 "model_prob": float(r["model_prob"]),
                 "market_prob": market_probs.get(str(i), 0.0),
-                "won": bool(r["target_mod"]),
+                "won": bool(r[EVAL_LABEL_KEY]),
             })
     return ev_rows
 
@@ -249,7 +255,7 @@ SHRINKAGES = [0.3, 0.5, 0.7]
 THRESHOLDS = [-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3, 0.5]
 MAX_ODDS_CANDIDATES = [None, 20.0, 15.0, 10.0]  # 事前固定(Test結果を見て決めていない)
 SELECT_MIN_BETS = {"全レース版": 100, "G3以上限定版": 15}  # Valid側選定の最小賭け数(事前固定)
-_ROW_KEYS = ("race_id", "race_date", "odds", "model_prob", "target_mod")
+_ROW_KEYS = ("race_id", "race_date", "odds", "model_prob", "target", "target_mod")
 
 
 def split_fit_valid(train_matrix: list[dict], valid_frac: float = VALID_FRAC) -> tuple[list[dict], list[dict]]:
@@ -286,14 +292,36 @@ def compute_preds_for_scope(rows, full_history, feature_cols, label) -> dict | N
     return out
 
 
-def load_or_build_cache(tag: str, refresh: bool) -> dict:
-    path = CACHE_DIR / f"preds_{tag}.json"
+LABEL_TO_KEY = {"win": "target", "mod": "target_mod"}  # 学習ラベル: 真の1着 / 旧(タイム差0.0秒も勝ち)
+
+
+def preds_cache_path(tag: str, label: str = "win") -> Path:
+    """学習ラベルごとのキャッシュパス。旧ラベル(mod)は従来のpreds_<tag>.jsonのまま(再現用)。"""
+    return CACHE_DIR / (f"preds_{tag}.json" if label == "mod" else f"preds_{tag}_{label}.json")
+
+
+def load_or_build_cache(tag: str, refresh: bool, label: str = "win") -> dict:
+    path = preds_cache_path(tag, label)
     feature_cols = FEATURE_SETS[tag]
     if path.exists() and not refresh:
         cache = json.loads(path.read_text(encoding="utf-8"))
         assert cache["meta"]["feature_cols"] == feature_cols, "キャッシュの特徴量列が現在の設定と不一致(--refreshで再生成)"
-        print(f"[キャッシュ] {path.name} を読み込み(再学習なし)")
+        assert cache["meta"].get("label", "mod") == label, "キャッシュの学習ラベルが指定と不一致"
+        print(f"[キャッシュ] {path.name} を読み込み(再学習なし、学習ラベル={label})")
+        if EVAL_LABEL_KEY == "target":  # 旧キャッシュには真の1着が無いので紐付けて付与(不一致レースは除外して報告)
+            st = ensure_true_labels(cache, load_json_cache(RACE_CACHE_PATH))
+            if not st["skipped"] or st["dropped"]:
+                print(f"[ラベル是正] 真の1着を付与: レース{st['races']}、成功{st['mapped']}、不一致除外{st['dropped']}")
         return cache
+    prev_key = race_model.LABEL_KEY
+    race_model.LABEL_KEY = LABEL_TO_KEY[label]  # 学習ラベルを切り替えて学習(終了後に必ず戻す)
+    try:
+        return _build_cache(tag, feature_cols, label, path)
+    finally:
+        race_model.LABEL_KEY = prev_key
+
+
+def _build_cache(tag: str, feature_cols: list[str], label: str, path: Path) -> dict:
     t0 = time.time()
     rows_all = cache_to_feature_rows(load_json_cache(RACE_CACHE_PATH))
     rows_g3 = [r for r in rows_all if r.get("grade") in ("G1", "G2", "G3")]
@@ -303,7 +331,7 @@ def load_or_build_cache(tag: str, refresh: bool) -> dict:
         if res is not None:
             scopes[label] = res
     cache = {"meta": {"tag": tag, "feature_cols": feature_cols, "valid_frac": VALID_FRAC,
-                      "half_life": RECENCY_HALF_LIFE_DAYS}, "scopes": scopes}
+                      "half_life": RECENCY_HALF_LIFE_DAYS, "label": label}, "scopes": scopes}
     path.write_text(json.dumps(cache, ensure_ascii=False, default=str), encoding="utf-8")
     print(f"[キャッシュ] {path.name} を保存({time.time() - t0:.0f}秒)")
     return cache
@@ -400,15 +428,50 @@ def print_table(tag: str, table: list[dict]) -> None:
               f"{f(t['roi_ex'], True)} | {f(t['std_ratio'], nd=1)}x | {ci} | {f(t['cal'], nd=4)} | {f(t['sharpe'], nd=4)} | {t['adopt']} | {t['caps']} |")
 
 
+def selftest() -> None:
+    """PDCA#12: 評価ラベル・キャッシュパス・学習ラベル定義の配線テスト(ネットワーク・学習不要)。"""
+    global EVAL_LABEL_KEY
+    pooled = [
+        {"race_id": "R", "odds": 2.0, "model_prob": 0.5, "target": 1, "target_mod": 1},
+        {"race_id": "R", "odds": 3.0, "model_prob": 0.3, "target": 0, "target_mod": 1},  # ハナ差の2着
+        {"race_id": "R", "odds": 9.0, "model_prob": 0.2, "target": 0, "target_mod": 0},
+    ]
+    saved = EVAL_LABEL_KEY
+    try:
+        EVAL_LABEL_KEY = "target"
+        assert [r["won"] for r in pooled_to_ev_rows(pooled)] == [True, False, False], "既定は真の1着で評価"
+        EVAL_LABEL_KEY = "target_mod"
+        assert [r["won"] for r in pooled_to_ev_rows(pooled)] == [True, True, False], "旧評価の再現"
+    finally:
+        EVAL_LABEL_KEY = saved
+    assert EVAL_LABEL_KEY == "target" and race_model.LABEL_KEY == "target"
+    assert LABEL_TO_KEY == {"win": "target", "mod": "target_mod"}
+    assert preds_cache_path("pdca9", "mod").name == "preds_pdca9.json", "旧ラベルのキャッシュ名は従来のまま"
+    assert preds_cache_path("pdca9", "win").name == "preds_pdca9_win.json"
+    assert "target" in _ROW_KEYS and "target_mod" in _ROW_KEYS
+    print("run_pdca4.py 自己テストOK(評価ラベル切替・キャッシュパス・既定=真の1着)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cache-preds", action="store_true",
                         help="予測キャッシュ(.cache/preds_<tag>.json)を使う/無ければ作る。Valid側選定のオッズ上限評価を実行")
     parser.add_argument("--features", choices=sorted(FEATURE_SETS), default="pdca9")
     parser.add_argument("--refresh", action="store_true", help="キャッシュを無視して再学習・上書き")
+    parser.add_argument("--selftest", action="store_true", help="ラベル切替・キャッシュパスの自己テスト(キャッシュ不要)")
+    parser.add_argument("--label", choices=sorted(LABEL_TO_KEY), default="win",
+                        help="学習ラベル: win=真の1着(既定、PDCA#12〜) / mod=旧target_mod(#4〜#11の再現用)")
+    parser.add_argument("--eval-label", choices=sorted(LABEL_TO_KEY), default="win",
+                        help="評価の勝ちラベル: win=真の1着(既定) / mod=旧(#4〜#11の報告値の再現用)")
     args = parser.parse_args()
+    if args.selftest:
+        selftest()
+        return
+    global EVAL_LABEL_KEY
+    EVAL_LABEL_KEY = LABEL_TO_KEY[args.eval_label]
+    race_model.LABEL_KEY = LABEL_TO_KEY[args.label]
     if args.cache_preds:
-        cache = load_or_build_cache(args.features, args.refresh)
+        cache = load_or_build_cache(args.features, args.refresh, args.label)
         print_table(args.features, evaluate_from_cache(cache))
         return
     print("[注意] --cache-preds無しの従来経路(run_one_scope)は、閾値選定をTest予測で行う探索的診断です"

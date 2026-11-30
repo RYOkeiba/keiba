@@ -128,10 +128,11 @@ def evaluate(race_horses: dict, payouts: dict, surface_of: dict) -> tuple[list[d
     return rows, excl
 
 
-def load_inputs(tag: str = "pdca9"):
+def load_inputs(tag: str = "pdca9", label: str = "mod"):
     from fetch_historical_results import RACE_CACHE_PATH, load_json_cache
     from fetch_payouts import load_cache
-    with open(os.path.join(os.path.dirname(__file__), ".cache", f"preds_{tag}.json"), encoding="utf-8") as fh:
+    from run_pdca4 import preds_cache_path
+    with open(preds_cache_path(tag, label), encoding="utf-8") as fh:  # 学習ラベル別(旧=preds_<tag>.json、新=preds_<tag>_win.json)
         c = json.load(fh)
     models = c["scopes"]["全レース版"]["models"]
     name = next(k for k in models if k.startswith("①"))
@@ -215,12 +216,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--features", default="pdca9")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--label", choices=["win", "mod"], default="mod", help="予測キャッシュの学習ラベル(#11報告値=mod、PDCA#12再評価=win)")
     ap.add_argument("--json")
     a = ap.parse_args()
     if a.selftest:
         selftest()
         sys.exit(0)
-    race_horses, payouts, surface_of, n_total, bad_map = load_inputs(a.features)
+    race_horses, payouts, surface_of, n_total, bad_map = load_inputs(a.features, a.label)
     ok_ids = [r for r in race_horses if r in payouts and "error" not in payouts[r]]
     print(f"Testレース{n_total}: 馬番対応OK {len(race_horses)}(不一致除外{len(bad_map)})、払戻取得OK {len(ok_ids)}")
     cov = len([r for r in payouts if "error" not in payouts[r]]) / n_total

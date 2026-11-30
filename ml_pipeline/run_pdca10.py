@@ -24,8 +24,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 from run_pdca4 import (  # noqa: E402
     MAX_ODDS_CANDIDATES, favorite_baseline_bets, load_or_build_cache, pooled_to_ev_rows,
-    evaluate_cached_model,
+    evaluate_cached_model, LABEL_TO_KEY,
 )
+import run_pdca4  # noqa: E402  (評価ラベルEVAL_LABEL_KEYの切替用)
 from fetch_historical_results import RACE_CACHE_PATH, load_json_cache  # noqa: E402
 from ev_sharpe_simulator import evaluate_pdca_adoption  # noqa: E402
 from compute_backtest_stats import calibration_bins, calibration_error, roi, roi_excluding_max_payout, sharpe_ratio  # noqa: E402
@@ -95,8 +96,8 @@ def _verdict_row(hyp, model, res, base_bets):
             "adopt": v["adopt"], "reasons": v["reasons"]}
 
 
-def run(features: str) -> list[dict]:
-    cache = load_or_build_cache(features, refresh=False)
+def run(features: str, label: str = "win") -> list[dict]:
+    cache = load_or_build_cache(features, refresh=False, label=label)
     scope = cache["scopes"]["全レース版"]
     meta = {rid: {k: v.get(k) for k in ("grade", "class_level", "surface", "distance_m", "head_count")}
             for rid, v in load_json_cache(RACE_CACHE_PATH).items()}
@@ -141,7 +142,10 @@ if __name__ == "__main__":
     ap.add_argument("--features", default="pdca9")
     ap.add_argument("--json", help="結果をJSONで保存するパス(任意)")
     ap.add_argument("--selftest", action="store_true", help="セグメント定義・フィルタの自己テスト(キャッシュ不要)")
+    ap.add_argument("--label", choices=sorted(LABEL_TO_KEY), default="win", help="使う予測キャッシュの学習ラベル(win=真の1着/mod=旧)")
+    ap.add_argument("--eval-label", choices=sorted(LABEL_TO_KEY), default="win", help="評価の勝ちラベル(win=真の1着/mod=旧)")
     a = ap.parse_args()
+    run_pdca4.EVAL_LABEL_KEY = LABEL_TO_KEY[a.eval_label]
     if a.selftest:
         meta = {"a": {"grade": "G1", "class_level": None, "surface": "turf", "distance_m": 1600, "head_count": 16},
                 "b": {"grade": None, "class_level": "未勝利", "surface": "dirt", "distance_m": 1200, "head_count": 10},
@@ -160,7 +164,7 @@ if __name__ == "__main__":
         assert not of["乖離>=1.2&odds>=5"]({**row, "odds": 4.0})
         print("run_pdca10.py 自己テストOK")
         sys.exit(0)
-    out = run(a.features)
+    out = run(a.features, a.label)
     print_table(out)
     if a.json:
         open(a.json, "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, default=str))

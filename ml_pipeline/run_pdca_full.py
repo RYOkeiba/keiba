@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 from build_features import build_feature_matrix  # noqa: E402
+import race_model  # noqa: E402  (LABEL_KEYを実行時に参照するためモジュールとしてimport)
 from race_model import (  # noqa: E402
     DEFAULT_FEATURE_COLUMNS,
     apply_temperature_scaling,
@@ -54,7 +55,7 @@ def build_ev_rows(matrix: list[dict], proba, race_ids: list[str]) -> list[dict]:
                 "odds": matrix[i]["odds"],
                 "model_prob": float(proba[i]),
                 "market_prob": market_probs.get(str(i), 0.0),
-                "won": bool(matrix[i]["target_mod"]),
+                "won": bool(matrix[i][race_model.LABEL_KEY]),
             })
     return ev_rows
 
