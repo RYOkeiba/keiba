@@ -17,6 +17,7 @@
 想定外エラーは安全側（ブロックせず警告のみ）に倒す。
 """
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -113,9 +114,20 @@ def main() -> int:
         return block(f"本番ディレクトリ（methodology/ data/races/ scripts/）への変更を含む: {prod_touched[:5]}")
 
     # 4. 例外（承認が必要）
+    # 持ち主の明示承認つき通過: 環境変数 PUSH_GUARD_APPROVED_SHA（または push コマンド先頭の
+    # PUSH_GUARD_APPROVED_SHA=<sha> 指定）が現在の HEAD のハッシュと完全一致する場合のみ、
+    # 例外パス（テスト・.github/・.claude/・CLAUDE.md）のブロックを解除する。
+    # main/master・--force・本番保護領域・秘密情報・自己テストは対象外で引き続きブロック。
+    head = git("rev-parse", "HEAD").strip()
+    approved_match = re.search(r"\bPUSH_GUARD_APPROVED_SHA=([0-9a-f]{40})\b", command)
+    approved_sha = approved_match.group(1) if approved_match else os.environ.get("PUSH_GUARD_APPROVED_SHA", "")
+    approved = bool(approved_sha) and approved_sha == head
     for f in committed:
         for pattern, label in EXCEPTION_PATH_PATTERNS:
             if pattern.search(f):
+                if approved:
+                    print(f"[push_guard] 承認済みSHA({head[:12]})のため例外を通過: {label} -> {f}", file=sys.stderr)
+                    break
                 return block(f"承認が必要な例外: {label} -> {f}")
     for record in PRE_EXISTING_RECORD_FILES:
         if record in committed:
