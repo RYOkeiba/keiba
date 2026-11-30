@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "collection_pipeline"))
 
 import race_db  # noqa: E402
 import postmortem_analyzer as pm  # noqa: E402
+import collector_depth as cd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DEFAULT = ROOT / "monitor" / "public" / "dashboard_data.json"
@@ -43,14 +44,16 @@ CHRONICLE = [
     (13, "履歴勝率ラベルの是正", "改善なし(対数損失・ROIとも)", "x"),
     (14, "三連単2着固定", "実装済み・払戻取得が途中のため評価保留", "…"),
     (15, "レース別DB・自己分析・モニター", "基盤を構築(本画面)", "o"),
+    (16, "4大属性の抽出器・収集深度の自動切替", "抽出器は合格。深度は旧規則が飽和→二項検定の規則で改善", "o"),
 ]
 SKILLS = {
     "acquired": [("市場オフセット残差学習", "市場確率を土台に差分だけ学ぶ"), ("Valid側のみで条件選定", "Testで選ばない"),
                  ("真の1着ラベル", "ハナ差2着を勝ちにしない"), ("多重比較の補正", "検定数で割り引く"),
                  ("払戻表ベースの券種評価", "実払戻で精算"), ("自己分析タグ", "毎レースの敗因を分類"),
-                 ("収集深度の台帳", "条件別Lv.1〜3を管理")],
+                 ("収集深度の台帳", "条件別Lv.1〜3を管理"),
+                 ("as-ofの4属性抽出器", "ラップ・当日バイアス・時系列オッズ・騎手2〜3着率"), ("二項検定つき深度判定", "偶然の変動で深度を上げない")],
     "sealed": [("旧勝ちラベル(target_mod)", "2着を勝ち扱いして過大評価"), ("Test側での閾値選定", "楽観バイアス"),
-               ("オッズ乖離での絞り込み", "ROIが悪化"), ("単勝EV戦略の本番化", "是正後は人気順を下回る")],
+               ("オッズ乖離での絞り込み", "ROIが悪化"), ("単勝EV戦略の本番化", "是正後は人気順を下回る"), ("窓内3回だけの深度判定", "全条件がLv.3に飽和")],
 }
 GENERATIONS = [  # 平均(ROI−基準)、#8は12検定・#10は54検定(Cの#10は算出可能51)・#11は18検定。出典: PDCA_LOG.md
     {"gen": "#8〜#11(旧勝ちラベル)", "n8": "+0.4pt", "n10": "-1.6pt", "n11": "—", "note": "評価が楽観的"},
@@ -86,7 +89,8 @@ def race_detail(conn, rid: str) -> dict:
             "entries": [] if upcoming else [{k: (round(e[k], 4) if isinstance(e[k], float) and k in ("model_prob", "market_prob") else e[k]) for k in
                                              ("umaban", "draw", "horse_name", "jockey", "odds", "popularity", "model_prob", "mark", "ability", "finish_position", "passage")} for e in entries],
             "bets": [] if upcoming else bets, "postmortem": post, "notes": notes,
-            "stage": "upcoming" if upcoming else "backtest"}
+            "stage": "upcoming" if upcoming else "backtest",
+            "plan": cd.plan_for_race(conn, rid)["items"] if upcoming else None}
 
 
 def _phases(post_time: str, grade: str | None) -> list[dict]:
@@ -147,9 +151,10 @@ def build(conn, now: datetime | None = None) -> dict:
     for u in up:
         d = dict(u)
         phases = _phases(d["post_time"], d["grade"]) if d.get("post_time") else []
+        plan = cd.plan_for_race(conn, d["race_id"])
         item = {"race_id": d["race_id"], "race_date": d["race_date"], "post_time": d["post_time"], "basho": d["basho"], "race_no": d["race_no"],
                 "race_name": d["race_name"], "grade": d["grade"], "surface": d["surface"], "distance_m": d["distance_m"],
-                "depth_level": d["depth_level"], "key": pm.condition_key(d), "phases": phases, "stage": "upcoming",
+                "depth_level": d["depth_level"], "key": pm.condition_key(d), "phases": phases, "stage": "upcoming", "plan": plan["items"],
                 "note": "出馬表・オッズ公開前のため予想なし(出走登録のみ確認)"}
         timeline.append(item)
         nxt = nxt or item
@@ -175,13 +180,15 @@ def build(conn, now: datetime | None = None) -> dict:
             break
     latest = latest or (details[recent[0]] if recent else None)
     saturated = bool(ledger) and all(x["depth_level"] == 3 for x in ledger)
+    rule = (re.match(r"\[(v\d)\]", hist[0]["reason"]).group(1) if hist and re.match(r"\[(v\d)\]", hist[0]["reason"]) else "—")
     pl = pipeline_state(now)
     steps = [
         {"id": "db", "label": "レース別DB", "state": "done", "detail": f"{c['races']}レース・{c['race_entries']}頭を保持"},
         {"id": "postmortem", "label": "自己分析", "state": "done", "detail": f"{c['race_postmortems']}レースを解析、タグ{len(tag_counts)}種"},
         {"id": "collector", "label": "収集パイプライン", "state": "running" if pl["collector_running"] else "waiting", "detail": pl["label"]},
         {"id": "evolution", "label": "進化バックログ", "state": "active", "detail": f"提案{sum(1 for b in backlog if b['status'] == 'proposed')}件(昇格は監査+承認待ち)"},
-        {"id": "pdca16", "label": "PDCA#16 収集深度の自動切替", "state": "todo", "detail": "ラップ・バイアス等の収集を実装予定"},
+        {"id": "pdca16", "label": "PDCA#16 4大属性と深度の自動切替", "state": "done", "detail": "抽出器4種と収集計画を実装(深度は二項検定の規則v3)"},
+        {"id": "pdca17", "label": "PDCA#17 深予想エンジン", "state": "todo", "detail": "市場残差+着順役割別ヘッド+2段階展開(予定)"},
     ]
     if latest:
         msg = f"{latest['race']['race_name']}を解析したよ。{'・'.join(latest['postmortem']['tags'])}。" if latest["postmortem"] else f"{latest['race']['race_name']}を確認中。"
@@ -214,7 +221,7 @@ def build(conn, now: datetime | None = None) -> dict:
                      "note": "三連単は払戻取得済みのレースのみ精算。単勝・複勝は◎1点100円。"},
         "evolution": {"chronicle": chronicle, "skills": {k: [{"name": a, "desc": b} for a, b in v] for k, v in SKILLS.items()},
                       "generations": GENERATIONS, "tag_counts": dict(sorted(tag_counts.items(), key=lambda kv: -kv[1])),
-                      "autonomous": {"backlog": backlog, "depth_ledger": ledger, "depth_history": hist, "saturated": saturated,
+                      "autonomous": {"rule": rule, "backlog": backlog, "depth_ledger": ledger, "depth_history": hist, "saturated": saturated,
                                      "gate": "昇格にはリーク監査・ガードレール通過とオーナー承認が必須(本番モデルの重みは直接変更しない)"}},
         "races": details,
     }

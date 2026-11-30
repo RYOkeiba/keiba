@@ -4,7 +4,6 @@ import { hitLabel, fmtYen, fmtMonthDayTime } from './lib.js'
 import { MARK_STYLE } from './lib.js'
 
 const SECTIONS = [['entries', '出馬表・能力'], ['bets', '買い目・答え合わせ'], ['notes', '収集・自己分析']]
-const DEPTH_ITEMS = { 1: ['標準(出馬表・オッズ・馬体重)'], 2: ['前後半3F', 'PCI', '当日馬場バイアス', '騎手コース別2〜3着率', '15分前時系列オッズ'], 3: ['内外トラックバイアス', '調教評価', '三連単2着付け合成オッズ監視'] }
 
 export default function RaceSheet({ detail, onClose }) {
   const [sec, setSec] = useState('entries')
@@ -67,7 +66,7 @@ export default function RaceSheet({ detail, onClose }) {
             <div className="space-y-2" data-testid="notes-section">
               {upcoming ? (
                 <div className="rounded-lg bg-navy-800 p-2"><p className="text-[12px] font-bold text-gold-400">収集の予定(Depth Lv.{race.depth_level})</p>
-                  <ul className="mt-1 list-disc pl-4 text-[11px] text-slate-300">{DEPTH_ITEMS[race.depth_level].map((x) => <li key={x}>{x}</li>)}</ul>
+                  <ul className="mt-1 space-y-0.5 text-[11px] text-slate-300" data-testid="sheet-plan">{(detail.plan || []).map((i) => <li key={i.id} className="flex gap-1.5 min-w-0"><span className={i.status === 'implemented' ? 'text-emerald-400' : 'text-slate-500'}>{i.status === 'implemented' ? '✓' : '×'}</span><span className="min-w-0 break-words">{i.label}{i.status !== 'implemented' && <span className="ml-1 text-amber-300">(未実装)</span>}</span></li>)}</ul>
                   {detail.notes.length === 0 && <p className="mt-1 text-[10px] text-slate-500">取得済みの収集データはまだありません。</p>}</div>
               ) : postmortem ? (
                 <div className="rounded-lg bg-navy-800 p-2" data-testid="postmortem-box">

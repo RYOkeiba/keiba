@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from collections import defaultdict, deque
@@ -24,6 +25,7 @@ WINDOW = 20          # 同条件の直近確定レース数
 ESCALATE_COUNT = 3   # 窓内で同一の不足属性がこの回数以上 → 深度を1段階引き上げ
 BACKLOG_COUNT = 5    # 累積件数がこの値以上 → 進化バックログへ起票
 FRONT_MAX, BACK_MIN = 0.35, 0.65  # バイアス判定の相対位置(最終コーナー順位/頭数)
+P_V3 = 1e-4          # 規則v3: 窓内出現回数の片側二項検定の尾確率がこの値以下のときだけ引き上げ(PDCA#16事前登録の補足)
 MARGIN_V2 = 0.15     # 規則v2: 窓内の出現率が基準率をこれ以上上回るときだけ引き上げ(PDCA#16事前登録)
 
 TAG_HIT_EV = "期待値通り的中"
@@ -47,6 +49,11 @@ DEPTH_ITEMS = {  # 収集深度ごとの収集項目(AI_HANDOVER「内部アー�
     2: ["前後半3F", "PCI", "当日馬場バイアス", "騎手コース別2〜3着率", "15分前時系列オッズ"],
     3: ["内外トラックバイアス", "調教評価", "三連単2着付け合成オッズ監視"],
 }
+
+
+def binom_tail(k: int, n: int, p: float) -> float:
+    """片側二項検定の尾確率 P(X >= k), X~Binomial(n, p)(厳密な和。nは窓長<=20)。"""
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
 
 
 def passage_rel(passage: str | None, head_count: int | None) -> float | None:
@@ -141,9 +148,9 @@ class PostmortemEngine:
     """確定レースを日付順に処理し、深度台帳・バックログを更新する。DB状態から窓とカウントを復元できる(増分実行可)。"""
 
     def __init__(self, conn, rule: str = "v1"):
-        assert rule in ("v1", "v2"), rule
+        assert rule in ("v1", "v2", "v3"), rule
         self.conn = conn
-        self.rule = rule  # v1: 窓内3回(#15) / v2: 窓内3回かつ基準率+0.15以上(#16、因果的な基準率)
+        self.rule = rule  # v1: 窓内3回(#15) / v2: 窓内3回かつ基準率+0.15以上 / v3: 窓内3回かつ二項検定の尾確率<=1e-4(#16、因果的な基準率)
         self.windows: dict[str, deque] = defaultdict(lambda: deque(maxlen=WINDOW))
         self.attr_counts: dict[str, int] = defaultdict(int)
         self.attr_tags: dict[str, set] = defaultdict(set)
@@ -177,14 +184,18 @@ class PostmortemEngine:
             return sum(n_set_has(s, name) for s in win)
         if self.rule == "v1":
             targets = [a["level"] for a in res["missing_attrs"] if window_count(a["name"]) >= ESCALATE_COUNT]
-        else:
+        elif self.rule == "v2":
             targets = [a["level"] for a in res["missing_attrs"]
                        if window_count(a["name"]) >= ESCALATE_COUNT and window_count(a["name"]) / len(win) - base_before[a["name"]] >= MARGIN_V2]
+        else:  # v3: 基準率を[0.01, 0.99]にクリップした二項検定
+            targets = [a["level"] for a in res["missing_attrs"]
+                       if window_count(a["name"]) >= ESCALATE_COUNT
+                       and binom_tail(window_count(a["name"]), len(win), min(0.99, max(0.01, base_before[a["name"]]))) <= P_V3]
         after = before
         if targets and before < max(targets):
             after = before + 1  # 1レースにつき最大1段階
             race_db.set_depth(conn, key, after, f"[{self.rule}]直近{WINDOW}レースで不足属性が{ESCALATE_COUNT}回以上"
-                              + ("" if self.rule == "v1" else f"かつ基準率+{MARGIN_V2}以上") + f"({', '.join(sorted(names))})", race_id)
+                              + ("" if self.rule == "v1" else f"かつ基準率+{MARGIN_V2}以上" if self.rule == "v2" else f"かつ二項検定p<={P_V3:g}") + f"({', '.join(sorted(names))})", race_id)
         conn.execute("UPDATE races SET depth_level=? WHERE race_id=?", (before, race_id))
         conn.execute("INSERT INTO race_postmortems (race_id, tags_json, missing_attrs_json, summary, depth_before, depth_after, created_at) "
                      "VALUES (?,?,?,?,?,?,?) ON CONFLICT(race_id) DO UPDATE SET tags_json=excluded.tags_json, "
@@ -346,6 +357,23 @@ def selftest() -> None:
     keys = {r[0] for r in conn4.execute("SELECT condition_key FROM depth_ledger")}
     assert keys == {"ダ-1401-1800-その他"}, f"突出した条件(ダート)だけが引き上がる: {keys}"
     assert conn4.execute("SELECT reason FROM depth_history").fetchone()[0].startswith("[v2]")
+    # PDCA#16 規則v3(二項検定): 尾確率の厳密値と、突出した条件だけが引き上がること
+    assert abs(binom_tail(3, 3, 0.5) - 0.125) < 1e-15 and abs(binom_tail(0, 5, 0.3) - 1.0) < 1e-12 and abs(binom_tail(5, 5, 0.3) - 0.3 ** 5) < 1e-15
+    assert abs(binom_tail(2, 3, 0.5) - 0.5) < 1e-15, "P(X>=2),n=3,p=.5 = (3+1)/8"
+    assert binom_tail(20, 20, 0.34) < 1e-9 and binom_tail(7, 20, 0.34) > 0.1, "基準率並みの窓では有意でない"
+    conn5 = race_db.connect(":memory:")
+    for i in range(60):
+        sf = "turf" if i % 2 else "dirt"
+        mk(conn5, i, sf, trap=(sf == "dirt"))
+    run_all(conn5, rule="v3")
+    assert {r[0] for r in conn5.execute("SELECT condition_key FROM depth_ledger")} == {"ダ-1401-1800-その他"}
+    assert conn5.execute("SELECT reason FROM depth_history").fetchone()[0].startswith("[v3]")
+    conn6 = race_db.connect(":memory:")
+    for i in range(30):   # 全レースが同質なら基準率=窓内率 → v3も引き上げない
+        mk(conn6, i, "turf" if i % 2 else "dirt", True)
+    run_all(conn6, rule="v3")
+    assert conn6.execute("SELECT COUNT(*) FROM depth_history").fetchone()[0] == 0
+    print("postmortem_analyzer.py 規則v3OK(二項検定の厳密値・突出条件だけ引き上げ・同質なら引き上げない)")
     print("postmortem_analyzer.py 規則v2OK(同質なら引き上げない・突出条件だけ引き上げ・v1は飽和を再現)")
     print("postmortem_analyzer.py 自己テストOK(各タグ・不足属性・100%タグ付与・深度引き上げ/上限・バックログ冪等・決定性・増分実行)")
 
@@ -354,7 +382,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--run", action="store_true", help="確定レースを全件解析(解析結果を作り直す)")
-    ap.add_argument("--rule", choices=["v1", "v2"], default="v2", help="深度の判定規則: v2=基準率比較(PDCA#16、既定) / v1=窓内3回のみ(PDCA#15の再現)")
+    ap.add_argument("--rule", choices=["v1", "v2", "v3"], default="v3", help="深度の判定規則: v3=二項検定p<=1e-4(PDCA#16、既定・合格) / v2=基準率+0.15(不合格) / v1=窓内3回のみ(PDCA#15、飽和)")
     a = ap.parse_args()
     if a.selftest:
         selftest()

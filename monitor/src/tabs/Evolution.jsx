@@ -56,6 +56,7 @@ export default function Evolution({ data }) {
       </Card>
       <Card data-testid="autonomous-panel" className="border-gold-400/40"><Title>AI自律提案(自己分析から自動起票)</Title>
         <p className="mb-2 rounded-lg bg-navy-900 p-2 text-[11px] text-slate-300">{au.gate}</p>
+        <p className="mb-2 text-[11px] text-slate-400" data-testid="depth-rule">深度の判定規則: <Num>{au.rule}</Num>{au.rule === 'v3' ? '(窓内3回+二項検定 p≤1e-4)' : ''}。引き上げ済みの条件: <Num>{au.depth_ledger.length}</Num>件</p>
         {au.saturated && <p className="mb-2 text-[11px] text-amber-300">⚠ 全{au.depth_ledger.length}条件が収集深度Lv.3に到達(過去データではしきい値が緩すぎて条件を区別できていません)。</p>}
         <p className="mb-1 text-[11px] font-bold text-gold-400">新属性仮説(進化バックログ)</p>
         <ul className="space-y-1.5" data-testid="backlog">

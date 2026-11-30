@@ -87,6 +87,12 @@ check('進行: Depthバッジ(Lv.1〜3)', (await page.locator('[data-testid="tab
 check('進行: 逆算タイムライン5フェーズ', (await page.locator('[data-testid="phase-list"] li').count()) === 5)
 check('進行: 次走の馬場・距離が表示(ダート1800m)', (await page.locator('[data-testid="tab-timeline"] [data-testid="race-card"]').first().innerText()).includes('ダート1800m'))
 check('進行: 次走のDepthが条件台帳と一致(Lv.1〜3)', /Depth Lv\.[123]/.test(await page.locator('[data-testid="tab-timeline"] [data-testid="depth-badge"]').first().innerText()))
+{
+  const dash2 = await (await page.request.get(BASE + 'dashboard_data.json')).json()
+  const t0 = dash2.timeline[0]
+  const shown = (await page.locator('[data-testid="plan-list"]').first().locator('li').allInnerTexts()).map((x) => x.replace(/^[✓×]\s*/, '').replace('(未実装)', '').trim())
+  check('進行: 収集計画が深度に応じた項目(データの計画と一致、未実装を明示)', JSON.stringify(shown) === JSON.stringify(t0.plan.map((i) => i.label)) && t0.plan.every((i) => i.status === 'implemented' || i.label === '調教評価'), JSON.stringify(shown))
+}
 check('進行: 自動パイプライン稼働状況', await page.locator('[data-testid="pipeline-card"]').isVisible())
 check('進行: 稼働を偽らない(待機中表示)', (await page.locator('[data-testid="pipeline-card"]').innerText()).includes('待機中'))
 
@@ -127,6 +133,7 @@ check('進化: 起票された新属性仮説', (await page.locator('[data-testi
 await page.locator('[data-testid="backlog"] li button').first().click()
 check('進化: 提案の詳細(昇格ゲート)展開', (await page.locator('[data-testid="backlog"]').innerText()).includes('昇格ゲート'))
 check('進化: 収集深度の引き上げ履歴', (await page.locator('[data-testid="depth-history"] li').count()) >= 1)
+check('進化: 深度の判定規則(v3)を表示', (await page.locator('[data-testid="depth-rule"]').innerText()).includes('v3'))
 check('進化: 昇格にオーナー承認が必要と明示', (await page.locator('[data-testid="autonomous-panel"]').innerText()).includes('オーナー承認'))
 await overflowReport('進化(提案展開)')
 await shot('03-evolution-autonomous')
@@ -178,6 +185,11 @@ await page.locator('[data-testid="sheet-tab-2"]').click()
 check('未来レース: 買い目・結果なし', (await page.locator('[data-testid="race-sheet"]').innerText()).includes('未来レースの買い目・結果はありません'))
 await page.locator('[data-testid="sheet-tab-3"]').click()
 check('未来レース: 収集の予定(Depth)を表示', (await page.locator('[data-testid="notes-section"]').innerText()).includes('収集の予定'))
+const sheetPlan = (await page.locator('[data-testid="sheet-plan"] li').allInnerTexts()).map((t) => t.replace(/^[✓×]\s*/, '').replace('(未実装)', '').trim())
+const dash = await (await page.request.get(BASE + 'dashboard_data.json')).json()
+const up = dash.timeline[0]
+const expectN = { 1: 1, 2: 5, 3: 8 }[up.depth_level]
+check('未来レース: シートの収集計画=データの計画(件数が深度に従い、各項目名が一致)', sheetPlan.length === expectN && JSON.stringify(sheetPlan) === JSON.stringify(up.plan.map((i) => i.label)), JSON.stringify({ sheetPlan, expectN, depth: up.depth_level }))
 await page.locator('[data-testid="sheet-close"]').click()
 
 // --- 数値の等幅・枠番カラー ---

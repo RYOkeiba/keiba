@@ -393,3 +393,10 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - **範囲と制約**: 画面はバックテスト(過去データ)で、実戦は未連携。未来レースには予想・結果を出さない。静的スナップショット。ラップ等は未収集(PDCA#16)。
 - **所見(要対応)**: 収集深度の引き上げが過去データで全14条件Lv.3に飽和した(閾値が緩い)。PDCA#16で基準率との比較に見直す(新しい事前登録が必要)。
 - 公開・運用: モニターは静的ファイルなので、任意の静的ホスティングで配信できる(公開・外部サービスへの配置は持ち主確認事項)。
+
+## PDCA#16 完了(2026-11-30): 4大属性の抽出器・収集深度の自動切替
+- `race_attributes.py`(ラップ展開=pace_balance/履歴ペース・当日バイアス(前後/内外)・時系列オッズ歪み(drift)・騎手2〜3着率。全てas-of純関数、`--selftest`)、
+  `collector_depth.py`(深度別の収集計画`plan_for_race`、属性計算`compute_attributes`、`--apply`で出走予定の計画をDBメモへ記録)。調教評価は**未実装**(データ源なし)。
+- 深度の判定規則: **v3(二項検定 p≤1e-4)が既定**(`postmortem_analyzer.py --run`)。v1(#15、飽和)・v2(不合格)は`--rule`で再現可。更新手順:
+  `python3 postmortem_analyzer.py --run && python3 collector_depth.py --apply && python3 export_monitor_data.py`、`cd monitor && npm run build`。
+- 結果と制約は`PDCA_LOG.md`の「PDCA#16 結果」。**属性はまだ予測モデルに入れていない**(PDCA#17で深予想エンジンへ)。時系列オッズは収集が蓄積してから評価する。

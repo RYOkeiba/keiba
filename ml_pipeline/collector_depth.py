@@ -125,3 +125,6 @@ def selftest() -> None:
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest()
+    elif "--apply" in sys.argv:  # 出走予定レースの収集計画をDBのレースメモに記録
+        c = race_db.connect()
+        print({"plans_applied": apply_plans(c)})

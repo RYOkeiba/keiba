@@ -43,7 +43,16 @@ export default function Timeline({ data, now, onOpenRace }) {
                 )
               })}
             </ol>
-            <p className="mt-2 text-[11px] text-slate-400">現在の収集深度 <Num>Lv.{t.depth_level}</Num>: {DEPTH_ITEMS[t.depth_level]}</p>
+            <p className="mt-2 text-[11px] font-bold text-gold-400">現在の収集計画(<Num>Depth Lv.{t.depth_level}</Num>)</p>
+            <p className="text-[10px] text-slate-500">✓=収集の仕組みが実装済み(出走予定の属性は出馬表の公開後に計算)、×=未実装</p>
+            <ul className="mt-1 space-y-0.5" data-testid="plan-list">
+              {t.plan.map((i) => (
+                <li key={i.id} className="flex items-start gap-1.5 text-[11px] min-w-0">
+                  <span className={`shrink-0 ${i.status === 'implemented' ? 'text-emerald-400' : 'text-slate-500'}`}>{i.status === 'implemented' ? '✓' : '×'}</span>
+                  <span className="min-w-0 break-words text-slate-300">{i.label}{i.status !== 'implemented' && <span className="ml-1 text-amber-300">(未実装)</span>}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </Card>
       ))}
@@ -64,7 +73,7 @@ export default function Timeline({ data, now, onOpenRace }) {
         <ul className="space-y-1 text-[11px] text-slate-300">
           {[1, 2, 3].map((l) => <li key={l} className="flex gap-2 min-w-0"><DepthBadge level={l} /><span className="min-w-0 break-words">{DEPTH_ITEMS[l]}</span></li>)}
         </ul>
-        <p className="mt-2 text-[10px] text-slate-500">深度の引き上げは自己分析の結果に基づいて自動で行われます(収集項目の実際の切替はPDCA#16で実装予定)。</p>
+        <p className="mt-2 text-[10px] text-slate-500">深度は自己分析(二項検定つき)の結果に基づいて自動で引き上げられ、深度に応じた収集計画が自動で切り替わります。出走予定レースの属性は出馬表の公開後に計算されます。調教評価はデータ源が無く未実装です。</p>
       </Card>
     </div>
   )
