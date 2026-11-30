@@ -321,3 +321,10 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 既知の注意: ①`Icon_GradeType`のG2/G3番号は未検証 ②GitHub Actionsのcronは遅延・間引きがあり得る
   (遅れて発走後に到達したレースは`SKIPPED_STALE`で安全に確定、リーク無し) ③`ml_pipeline/`の
   過去データのoddsは確定オッズ(PDCA_LOG参照)。
+
+## PDCA#10 完了(2026-11-30)
+- `python3 run_pdca10.py [--features pdca9] [--selftest]`: 予測キャッシュ(`preds_pdca9.json`)で条件絞り込み仮説
+  (芝/ダート・距離・クラス・頭数・オッズ乖離、k=18×3モデル)を約3分で一括評価。Valid選定のみ、再学習なし。
+- 結果: 採用True 0/54(`PDCA_LOG.md`末尾)。オッズ乖離で絞ると悪化。券種別は単勝以外の払戻が未取得のため未検証。
+- 次: PDCA#11案は`PDCA_LOG.md`末尾の「次の改善案」(券種拡張・LightGBM大穴偏重是正・事前登録の厳格化・発走前オッズ)。
+- `run_pdca4.evaluate_cached_model`に`ev_filter`引数を追加(既定None=従来動作、結果は不変を確認済み)。

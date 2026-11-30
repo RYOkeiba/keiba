@@ -309,7 +309,7 @@ def load_or_build_cache(tag: str, refresh: bool) -> dict:
     return cache
 
 
-def evaluate_cached_model(windows: list[dict], caps: list, min_bets_valid: int) -> dict:
+def evaluate_cached_model(windows: list[dict], caps: list, min_bets_valid: int, ev_filter=None) -> dict:
     """窓ごとにValid(窓k以前、レース毎に最新窓の予測)で条件選定→窓kのTestへ固定適用。"""
     bets_all, test_ev_all, cal_input, chosen = [], [], [], []
     latest_valid: dict[str, list[dict]] = {}
@@ -321,6 +321,9 @@ def evaluate_cached_model(windows: list[dict], caps: list, min_bets_valid: int) 
         valid_rows = [r for rs in latest_valid.values() for r in rs]
         ev_valid = pooled_to_ev_rows(valid_rows)
         ev_test = pooled_to_ev_rows(w["test"])
+        if ev_filter is not None:  # PDCA#10: 行単位の事前フィルタ(オッズ乖離・最低オッズ)。Valid/Test同一条件
+            ev_valid = [r for r in ev_valid if ev_filter(r)]
+            ev_test = [r for r in ev_test if ev_filter(r)]
         test_ev_all.extend(ev_test)
         if not ev_valid:
             chosen.append(None)
