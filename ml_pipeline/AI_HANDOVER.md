@@ -356,3 +356,6 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 結果: 対数損失・ROI・採否とも**改善なし**(採用True 0/84、市場の確率よりモデルの対数損失は良くない)。ラベルノイズはボトルネックではなかった。詳細は`PDCA_LOG.md`末尾。
 - 注意(誤用防止): `run_backfill_grade_class.py`・`run_backfill.py`・`run_pdca*.py`(引数なし)・`fetch_*.py`(--from-preds)は**実行用CLIで自己テストではない**。自己テストは`--selftest`付き、または`python3 <module>.py`でテストが走るもののみ。
 - (旧記述の訂正)上の「PDCA#12(ラベル正規化)進行状況」節の「系統C未実行」は途中経過で、PDCA#12完了節のとおり系統Cは実行済み。
+
+## PDCA#14 状況(2026-11-30): 実装完了・評価保留
+- 三連単2着固定フォーメーション(`run_pdca14.py`)。払戻取得`fetch_sanrentan.py`は2061/4956で中断(オーナー指示)、**評価未実施**。再開手順は`PDCA_LOG.md`の「PDCA#14 状況」節。
