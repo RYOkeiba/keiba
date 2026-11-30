@@ -4,9 +4,11 @@ import {
   REHYDRATION_RATE_PER_HOUR,
   STAMINA_DEHYDRATION_COEF,
 } from "./constants.js";
+import type { CutAggressiveness } from "./types.js";
 
-/** 階級制競技(MMA・柔道・ボクシング等)向けの減量・水抜きの強度 */
-export type CutAggressiveness = "none" | "moderate" | "aggressive";
+// PDCA#5: types.tsに移動(FightEntry.cutPlannedでも使うため)。既存の呼び出し元との互換のため
+// このファイルからも参照できるよう re-export する。
+export type { CutAggressiveness };
 
 /** 強度ごとの体重に対する急速水抜き量(%) */
 const CUT_WATER_LOSS_PCT_OF_BODYWEIGHT: Record<CutAggressiveness, number> = {

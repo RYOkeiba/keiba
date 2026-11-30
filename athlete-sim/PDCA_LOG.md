@@ -414,3 +414,91 @@ GitHub Pagesの有効化自体は持ち主の操作が必要なため対象外�
   本番の競馬予想システム用であり、無関係な本プロジェクトのために共有CI設定を変更しない方針を徹底)。
 
 ---
+
+## PDCA#5: 試合エントリー・ファイトキャンプ＆減量ピーキング調整システム
+
+### Plan（事前登録）
+`HANDOVER.md` の「PDCA#5 事前登録」参照。PDCA#1〜#4の既存ファイル
+(`src/adaptation.ts` `src/stimulus.ts` `src/recovery.ts` `src/weightCut.ts` `src/simulate.ts`
+`src/economy.ts` `src/matchSimulator.ts` `src/gameState.ts` `src/constants.ts` `src/pdca2Constants.ts`)
+はロジック・定数とも変更しない。合格基準：PDCA#1〜#4既存29項目が回帰なく全PASSを維持した上で、
+PDCA#5新規のエンジン検証5項目＋Web結合テスト(計量パス/失格の2パターン)がすべてPASSし、
+`npm run build`(エンジン/Web双方)成功、本番系ディレクトリ無変更。
+
+### Do（実装内容）
+- `data/sports.json`: MMA・柔道・ボクシングに`weightClasses`(階級ID・名称・上限体重kg)を追加
+  (データ追加のみ、既存フィールドは無変更)。MMA: フライ(56.7)/バンタム(61.2)/フェザー(65.8)/
+  ライト(70.3)。柔道: 60/73/90/100超級(200kgで便宜上の無制限扱い)。ボクシング: フライ(50.8)/
+  ライト(61.2)/ウェルター(66.7)/ミドル(72.6)。
+- `src/types.ts`: `WeightClass`・`Sport.weightClasses?`・`FightEntry`・`FightResolution`・
+  `EconomyState.upcomingFightEntry?`を追加。`CutAggressiveness`を`weightCut.ts`から`types.ts`に
+  移動(循環参照回避、`weightCut.ts`は`export type { CutAggressiveness }`で再exportし既存の
+  呼び出し元との互換を維持)。
+- `src/opponents.ts`(新規): `MatchArena.tsx`に埋め込んでいた対戦相手プリセット(新人/中堅/王者)を
+  engine側に移動し`fightCamp.ts`からも再利用できるようにした(Web側は`../engine`からimportに変更)。
+- `src/pdca5Constants.ts`(新規): PDCA#5専用の定数(エントリー可能週数の範囲、失格/ペナルティ閾値、
+  ピーキング判定閾値)。既存の`constants.ts` `pdca2Constants.ts`は無変更。
+- `src/fightCamp.ts`(新規): `bookFightEntry`(同時1件のみ、2〜6週間後を指定可能、存在しない階級/
+  対戦相手は拒否)、`cancelFightEntry`、`daysUntilFight`、`isFightDayReached`、
+  `projectWeightAtFightDay`(線形予測)、`predictPeakingStatus`(疲労×残り日数→good/watch/risk)、
+  `resolveFightDay`(計量→パス/ペナルティ(罰金30%+ランキング-5)/失格(ランキング-15、試合不成立)の
+  判定→試合実行→経済反映)、`stepGameDayWithFightCamp`(PDCA#2の`stepGameDay()`を**そのまま呼び出し**、
+  有効なエントリーがあれば当日の`calorieBalanceKcal`を減量ペースで上書きし、試合日到達時は
+  同じ呼び出し内で`resolveFightDay()`まで自動実行)を実装。
+- `web/src/components/FightCamp.tsx`(新規): エントリー未済なら予約フォーム(競技は階級制競技のみ・
+  階級・対戦相手・週数スライダー・減量ペーススライダー・水抜き計画・リハイドレーション時間)、
+  エントリー済みならカウントダウン・見込み体重・ピーキング状態(色分け)を表示。
+- `web/src/App.tsx`: 試合タブに`FightCamp`を`MatchArena`の上に追加(既存の即時試合機能は維持)。
+- `web/src/components/WeekPlanner.tsx`: `stepGameDay`呼び出しを`stepGameDayWithFightCamp`に変更。
+  週進行ログに試合日の結果(計量パス/オーバー/失格、罰金、勝敗)を表示。
+- `web/src/components/MatchArena.tsx`: 対戦相手プリセット・`CutAggressiveness`型をengine側の
+  共有定義からimportするよう変更(重複定義の解消)。ルート要素に`match-arena`クラスを追加
+  (既存E2Eが`<select>`を一意に特定できるよう、FightCampパネル追加に伴うスコープ調整)。
+- `web/e2e/full_flow.mjs`: 新しいFightCampパネルの追加で先頭の`<select>`が変わったため、
+  試合競技選択を`.match-arena select`にスコープし直して回帰を修正。
+- `web/e2e/fight_camp.mjs`(新規): (a)計量パス+試合成立(MMAライト級、上限70.3kg)、
+  (b)水抜き過多/計量失敗・失格(MMAフライ級、上限56.7kg)の2パターンをUI操作で検証。
+- `verify/run_verification_pdca5.ts`(新規): 減量ペース自動適用・計量パス・ペナルティ・失格・
+  ピーキング予測の5シナリオを数値検証。
+- `package.json`(エンジン): `verify:pdca5`を追加、`verify`に直列実行として組み込み。
+- `web/package.json`: `e2e`が`fight_camp.mjs`も続けて実行するように変更。
+
+### Check（検証結果）
+`cd athlete-sim && npm run verify`（PDCA#1/#2/#5、計19項目）→ 全PASS。
+`cd athlete-sim/web && npm run e2e`（`full_flow.mjs` 15項目 + `fight_camp.mjs` 10項目、計25項目）→
+全PASS（コンソール/pageエラー0件）。
+
+`run_verification_pdca5.ts`の主な結果：
+- 減量ペース-770kcal/日を5日適用 → 体重69.500kg(期待値69.500kgと完全一致)。
+- MMAライト級(上限70.3kg)、体重70kg維持 → 計量パス、試合成立、賞金・ランキング反映、
+  エントリークリア。
+- MMAフェザー級(上限65.8kg)、+1kg増量+急激カット(7%)で計量66.03kg(上限比+0.35%、
+  2%未満) → ペナルティ圏と正しく判定、罰金90,000円(基本賞金30%)、試合は成立。
+- MMAフライ級(上限56.7kg)、体重70kg維持 → 23.5%オーバーで失格、試合不成立、
+  ランキング-15(20→5)、所持金は変化せず。
+- 疲労低×残り3日→good、疲労高×残り5日→risk、疲労高×残り20日→watch、すべて期待通り。
+
+`fight_camp.mjs`実行中、既存`full_flow.mjs`で**実際の回帰を1件検出**：FightCampパネルを
+試合タブに追加したことで、ページ内最初の`<select>`要素がMatchArenaのものではなくFightCampの
+ものに変わり、既存テストの`page.locator("select").first()`が意図しない要素を選択してタイムアウト
+していた。`MatchArena.tsx`のルート要素に`match-arena`クラスを追加し、テスト側のセレクタを
+`.match-arena select`にスコープし直して修正、再実行で全項目PASSを確認した。
+
+`git diff --stat -- methodology/ data/races/ scripts/ ml_pipeline/`は空(本番系未変更)。
+
+### Act（判断・次サイクルへの申し送り）
+- PDCA#5の合格基準(既存29項目回帰なし＋新規15項目全PASS、build成功、本番系無変更)を満たした。
+  試合エントリー・ファイトキャンプ・減量ピーキング調整・計量判定(パス/ペナルティ/失格)が
+  一通り動くようになった。
+- 次サイクルへの申し送り：
+  1. 試合は1件のみ同時エントリー可能。複数階級・複数競技への同時エントリーはPDCA#6以降の検討事項。
+  2. `projectWeightAtFightDay`は現在の減量ペースを前提とした単純な線形予測であり、
+     途中でバイト(肉体労働)等による暗黙の変化は反映していない(現状バイトは体重に直接影響しない
+     設計のため問題にはならないが、将来バイトが体重に影響するようになった場合は要見直し)。
+  3. ペナルティ/失格の閾値・罰金率(`pdca5Constants.ts`)は定性的な妥当性を優先した値であり、
+     実測データへの精密なフィットではない(PDCA#1/#2と同様の方針)。
+  4. Web UI統合の過程で既存E2Eの回帰(先頭`<select>`要素の変化)を検出・修正した。今後UIに
+     新しいフォーム/選択要素を追加する際は、既存E2Eが要素の「出現順」に依存していないか
+     (特に`.first()`や無スコープの`locator("select")`)を確認すること。
+
+---

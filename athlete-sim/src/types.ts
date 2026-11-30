@@ -1,3 +1,6 @@
+/** 階級制競技(MMA・柔道・ボクシング等)向けの減量・水抜きの強度 */
+export type CutAggressiveness = "none" | "moderate" | "aggressive";
+
 export type FitnessAxis =
   | "maxStrength"
   | "power"
@@ -119,6 +122,13 @@ export interface UpgradeMaster {
   categories: UpgradeCategory[];
 }
 
+/** 階級制競技の階級(PDCA#5) */
+export interface WeightClass {
+  id: string;
+  name: string;
+  maxWeightKg: number;
+}
+
 export type Sport = {
   id: string;
   name: string;
@@ -128,6 +138,8 @@ export type Sport = {
   basePrizeMoneyYen: number;
   baseRankingPoints: number;
   notes?: string;
+  /** hasWeightClass=trueの競技のみ持つ、選択可能な階級一覧(PDCA#5) */
+  weightClasses?: WeightClass[];
 };
 
 export interface SportMaster {
@@ -148,6 +160,37 @@ export interface EconomyState {
   jobHistory: JobRecord[];
   /** 前日の夜勤バイト等により、今日の睡眠品質から差し引かれるペナルティ(セーブ/ロード対象の状態) */
   pendingSleepQualityPenalty: number;
+  /** 事前エントリー済みの試合(同時に1件のみ、PDCA#5) */
+  upcomingFightEntry?: FightEntry;
+}
+
+/**
+ * 事前エントリーした試合(ファイトキャンプ)。PDCA#5。
+ * エントリーしてから`fightDay`までの間、`dietPaceKcalPerDay`が毎日自動適用され、
+ * `fightDay`当日に`cutPlanned`(前日水抜き量)で計量を行う。
+ */
+export interface FightEntry {
+  entryDay: number;
+  fightDay: number;
+  sportId: string;
+  weightClassId: string;
+  /** 対戦相手プリセットのキー(例: "新人"/"中堅"/"王者") */
+  opponentKey: string;
+  cutPlanned: CutAggressiveness;
+  /** 試合日までの目標カロリー収支(kcal/日、負の値=減量方向)。毎日自動適用される */
+  dietPaceKcalPerDay: number;
+  /** 計量〜試合開始までのリハイドレーション時間(h) */
+  reHydrationHours: number;
+}
+
+/** 試合日到達時の計量〜試合結果の一気通貫な解決結果。PDCA#5。 */
+export interface FightResolution {
+  passedWeighIn: boolean;
+  weighInWeightKg: number;
+  weightLimitKg: number;
+  disqualified: boolean;
+  penaltyYen: number;
+  matchOutcome?: MatchOutcome;
 }
 
 export interface MatchRecord {

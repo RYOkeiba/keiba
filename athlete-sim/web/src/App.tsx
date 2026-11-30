@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Dashboard } from "./components/Dashboard";
+import { FightCamp } from "./components/FightCamp";
 import { MatchArena } from "./components/MatchArena";
 import { Shop } from "./components/Shop";
 import { WeekPlanner } from "./components/WeekPlanner";
@@ -71,7 +72,12 @@ function App() {
         )}
         {tab === "week" && <WeekPlanner gameState={gameState} onApplyWeek={handleApplyWeek} />}
         {tab === "shop" && <Shop gameState={gameState} onUpdateState={setGameState} />}
-        {tab === "match" && <MatchArena gameState={gameState} onUpdateState={setGameState} />}
+        {tab === "match" && (
+          <>
+            <FightCamp gameState={gameState} onUpdateState={setGameState} />
+            <MatchArena gameState={gameState} onUpdateState={setGameState} />
+          </>
+        )}
       </main>
 
       <footer className="app-footer">

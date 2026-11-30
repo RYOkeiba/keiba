@@ -11,3 +11,6 @@ export * from "./economy.js";
 export * from "./matchSimulator.js";
 export * from "./gameState.js";
 export * from "./save.js";
+export * from "./opponents.js";
+export * from "./pdca5Constants.js";
+export * from "./fightCamp.js";

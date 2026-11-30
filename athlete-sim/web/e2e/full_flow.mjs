@@ -208,7 +208,7 @@ async function run() {
       await page.getByRole("button", { name: "ホーム" }).click();
       const moneyBeforeMatch = await page.locator(".stat-chip__value").nth(1).textContent();
       await page.getByRole("button", { name: "試合", exact: true }).click();
-      await page.locator("select").first().selectOption("powerlifting");
+      await page.locator(".match-arena select").first().selectOption("powerlifting");
       await page.getByRole("button", { name: "試合開始" }).click();
       await page.waitForSelector(".match-result");
       const resultBanner = await page.locator(".match-result__banner").textContent();

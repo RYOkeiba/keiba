@@ -5,7 +5,7 @@ import {
   loadExerciseMaster,
   loadJobMaster,
   loadSupplementMaster,
-  stepGameDay,
+  stepGameDayWithFightCamp,
 } from "../engine";
 import type { GameState, IntensityMode, SessionItem } from "../engine";
 
@@ -131,7 +131,7 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
       }
       state = { ...state, economy };
 
-      const result = stepGameDay(state, {
+      const result = stepGameDayWithFightCamp(state, {
         sessions,
         sleepQuality,
         carbIntakeGrams,
@@ -152,6 +152,18 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
       }
       if (result.summary.injuryTriggeredToday) {
         parts.push("⚠怪我が発生しました");
+      }
+      if (result.fightResolution) {
+        const r = result.fightResolution;
+        if (r.disqualified) {
+          parts.push(`🥊試合日: 計量失格(${r.weighInWeightKg.toFixed(1)}kg/上限${r.weightLimitKg}kg)、試合は行われませんでした`);
+        } else {
+          const penaltyText = r.penaltyYen > 0 ? `、計量オーバーで罰金¥${r.penaltyYen.toLocaleString()}` : "";
+          parts.push(
+            `🥊試合日: 計量${r.passedWeighIn ? "パス" : "オーバー"}(${r.weighInWeightKg.toFixed(1)}kg/上限${r.weightLimitKg}kg)、` +
+              `${r.matchOutcome?.won ? "勝利" : "敗北"}${penaltyText}`,
+          );
+        }
       }
       log.push(parts.join(" / "));
     }

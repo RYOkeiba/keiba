@@ -368,3 +368,16 @@
   color: var(--text-muted);
   margin: 0;
 }
+
+.fight-camp {
+  border-left: 3px solid var(--accent);
+}
+.peaking--good {
+  color: var(--win);
+}
+.peaking--watch {
+  color: #e8c547;
+}
+.peaking--risk {
+  color: var(--lose);
+}

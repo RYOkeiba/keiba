@@ -345,4 +345,12 @@ RIR手入力は行わず、種目プリセット＋強度モード（堅実/標�
 - 本番デプロイ・ホスティング設定、課金・ガチャ要素(今後も追加しない)。
 
 ## 引継ぎメモ（PDCA#5時点）
-（検証後に記入）
+- PDCA#5完了。PDCA#1〜#4既存29項目(回帰なし)＋エンジン検証5項目＋Web結合テスト10項目、
+  計44項目すべてPASS。詳細・既知の簡略化は`PDCA_LOG.md`のPDCA#5 Actセクション参照。
+- 新規追加: `data/sports.json`の`weightClasses`、`src/fightCamp.ts` `src/opponents.ts`
+  `src/pdca5Constants.ts`、`web/src/components/FightCamp.tsx`、`web/e2e/fight_camp.mjs`。
+- 既存PDCA#1〜#4ファイルはロジック・定数とも無変更。`CutAggressiveness`型を`weightCut.ts`から
+  `types.ts`に移動したが、`weightCut.ts`からの再exportで既存呼び出し元との互換を維持している。
+- 週進行の主エントリポイントは`gameState.ts`の`stepGameDay()`ではなく
+  `fightCamp.ts`の`stepGameDayWithFightCamp()`になった(`WeekPlanner.tsx`はこちらを呼ぶ)。
+  以後UIから1日を進める処理を書く場合はこちらを使うこと。

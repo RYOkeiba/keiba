@@ -16,7 +16,13 @@
       },
       "basePrizeMoneyYen": 300000,
       "baseRankingPoints": 100,
-      "notes": "階級制。計量後の水抜き状態(competitionDayPerformance)がスタミナ・打撃耐性・CNS出力に直結する"
+      "notes": "階級制。計量後の水抜き状態(competitionDayPerformance)がスタミナ・打撃耐性・CNS出力に直結する",
+      "weightClasses": [
+        { "id": "flyweight", "name": "フライ級", "maxWeightKg": 56.7 },
+        { "id": "bantamweight", "name": "バンタム級", "maxWeightKg": 61.2 },
+        { "id": "featherweight", "name": "フェザー級", "maxWeightKg": 65.8 },
+        { "id": "lightweight", "name": "ライト級", "maxWeightKg": 70.3 }
+      ]
     },
     {
       "id": "judo",
@@ -33,7 +39,13 @@
       },
       "basePrizeMoneyYen": 200000,
       "baseRankingPoints": 90,
-      "notes": "階級制。組み技のためグリップ力(ファットグリップ懸垂等)・skill軸の寄与が大きい"
+      "notes": "階級制。組み技のためグリップ力(ファットグリップ懸垂等)・skill軸の寄与が大きい",
+      "weightClasses": [
+        { "id": "under60", "name": "60kg級", "maxWeightKg": 60 },
+        { "id": "under73", "name": "73kg級", "maxWeightKg": 73 },
+        { "id": "under90", "name": "90kg級", "maxWeightKg": 90 },
+        { "id": "openweight", "name": "100kg超級", "maxWeightKg": 200 }
+      ]
     },
     {
       "id": "boxing",
@@ -50,7 +62,13 @@
       },
       "basePrizeMoneyYen": 250000,
       "baseRankingPoints": 95,
-      "notes": "階級制。ネックハーネス等の頚部耐性は被弾時のCNS出力低下を緩和する想定(モデル簡略化のためskill軸に内包)"
+      "notes": "階級制。ネックハーネス等の頚部耐性は被弾時のCNS出力低下を緩和する想定(モデル簡略化のためskill軸に内包)",
+      "weightClasses": [
+        { "id": "flyweight", "name": "フライ級", "maxWeightKg": 50.8 },
+        { "id": "lightweight", "name": "ライト級", "maxWeightKg": 61.2 },
+        { "id": "welterweight", "name": "ウェルター級", "maxWeightKg": 66.7 },
+        { "id": "middleweight", "name": "ミドル級", "maxWeightKg": 72.6 }
+      ]
     },
     {
       "id": "powerlifting",
