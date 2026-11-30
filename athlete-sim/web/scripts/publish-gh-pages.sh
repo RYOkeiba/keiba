@@ -12,10 +12,12 @@
 set -euo pipefail
 
 WEB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REPO_ROOT="$(cd "${WEB_DIR}/../.." && pwd)"
+# gitリポジトリのルートを相対パスの深さ決め打ちではなく実際の.gitから検出する
+# (athlete-simがネストしたリポジトリでも、web/がルート直下のリポジトリでも動く)
+REPO_ROOT="$(git -C "${WEB_DIR}" rev-parse --show-toplevel)"
 WORKTREE_DIR="$(mktemp -d)"
 
-echo "==> ビルド(athlete-sim/web)"
+echo "==> ビルド(${WEB_DIR})"
 cd "${WEB_DIR}"
 npm run build
 
