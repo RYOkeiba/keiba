@@ -13,7 +13,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const PORT = 4173;
-const BASE_URL = `http://localhost:${PORT}/`;
+// PDCA#4: E2E_BASE_URL を指定すると、自前でvite previewを起動する代わりに
+// 既に配信中のビルド(例: GitHub Pages相当のサブパス配信)に対してテストできる。
+const EXTERNAL_BASE_URL = process.env.E2E_BASE_URL;
+const BASE_URL = EXTERNAL_BASE_URL ?? `http://localhost:${PORT}/`;
 
 let failures = 0;
 function assertTrue(label, condition, detail) {
@@ -54,7 +57,7 @@ async function setDayKind(page, index, kindLabel) {
 }
 
 async function run() {
-  const server = startPreviewServer();
+  const server = EXTERNAL_BASE_URL ? null : startPreviewServer();
   try {
     await waitForServer(BASE_URL);
 
@@ -264,7 +267,7 @@ async function run() {
       await browser.close();
     }
   } finally {
-    server.kill();
+    if (server) server.kill();
   }
 
   console.log("\n=================================================");

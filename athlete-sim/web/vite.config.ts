@@ -9,6 +9,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // PDCA#1/#2のエンジンのソースには一切手を加えず、ブラウザ向けの参照先だけを
 // data.browser.ts (Vite標準の静的JSON importで実装、node:fs不使用)に差し替える。
 export default defineConfig({
+  // GitHub Pagesのプロジェクトページ(https://<user>.github.io/<repo>/)や、
+  // dist/をそのままコピーした単一フォルダ配信など、ルート("/")以外の場所に
+  // 置かれても動くように、アセット参照を相対パスにする(PDCA#4)。
+  base: "./",
   plugins: [react()],
   resolve: {
     alias: [

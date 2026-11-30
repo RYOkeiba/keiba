@@ -360,3 +360,57 @@ PDCA#3完了・push後、`WeekPlanner.tsx`のコードを改めて見直し、�
   のみの修正。
 
 ---
+
+## PDCA#4: 公開・ビルド導線整備（GitHub Pages / 単一フォルダ配信対応）
+
+### Plan（事前登録）
+`HANDOVER.md` の「PDCA#4 事前登録」参照。計算エンジン・UI機能自体は変更せず、
+`web/vite.config.ts`のビルド設定(`base: "./"`)とその動作確認のみを対象とする。
+合格基準：ビルド成功＋アセット参照が相対パス化、サブパス配信での表示・プレイフローE2E全PASS、
+PDCA#1〜#3既存29項目(エンジン14＋Web結合テスト15)が回帰なく全PASS、本番系ディレクトリ無変更。
+GitHub Pagesの有効化自体は持ち主の操作が必要なため対象外、手順を報告する。
+
+### Do（実装内容）
+- `web/vite.config.ts`: `base: "./"`を追加(GitHub Pagesのプロジェクトページ等、
+  ルート以外のサブパスでもアセット参照が壊れないようにする)。
+- `web/e2e/full_flow.mjs`: 環境変数`E2E_BASE_URL`を指定すると、自前でvite previewを
+  起動する代わりに既に配信中のビルドへテストできるように改修(サブパス配信の検証用。
+  既存のデフォルト動作(vite preview自動起動)は変更なし)。
+- `web/scripts/publish-gh-pages.sh`(新規): ビルド→`gh-pages`ブランチへのpushまでを行う
+  公開スクリプト。リポジトリのSettings→Pagesの変更自体は行わない(持ち主の操作が必要)。
+- `web/README.md`: Viteスキャフォールドのデフォルト説明を、実際のセットアップ手順・
+  GitHub Pages公開手順に置き換えた。
+
+### Check（検証結果）
+1. `npm run build`(web)成功。`dist/index.html`のアセット参照が`./favicon.svg` `./assets/...`
+   という相対パスになっていることを確認。
+2. `dist/`を`/athlete-sim-repo/dist/`というルート以外のサブパスにコピーし、Python標準の
+   静的サーバーで配信。Playwright(ヘッドレスChromium)で開き、失敗したネットワークリクエスト・
+   コンソールエラーがともに0件であることを確認。スクリーンショットをユーザーに送付済み。
+3. `E2E_BASE_URL=http://localhost:8765/athlete-sim-repo/dist/ node e2e/full_flow.mjs`で、
+   既存の結合テスト(週間編成→進行→バイト→ショップ→試合→保存/リロード、全15項目)を
+   サブパス配信に対して実行し、**全15項目PASS**(ルート配信時と同じ数値、ドリフトなし)。
+   操作上の詰まり・表示崩れは発見されなかった(修正不要)。
+4. `cd athlete-sim && npm run verify`で、PDCA#1/#2の既存14項目も回帰なく全PASS
+   (`base`変更はエンジン側に一切影響しない)。
+5. `web/e2e/full_flow.mjs`(デフォルトのvite preview経由、ルート配信)でも全15項目PASSを再確認。
+6. `git diff --stat -- methodology/ data/races/ scripts/ ml_pipeline/`は空(本番系無変更)。
+
+結論: `base: "./"`の変更だけで、ルーティング不使用のシングルページ構成である本アプリは
+サブパス配信・単一フォルダ配信のいずれでも無修正で動作した(仮説の通り)。
+
+### Act（判断・次サイクルへの申し送り）
+- PDCA#4の合格基準(ビルド成功・相対パス化・サブパス配信E2E全PASS・既存29項目回帰なし・
+  本番系無変更)を満たした。
+- GitHub Pagesで実際に公開する手順(`web/README.md`参照)：
+  1. `cd athlete-sim/web && ./scripts/publish-gh-pages.sh`を実行(ビルド→`gh-pages`ブランチへpush)。
+  2. リポジトリのSettings→Pagesで、SourceをブランチpushされてGitHub Actionsから`gh-pages`ブランチ
+     (フォルダ`/`)に設定する(持ち主の操作が必要、Claudeは実行していない)。
+  3. 数分後`https://<ユーザー名>.github.io/<リポジトリ名>/`で公開される。
+- 公開スクリプト(`publish-gh-pages.sh`)は今回**実行していない**(新しい`gh-pages`ブランチの作成・
+  pushは、既存の作業ブランチへのpushとは別の操作であり、事前登録で「GitHub Pagesの有効化自体は
+  対象外」と明記した方針に合わせて持ち主の判断に委ねた)。実行してよい場合は明示的に指示してほしい。
+- 新規のCI/CDワークフロー(`.github/workflows/`)は追加していない(このリポジトリの既存CI設定は
+  本番の競馬予想システム用であり、無関係な本プロジェクトのために共有CI設定を変更しない方針を徹底)。
+
+---

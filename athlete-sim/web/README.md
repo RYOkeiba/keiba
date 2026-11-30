@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# athlete-sim web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+アスリート育成シミュレーション（[../README.md](../README.md) / [../HANDOVER.md](../HANDOVER.md) 参照）の
+スマホ最適化Webアプリ（React + Vite + TypeScript）。
 
-Currently, two official plugins are available:
+## セットアップ・実行
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev              # 開発サーバ
+npm run build            # 本番ビルド(dist/)。アセット参照は相対パス(base: "./")になっている
+npm run preview          # ビルド結果をローカルで確認
+npm run e2e              # ビルド＋Playwright結合テスト
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 静的ホスティング・GitHub Pagesでの公開
+
+`vite.config.ts`で`base: "./"`を設定しているため、`npm run build`で生成される`dist/`は
+ルート(`/`)以外の任意のサブパス（GitHub Pagesのプロジェクトページ等）や、
+`dist/`フォルダをそのままコピーした単一フォルダ配信でもアセット参照が壊れずに動作する。
+URLルーティングを使わないシングルページ構成のため、GitHub Pages特有の
+「存在しないパス直アクセスで404になる」問題も発生しない。
+
+### GitHub Pagesに公開する手順
+
+1. `./scripts/publish-gh-pages.sh` を実行する（ビルド→`gh-pages`ブランチへのpushまでを行う。
+   `origin`へのpush権限が必要）。
+2. リポジトリの **Settings → Pages** で、Source を「Deploy from a branch」、
+   ブランチを **`gh-pages`** （フォルダは `/`）に設定する（この設定変更は持ち主の操作が必要）。
+3. 数分後、`https://<ユーザー名>.github.io/<リポジトリ名>/` で公開される。
+
+内容を更新したい場合は、変更をコミットしたうえで再度 `./scripts/publish-gh-pages.sh` を実行する。
