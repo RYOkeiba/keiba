@@ -40,6 +40,11 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from probability_model import market_implied_probabilities  # noqa: E402
 
+# 学習ラベル(PDCA#12、2026-11-30): 真の1着(finish_position==1)。旧"target_mod"は「タイム差0.0秒」も
+# 勝ちとみなしハナ・アタマ差の2着も1扱いにする(Testの約19%のレースで複数馬が1)ため、既定を"target"へ変更。
+# 旧結果の再現にだけ"target_mod"へ切り替える(run_pdca4.pyの--label mod)。vectorizeは呼び出し時に参照する。
+LABEL_KEY = "target"
+
 DEFAULT_FEATURE_COLUMNS = [
     "n_past_races",
     "avg_finish_last3",
@@ -77,6 +82,7 @@ def vectorize(
     matrix: list[dict],
     feature_columns: list[str] = DEFAULT_FEATURE_COLUMNS,
     fit_stats: dict[str, dict[str, float]] | None = None,
+    label_key: str | None = None,
 ) -> tuple[np.ndarray, np.ndarray, list[str], dict[str, dict[str, float]]]:
     """特徴量行列(dictのリスト)をnumpy配列化し、標準化(平均0・分散1)する。
     fit_statsを渡さない場合(=Train)は、このデータから列ごとの平均・標準偏差を計算して返す。
@@ -84,7 +90,7 @@ def vectorize(
     (Valid/Test自身の統計で標準化するとそれ自体がリークになるため、必ずTrainの統計を使い回す)。
     欠損値は標準化後の平均(=0)で埋め、別途欠損フラグ列を立てる(モデル入力層限定の処理、
     本ファイル冒頭のdocstring参照)。
-    返り値: X(欠損フラグ列を含む), y(target_mod), race_ids, fit_stats(今回使った平均・標準偏差)
+    返り値: X(欠損フラグ列を含む), y(label_key列、省略時はモジュール定数LABEL_KEY=真の1着"target"), race_ids, fit_stats(今回使った平均・標準偏差)
     """
     raw_cols = {c: [row.get(c) for row in matrix] for c in feature_columns}
 
@@ -113,7 +119,7 @@ def vectorize(
             else:
                 X[i, j] = (float(v) - mean) / std
 
-    y = np.array([row["target_mod"] for row in matrix], dtype=float)
+    y = np.array([row[label_key or LABEL_KEY] for row in matrix], dtype=float)
     race_ids = [row["race_id"] for row in matrix]
     return X, y, race_ids, fit_stats
 
@@ -327,6 +333,7 @@ if __name__ == "__main__":
                 "jockey_course_win_rate": None,  # 意図的に欠損を混ぜる
                 "draw": h + 1,
                 "odds": float(noisy_odds[h]),
+                "target": 1 if h == winner else 0,
                 "target_mod": 1 if h == winner else 0,
             })
 
@@ -460,4 +467,16 @@ if __name__ == "__main__":
         assert abs(s - 1.0) < 1e-9, f"再正規化後はレース内合計が1になるはず: {s}"
     print("renormalize_within_race: 較正後もレース内合計1の制約を正しく復元")
 
+    # PDCA#12回帰テスト: 学習ラベルの既定は真の1着(target)。ハナ差の2着(target=0, target_mod=1)は勝ちにならない。
+    assert LABEL_KEY == "target", "既定の学習ラベルは真の1着"
+    lab_rows = [
+        {"race_id": "L1", "race_date": "2025-01-01", "n_past_races": 3, "odds": 2.0, "target": 1, "target_mod": 1},
+        {"race_id": "L1", "race_date": "2025-01-01", "n_past_races": 3, "odds": 3.0, "target": 0, "target_mod": 1},  # ハナ差の2着
+        {"race_id": "L1", "race_date": "2025-01-01", "n_past_races": 3, "odds": 9.0, "target": 0, "target_mod": 0},
+    ]
+    _, y_true, _, _ = vectorize(lab_rows, ["n_past_races"])
+    _, y_old, _, _ = vectorize(lab_rows, ["n_past_races"], label_key="target_mod")
+    assert list(y_true) == [1.0, 0.0, 0.0], y_true
+    assert list(y_old) == [1.0, 1.0, 0.0], "旧ラベル(再現用)はハナ差の2着も1"
+    print("vectorize: 既定の学習ラベルは真の1着(ハナ差2着は0)、label_key='target_mod'で旧挙動を再現できることを確認")
     print("race_model.py 自己テストすべてOK")
