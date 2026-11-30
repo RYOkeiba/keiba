@@ -115,8 +115,14 @@ def build_windows_once(rows: list[dict], full_history: list[dict]) -> list[dict]
     return built
 
 
-def run_one_scope(rows: list[dict], full_history: list[dict], label: str) -> dict:
-    """全レース版・G3以上限定版、それぞれで3モデル+ベースラインを評価する。"""
+def run_one_scope(rows: list[dict], full_history: list[dict], label: str, min_bets: int = 20) -> dict:
+    """全レース版・G3以上限定版、それぞれで3モデル+ベースラインを評価する。
+
+    min_bets(PDCA#5、2026-11-30追加): PDCA#4で全6系統がSTD比超過(ウィナーズカース疑い)
+    で不採用になった根本原因が、極端に候補数の少ない閾値(例: n_bets=20〜59)を
+    `best_by_sharpe`が選んでしまうことだったため、スコープの規模に応じて
+    十分大きいmin_betsを渡せるようにした(PDCA_LOG.md参照)。
+    """
     print(f"\n{'=' * 70}\n[{label}] 対象行数={len(rows)} レース数={len({r['race_id'] for r in rows})}\n{'=' * 70}")
 
     shrinkages = [0.3, 0.5, 0.7]
@@ -176,7 +182,7 @@ def run_one_scope(rows: list[dict], full_history: list[dict], label: str) -> dic
                   if baseline_sr["reliable"] else "  シャープ=N/A(信頼不可)")
             report["baseline"] = baseline_stats
 
-        grid = run_grid_search(ev_rows, shrinkages, thresholds, stake=100, min_bets=20)
+        grid = run_grid_search(ev_rows, shrinkages, thresholds, stake=100, min_bets=min_bets)
         best = best_by_sharpe(grid)
         print(f"\n  [{model_name}] グリッド探索結果:\n" + "\n".join(
             "  " + line for line in format_table(grid).splitlines()
@@ -227,7 +233,7 @@ def main() -> None:
     years = sorted({r["race_date"][:4] for r in rows_all if r.get("race_date")})
     print(f"[データ] 対象年: {years}")
 
-    report_all = run_one_scope(rows_all, full_history=rows_all, label="全レース版")
+    report_all = run_one_scope(rows_all, full_history=rows_all, label="全レース版", min_bets=200)
 
     rows_g3plus = [r for r in rows_all if r.get("grade") in ("G1", "G2", "G3")]
     n_races_g3plus = len({r["race_id"] for r in rows_g3plus})
@@ -236,7 +242,7 @@ def main() -> None:
         print("⚠️ G3以上のレース数が少なすぎるため(grade補完未実施の可能性)、G3限定版はスキップします。")
         report_g3plus = None
     else:
-        report_g3plus = run_one_scope(rows_g3plus, full_history=rows_all, label="G3以上限定版")
+        report_g3plus = run_one_scope(rows_g3plus, full_history=rows_all, label="G3以上限定版", min_bets=40)
 
     print(f"\n{'=' * 70}\n[PDCA#4 総括]\n{'=' * 70}")
     for report in (report_all, report_g3plus):
