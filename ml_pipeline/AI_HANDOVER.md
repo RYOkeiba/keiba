@@ -1,0 +1,262 @@
+# AI_HANDOVER.md — 別AIセッションへの引き継ぎ用・完全説明書
+
+このドキュメントは、本リポジトリ・本セッションの状況を何も知らない別のAI
+（別のClaude Codeセッション、または他のAIエージェント）が読んで、作業をそのまま
+引き継げるようにするための完全な説明書である。2026-11-30、持ち主の明示的な依頼
+により作成した。以後の更新は、状況が大きく変わった時点で追記すること。
+
+## 目次
+1. [このセッション(Claude Code)自体について](#このセッションclaude-code自体について)
+2. [リポジトリ全体像(本番系とml_pipeline/の関係)](#リポジトリ全体像本番系とml_pipelineの関係)
+3. [ml_pipeline/ システムの全体像](#ml_pipeline-システムの全体像)
+4. [ファイル別の役割詳細](#ファイル別の役割詳細)
+5. [データフロー](#データフロー)
+6. [現在の進捗状況(2026-11-30時点)](#現在の進捗状況2026-11-30時点)
+7. [既知のバグ・教訓(繰り返さないこと)](#既知のバグ教訓繰り返さないこと)
+8. [このセッションで持ち主と確立した運用ルール](#このセッションで持ち主と確立した運用ルール)
+9. [次にやるべきこと](#次にやるべきこと)
+
+---
+
+## このセッション(Claude Code)自体について
+
+- **実行環境**: Anthropicのクラウド型Claude Codeセッション(`claude.ai/code`)。
+  コンテナは使い捨てで、セッション終了・アイドルで破棄される。永続化したい
+  変更は必ずgit commit(+push)すること。
+- **モデル**: `claude-sonnet-5`(Claude Sonnet 5)。effort levelは`high`。
+- **対象リポジトリ**: `https://github.com/RYOkeiba/keiba`(GitHub、
+  `mcp__github__*`ツール経由でアクセス、通常の`gh`/`git`リモート直叩きはできない)。
+- **作業ブランチ**: `ccr-cd15a63f-tfqv8i`。このブランチで作業し、このブランチに
+  のみpushする(他ブランチへの無断pushは禁止)。
+- **クラウド環境(network profile)**: `keiba-netkeiba-backfill`
+  (`environment_id=env_01EV9CnUswepUVbSeyhCorox`)。デフォルト環境には
+  netkeiba系ホストへのアクセス許可が無い(403で確認済み)ため、この専用環境
+  (`race.netkeiba.com`・`db.netkeiba.com`のみ許可)に切り替えて使っている。
+  setup_scriptで`pip install scikit-learn lightgbm`を自動実行する設定が
+  入っている(2026-11-29に持ち主承認済み)。netkeibaへアクセスする別セッションも
+  この環境(か同等の許可を持つ環境)を使うこと。
+- **permission_mode**: `auto`(確認なしで多くの操作を自律実行できるモード)。
+  ただし「お金・本番切替・再起動・sudo・課金・秘密・ルール変更・cron停止・解約」
+  等、リポジトリ全体のCLAUDE.mdが持ち主確認必須と定める操作、および
+  このセッション内で確立した運用ルール(下記7節)は、permission_modeに関わらず
+  常に守ること。
+- **ツール群**: ファイル操作(Read/Write/Edit/Glob/Grep)、Bash(サンドボックス、
+  `run_in_background`で長時間ジョブを裏で回せる)、GitHub操作(`mcp__github__*`)、
+  スケジューリング(`CronCreate`等)、サブエージェント起動(`Agent`)、
+  クラウド環境管理(`mcp__claude-code-remote__*`: `get_environment`/
+  `update_environment`/`create_environment`等)。
+- **このドキュメント自体に含めていないもの**: このセッションの内部システム
+  プロンプトの逐語的な全文。ツール一覧・制約・運用ルールは上記の通り
+  事実として要約しているが、プロンプト原文の転記はしない方針。
+
+## リポジトリ全体像(本番系とml_pipeline/の関係)
+
+リポジトリ全体のルールは`/home/user/keiba/CLAUDE.md`にある。要点:
+
+- このリポジトリの本来の目的は、JRA平地重賞(G3以上)の予想を**仮想投資**で
+  自動運用する本番システム(`data/races/`・`methodology/prediction_prompt.md`)。
+  実際の馬券は買わない。判定日2027-04-30にAI回収率が1番人気単勝を上回るか検証する。
+- 絶対ルール: 馬券・株の実注文禁止、秘密の非表示・非コミット、
+  お金/本番切替/再起動/sudo/課金/秘密/ルール変更/cron停止/解約は持ち主確認必須、
+  発走済みレースへの事後予想禁止、数値はClaudeの暗算でなく`scripts/`の
+  Pythonコード出力を正とする。
+- `methodology/README.md`に「手法変更は1・4・7・10月のみ、最大2箇所、
+  結果10レース以上そろってから」という改訂ゲートがある。
+
+**`ml_pipeline/`(このディレクトリ)は、上記の本番仮想投資サイクルとは別系統の、
+統計的機械学習の実験基盤**として2026-11-29に新規構築した。
+
+- 2026-11-29、持ち主から大規模ML学習サイクルの構築依頼があった際、
+  上記改訂ゲートと抵触する可能性を提示したところ、持ち主は
+  「ゲートを今すぐ超えて本番ロジックとして導入したい」と明示的に回答した
+  (このセッション内のAskUserQuestionでの回答)。これにより、ml_pipeline/の
+  開発自体は改訂ゲート待ちせず進めてよいことになっている。
+- ただし、**本番の予想フロー(`methodology/prediction_prompt.md`)へ実際に
+  組み込む変更を行う際は、その都度持ち主に個別報告すること**
+  (無断で本番手順を書き換えない。CLAUDE.mdの「ルール変更は持ち主確認必須」に準ずる)。
+- `data/races/*/collection.md`・`prediction.md`(判定日の検証対象そのもの)を
+  ml_pipeline/の学習データに混入させることは禁止(再現性・リーク防止のため)。
+  ml_pipeline/は独自に`netkeiba`から履歴データを取得し、独自キャッシュ
+  (`ml_pipeline/.cache/`)に保持している。本番の`data/races/`とは完全に別物。
+
+## ml_pipeline/ システムの全体像
+
+**目的**: netkeibaから取得したJRA過去レース結果(2023〜2025年、3年分)を使い、
+時系列リーク無しの特徴量エンジニアリング→モデル学習→EV/シャープレシオ評価
+→統計的ガードレール付き採用判定、というPDCA(仮説→実装→学習→評価)サイクルを
+何度も回して、「市場オッズに対して統計的優位性のある予測モデルが作れるか」を
+検証するプロジェクト。現時点(2026-11-30)でPDCA#1〜#3までは「有意な優位性は
+見つからず不採用」という結果が出ている(ウィナーズカース対策のガードレールが
+正しく機能した結果であり、バグではない)。PDCA#4(本ドキューム作成時点で実行準備完了)
+は、特徴量拡張+LightGBM導入後の最新サイクル。
+
+**データの出どころ**: netkeiba(`race.netkeiba.com`・`db.netkeiba.com`)から
+実際にHTTPフェッチして取得した実データのみ。合成・推測データをPDCA判断の
+根拠にはしない(自己テストのみ合成データを使う)。
+
+**技術スタック**: Python 3標準ライブラリ + numpy + beautifulsoup4(HTML解析)。
+2026-11-29にscikit-learn・LightGBMを追加導入(環境のsetup_script経由、持ち主承認済み)。
+
+## ファイル別の役割詳細
+
+### データ取得・キャッシュ
+| ファイル | 役割 |
+|---|---|
+| `fetch_historical_results.py` | netkeibaから実際にHTTPフェッチする本体。`parse_race_metadata`(等級grade/クラスclass_level/日付/馬場等をレース結果ページの`<title>`・`RaceData01`・`RaceData02`から抽出)、`parse_race_result_html`(`table#All_Result_Table`にスコープを絞った結果テーブル解析)、`fetch_race_ids_for_date`(`db.netkeiba.com/race/list/{date}/`からJRAのrace_id一覧を取得、`BASHO_CODE_NAMES`(01〜10)で地方競馬を除外)、`backfill()`(日付単位でインクリメンタル保存、中断・再開可能)、`cache_to_feature_rows()`(キャッシュを1走=1行のフラットな行に変換)。 |
+| `run_backfill.py` | `backfill()`をCLIから実行するエントリポイント。`python3 run_backfill.py <start> <end> <request_budget>`。長時間(数時間)のバックグラウンドジョブとして実行する想定。 |
+| `backfill_grade_class.py` | 2023/2025年キャッシュに欠けている`grade`/`class_level`を、**個別レースページの再取得なしに**補完するロジック。`db.netkeiba.com/race/list/{date}/`の日次一覧ページのリンク`title`属性(例:「菊花賞(GI)」「2歳未勝利」)から等級・クラスを抽出し、既存キャッシュの該当レースへ上書き(既存値がある場合は上書きしない)。個別レース結果ページ(13,000件超)ではなく日次一覧(約313日分)だけ再取得すればよいため軽量。 |
+| `run_backfill_grade_class.py` | 上記のCLIエントリポイント。`day_race_index.json`に記録済みの全日付を対象に実行。 |
+| `ml_pipeline/.cache/historical_races.json` | 取得済みレースのキャッシュ本体(race_id→メタ情報+horses配列)。**生HTMLは保持しない**(既知の制約。個別レースページを後から再パースし直すことはできない)。 |
+| `ml_pipeline/.cache/day_race_index.json` | 日付→その日のrace_id一覧のキャッシュ。 |
+| `ml_pipeline/.cache/grade_class_done_dates.json` | `backfill_grade_class.py`が処理済みの日付記録(中断・再実行時の重複防止)。 |
+
+### 特徴量・時系列分割
+| ファイル | 役割 |
+|---|---|
+| `time_series_split.py` | `train_valid_test_split`(日付境界での3分割)、`walk_forward_windows`(複数ウィンドウのウォークフォワード分割)、`assert_no_leak`(リーク検知)、`recency_weights`(半減期ベースの直近重視サンプル重み)。 |
+| `build_features.py` | 核となる特徴量エンジン。`build_feature_matrix(target_rows, history_pool, min_jockey_rides)`が主要API。対象行(target_rows)の各行について、「対象レースの日付より厳密に前」の履歴(history_pool)だけを使って特徴量を作る(リーク防止の根幹)。O(n log n)のbisectインデックスで大規模データでも高速。クラス昇降級・距離/馬場変更・乗替り・脚質・コース補正タイム指標・交互作用項など多数の特徴量を持つ(詳細はファイル冒頭のdocstring参照)。 |
+
+### モデル
+| ファイル | 役割 |
+|---|---|
+| `race_model.py` | レース内softmaxロジスティック回帰(numpyのみ)。`train_race_model`/`predict_proba`。`market_prob_offset`(市場内包確率のlogitを「学習しないオフセット」として計算)+`train_race_model_with_offset`/`predict_proba_with_offset`(市場オフセット残差学習: モデルは市場確率からの"ズレ"だけを学習する)。`fit_temperature_scaling`/`apply_temperature_scaling`/`renormalize_within_race`(確率較正)。`feature_importance`。`DEFAULT_FEATURE_COLUMNS`に特徴量一覧が定義されている。 |
+| `lgb_model.py` | LightGBM版。`train_lgb_model`(市場logitを`init_score`として渡すことで残差学習にできる)、`predict_proba_lgb`(予測時にoffsetを手動加算してsigmoid、レース内で再正規化)、`lgb_fit_predict_with_offset`/`lgb_fit_predict_no_offset`(walk_forward_runner用のアダプタ関数)。 |
+| `walk_forward_runner.py` | `run_walk_forward(records, feature_cols, fit_predict_fn, ...)`: 複数ウィンドウで学習・評価を繰り返し、Test予測をプールして返す汎用ランナー。`fit_predict_fn`としてrace_model.py系・lgb_model.py系のどちらも差し替え可能。`full_history`引数(2026-11-29追加): 対象行を絞り込んでも(例: G3以上限定)、特徴量の履歴には絞り込み前の全データを使えるようにする。 |
+
+### 評価・採用判定
+| ファイル | 役割 |
+|---|---|
+| `ev_sharpe_simulator.py` | `shrink_probability`(市場確率への縮小推定)、`generate_bets_at_threshold`(EV閾値方式、argmaxは使わない)、`evaluate_pdca_adoption`(採用判定: 外れ値除外ROI改善・シャープレシオ改善・ブートストラップ信頼区間・キャリブレーション誤差上限・STD比上限の**全て**を満たさないと不採用)。 |
+| `run_grid_search.py` | shrinkage×EV閾値の全組み合わせを評価するグリッドサーチ。`best_by_sharpe`。 |
+| `scripts/compute_backtest_stats.py`(本番系と共用) | `roi`/`roi_excluding_max_payout`/`sharpe_ratio`/`calibration_bins`/`calibration_error`/`paired_diff_confidence_interval`。数値計算の正はここに置く原則(CLAUDE.md)をml_pipeline/にも適用し、ev_sharpe_simulator.py等はこれを呼び出すだけ。 |
+| `scripts/probability_model.py`(本番系と共用) | `market_implied_probabilities`(オッズから市場内包確率を計算、控除率調整込み)。 |
+
+### PDCA実行スクリプト
+| ファイル | 役割 |
+|---|---|
+| `run_pdca_full.py` | 単一Train/Valid/Test分割でのPDCAサイクル(線形モデルのみ)。PDCA#1〜#3で使用。`grade_filter="G3PLUS"`でG1/G2/G3限定評価が可能。 |
+| `run_pdca4.py` | **最新・本番用**。3年分をウォークフォワードで評価し、①市場オフセット残差線形モデル ②LightGBM(オフセットあり) ③LightGBM(オフセットなし) ④1番人気単勝ベースライン、の4系統を比較。全レース版・G3以上限定版の両方を出力。ウィンドウ毎の特徴量構築をモデル間で共有し重複計算を避ける設計(`build_windows_once`)。実行方法: `python3 run_pdca4.py`。 |
+
+### 段階的収集パイプライン(将来の本番運用向け、現在プレースホルダ)
+| ファイル | 役割 |
+|---|---|
+| `collection_pipeline/config.py` | 対象切替(`ML_PIPELINE_TARGET_MODE`="G1_G3"/"ALL")、Phase1〜3の収集タイミング定数。 |
+| `collection_pipeline/db.py` | SQLiteでの状態管理(`races`テーブル=各フェーズの状態、`fetch_audit`テーブル=取得ログ、`fetched_at < post_time`のリーク監査)。 |
+| `collection_pipeline/phase_windows.py` | 「今、どのレースのどのフェーズを実行すべきか」を判定するロジック。 |
+| `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は**まだ`NotImplementedError`のプレースホルダ**(実HTML検証前のため)。 |
+| `.github/workflows/ml_pipeline_collection.yml` | 5分おきcronでdispatcherを起動するGitHub Actions設定。SQLite状態をactions/cacheで永続化。 |
+
+## データフロー
+
+```
+netkeiba(race.netkeiba.com / db.netkeiba.com)
+  │  fetch_historical_results.backfill()  (run_backfill.py経由)
+  ▼
+ml_pipeline/.cache/historical_races.json  (生データキャッシュ、HTML非保持)
+  │  backfill_grade_class.py  (grade/class_level補完、日次一覧の再取得のみ)
+  ▼
+cache_to_feature_rows()  → 1走=1行のフラット行
+  │  time_series_split.walk_forward_windows()  (時系列ウィンドウ分割)
+  ▼
+build_features.build_feature_matrix(target_rows, history_pool=全データ)
+  │  (リーク防止: 対象行の日付より厳密に前の履歴のみ使用)
+  ▼
+race_model.vectorize() → 標準化済み特徴量行列
+  │
+  ├─ race_model.train_race_model_with_offset / predict_proba_with_offset  (①)
+  ├─ lgb_model.train_lgb_model / predict_proba_lgb (offset有/無)          (②③)
+  └─ (④は市場内包確率そのもの、モデル不要)
+  ▼
+pooled test行(model_prob付き) → ev_sharpe_simulator / run_grid_search
+  ▼
+evaluate_pdca_adoption()  → adopt=True/False + 理由
+```
+
+## 現在の進捗状況(2026-11-30時点)
+
+- **2023年バックフィル**: 完了(3,105レース)。
+- **2024年バックフィル**: 完了(3,174レース取得、208件失敗≒6.5%・主にHTTP 400、
+  障害レース等の既知の許容範囲)。104/104日。
+- **2025年バックフィル**: 完了(3,322レース、このセッション開始前から完了済み)。
+- **合計キャッシュ**: 9,601レース、約116,000〜120,000行(馬×レース)。
+- **2023/2025キャッシュの拡張フィールド充足率確認済み**: `weight_kg`/`passage`/
+  `finish_time_sec`/`last_3f_sec`は全年99〜100%充足。欠けていたのは
+  `grade`/`class_level`のみ(2023/2025で0%、2024の一部取得分のみ3.4%)。
+- **grade/class_level補完**(`run_backfill_grade_class.py`): このドキューム作成時点で
+  実行中(約313日分の日次一覧ページ再取得、2秒レート制限で推定10〜15分)。
+  完了後、G1/G2/G3の等級情報が全年で揃う見込み。
+- **PDCA#4本体(`run_pdca4.py`)**: 実装・バグ修正済み(G3以上限定版でウィンドウが
+  0件の場合にクラッシュしていたバグを修正済み)。grade/class_level補完完了後に
+  本番実行する予定。全レース版は現時点の部分データでのスモークテストで
+  正常動作確認済み(①市場オフセット残差線形モデルの結果は「的中率11.6%・
+  ROI 99.2%・STD比4.9倍で不採用」など、過去のPDCA同様、優位性なしの傾向)。
+  G3以上限定版はgrade補完前のデータでは62レースしかなく、ウィンドウ構築に
+  失敗していた(件数不足ではなく期間の問題。補完後に再評価が必要)。
+- **collection_pipeline/**: 骨格(config/db/phase_windows/dispatcher)は実装・
+  自己テスト済みだが、実際のフェッチ処理(`default_fetch_phase`)は
+  `NotImplementedError`のプレースホルダのまま。`shutuba.html`等の実HTML未検証。
+- **Task一覧**: このセッションのTaskCreate/TaskUpdateで管理(#1〜#39)。
+  本ドキューム作成時点でTask #37(grade/class補完)・#39(PDCA#4)がin_progress、
+  Task #38(shutuba.html検証+collection_pipeline実体化)がpending。
+
+## 既知のバグ・教訓(繰り返さないこと)
+
+1. **O(n²)性能バグ**: `build_feature_matrix`の素朴な実装は大規模データで遅すぎた。
+   bisectインデックス(`_build_sorted_index`/`_past_before`)で解決済み。
+2. **履歴プール飢餓バグ**: target_rowsとhistory_poolを分離しないと、
+   Valid/Testの特徴量生成がTrain期間の履歴を見られず「新馬扱い」になってしまう。
+   `history_pool`パラメータの明示的分離で解決済み。
+3. **共線性/符号反転バグ**: `turf_recent_avg_finish`/`dirt_recent_avg_finish`を
+   別列で持つと互いに排他的すぎて係数が暴れた。`same_surface_recent_avg_finish`
+   (当日のレース馬場に応じて動的に選ぶ単一列)に統合して解決。
+4. **ウィナーズカース誤判定**: `evaluate_pdca_adoption`の初期版は
+   ROI/シャープレシオの符号だけを見ており、的中率6.3%・STD788%という
+   明らかな大穴依存をadopt=Trueと誤判定した。ブートストラップ信頼区間・
+   キャリブレーション誤差上限・STD比上限の3ガードを追加して解決
+   (`data/backtest/kikuka_ev_lesson.md`の実例と同じ罠)。
+5. **bs4の多値クラスコールバックの罠**: `class_=lambda c: ... for x in c`は、
+   `c`が複数値クラスの各トークンを個別の文字列として渡すため、文字列を
+   1文字ずつ反復してしまう。`c.startswith(...)`で直接判定すること。
+6. **NAR(地方競馬)混入**: `db.netkeiba.com/race/list/{date}/`はJRA以外の
+   race_idも同じ形式で返す。`BASHO_CODE_NAMES`(01〜10)でフィルタ必須。
+7. **RapSummary_Table混入**: `tr.HorseList`はレース結果テーブル以外
+   (優勝馬のラップ分析)にも使われている。`table#All_Result_Table`に
+   スコープを絞ること。
+8. **チェックポイント消失リスク**: 長時間バックフィルは日付単位で
+   インクリメンタル保存すること(最後に一括保存だと、タイムアウト等で
+   進捗が丸ごと消える)。
+9. **ウィンドウ0件クラッシュ**(2026-11-30発見): 対象レース数が
+   閾値(30件)を超えていても、`walk_forward_windows`が
+   `min_train_months+test_months`に対して期間が足りないと窓を0件返し、
+   `assert`で落ちる。`run_pdca4.py`では`try/except AssertionError`で
+   そのスコープをスキップするよう修正済み。
+
+## このセッションで持ち主と確立した運用ルール
+
+これらは持ち主がこのセッション内で繰り返し明示した、CLAUDE.mdの記載を
+超える追加の運用ルール。ml_pipeline/を引き継ぐAIは必ず守ること。
+
+1. **git commitは自由に行ってよいが、pushは必ず都度・明示的な承認を得てから**。
+   stop hookや定期チェックの自動フィードバックは承認ではない
+   (「push: 承認」等、持ち主本人の明示的な発言のみが承認)。
+2. **netkeibaへのフェッチは同時に2プロセス以上走らせない**
+   (共有のレート制限への配慮)。何かをバックフィル中は、別のnetkeiba
+   フェッチ処理(grade/class補完、shutuba.html検証等)は完了を待ってから開始する。
+3. **ml_pipeline/は本番の予想フロー(`methodology/prediction_prompt.md`)から
+   完全に隔離する**。本番へ実際に組み込む変更を行う場合は、その都度
+   持ち主へ個別報告する。
+4. 大きな意思決定(改訂ゲートのバイパス、新規重依存ライブラリの導入等)は
+   持ち主の明示的承認を得た上で記録に残す(本README・ml_pipeline/README.md
+   の「持ち主承認の経緯」節参照)。
+
+## 次にやるべきこと
+
+1. `run_backfill_grade_class.py`の完了確認。
+2. `run_pdca4.py`を本番実行(3年分、全レース版+G3以上限定版)。
+   結果(ROI・外れ値除外ROI・STD・95%CI・較正誤差・シャープレシオ・採用判定)を
+   持ち主へ報告。
+3. 最小件数で`race.netkeiba.com/race/shutuba.html?race_id=...`等の実HTMLを
+   取得して構造を確認した上で、`collection_pipeline/dispatcher.py`の
+   `default_fetch_phase`(現在`NotImplementedError`)を実装し、
+   既存の自己テストスイートに回帰が無いことを確認する。
+4. 全工程完了後、ローカルコミット(pushは持ち主の明示承認を得てから)。
