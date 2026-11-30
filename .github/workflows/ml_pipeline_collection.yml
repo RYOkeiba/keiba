@@ -66,7 +66,7 @@ jobs:
           echo "count=$n" >> "$GITHUB_OUTPUT"
 
       - name: Upload new snapshots
-        if: always() && steps.snap.outputs.count != '0'
+        if: always() && steps.snap.outputs.count != '' && steps.snap.outputs.count != '0'
         uses: actions/upload-artifact@v4
         with:
           name: snapshots-${{ github.run_id }}

@@ -408,6 +408,8 @@ def main() -> None:
         cache = load_or_build_cache(args.features, args.refresh)
         print_table(args.features, evaluate_from_cache(cache))
         return
+    print("[注意] --cache-preds無しの従来経路(run_one_scope)は、閾値選定をTest予測で行う探索的診断です"
+          "(PDCA#4〜#7由来、PDCA_LOG参照)。条件選定をValid側に限定した評価は --cache-preds を使うこと。")
 
     cache = load_json_cache(RACE_CACHE_PATH)
     rows_all = cache_to_feature_rows(cache)

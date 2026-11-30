@@ -138,4 +138,9 @@ if __name__ == "__main__":
         assert s3["errors"] and db.get_meta(conn, "last_discovery_at") != (now + timedelta(hours=20)).isoformat()
         print("discover: 取得失敗でもクラッシュせず、次回再試行されることを確認")
         conn.close()
+    # 回帰テスト(2026-11-30監査指摘): 実行環境のTZ(ActionsはUTC)に依らず、now_jst()は常にJST
+    from datetime import timezone
+    utc_plus9 = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=9)
+    assert abs((config.now_jst() - utc_plus9).total_seconds()) < 5, (config.now_jst(), utc_plus9)
+    print("config.now_jst(): UTC+9(JST)であることを確認(runnerがUTCでも発走時刻と比較可能)")
     print("collection_pipeline/discovery.py 自己テストすべてOK")

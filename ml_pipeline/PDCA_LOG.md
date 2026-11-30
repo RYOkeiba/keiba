@@ -250,3 +250,11 @@ Train内側Valid(時系列末尾20%、窓k以前のValid予測のみ)で行い�
 ## 付記: 収集パイプライン(2026-11-30) — PDCAではなく基盤整備
 discovery実装・dispatcher統合・Actionsワークフロー修正(スナップショット永続化、concurrency、
 permissions最小化)を実施。MLの評価結果には影響しない。詳細は`AI_HANDOVER.md`末尾の稼働手順。
+
+### 既知の制約(2026-11-30 leak-reviewer全面監査、PDCA#4〜#7由来・今回の変更範囲外)
+- `run_pdca4.py`の従来経路(`run_one_scope`)と`run_pdca_full.py`は、閾値(shrinkage・EV閾値)をTest予測で
+  選んでいる(Testで選び同じTestで採用判定する楽観バイアス)。採否は常に機械判定(全系統adopt=False)で
+  結論は変わらないが、確証的な検証としては使わないこと。**Valid側のみで選定するのは`--cache-preds`経路**
+  (PDCA#8〜#9)。今後の再評価は`--cache-preds`経路を基準にする。
+- 収集パイプラインのタイムゾーン不整合(runnerがUTCで発走時刻がJST)を同日修正(`config.now_jst()`に統一、
+  回帰テストあり)。

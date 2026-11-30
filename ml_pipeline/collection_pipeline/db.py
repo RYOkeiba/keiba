@@ -11,6 +11,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import config  # noqa: E402
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / ".cache" / "collection" / "pipeline_state.db"
 
@@ -84,7 +88,7 @@ def upsert_race(
             distance_m=COALESCE(excluded.distance_m, races.distance_m),
             updated_at=excluded.updated_at
         """,
-        (race_id, race_date, post_time, grade, basho, surface, distance_m, datetime.now().isoformat()),
+        (race_id, race_date, post_time, grade, basho, surface, distance_m, config.now_jst().isoformat()),
     )
     conn.commit()
 
@@ -105,7 +109,7 @@ def mark_phase_status(conn: sqlite3.Connection, race_id: str, phase: str, status
     column = PHASE_NAME_TO_COLUMN[phase]
     conn.execute(
         f"UPDATE races SET {column} = ?, updated_at = ? WHERE race_id = ?",  # noqa: S608 (列名は固定辞書から)
-        (status, datetime.now().isoformat(), race_id),
+        (status, config.now_jst().isoformat(), race_id),
     )
     conn.commit()
 
@@ -114,7 +118,7 @@ def mark_final_status(conn: sqlite3.Connection, race_id: str, status: str) -> No
     """status: "ok"/"SKIPPED_STALE"。Phase3完了後の最終状態(安全スキップ判定の結果)。"""
     conn.execute(
         "UPDATE races SET final_status = ?, updated_at = ? WHERE race_id = ?",
-        (status, datetime.now().isoformat(), race_id),
+        (status, config.now_jst().isoformat(), race_id),
     )
     conn.commit()
 

@@ -79,7 +79,7 @@ def run_dispatch_cycle(
                 result = {"ok": False, "complete": False, "error": str(e)}
             # fetched_atはフェッチ完了後の実時刻を使う(2026-11-30修正: 以前はnow引数=
             # スケジューラ呼び出し時刻を使っていたが、実際の取得完了時刻を反映していなかった)
-            fetched_at = datetime.now()
+            fetched_at = config.now_jst()
 
             try:
                 db.record_fetch_audit(
@@ -213,10 +213,10 @@ if __name__ == "__main__":
         db_path2 = Path(tmp2) / "test_late.db"
         conn2 = db.connect(db_path2)
 
-        # record_fetch_auditは実際の取得完了時刻(datetime.now())を使うため(2026-11-30修正、
+        # record_fetch_auditは実際の取得完了時刻(config.now_jst())を使うため(2026-11-30修正、
         # 指摘2対応)、post_timeは「本物の現在時刻」より前に設定する必要がある
         # (合成のnowパラメータだけでは再現できない、実時刻を基準にする)。
-        late_post_time = datetime.now() - timedelta(hours=1)
+        late_post_time = config.now_jst() - timedelta(hours=1)
         db.upsert_race(conn2, "race_late", late_post_time.date().isoformat(),
                         post_time=late_post_time.isoformat(), grade="G3")
         db.upsert_race(conn2, "race_normal", late_post_time.date().isoformat(),
@@ -226,7 +226,7 @@ if __name__ == "__main__":
             return {"ok": True, "complete": True}
 
         # 発走時刻を過ぎた時点でdispatchが走った状況を再現する(cronの長時間停止後の再起動等)
-        summary_late = run_dispatch_cycle(conn2, datetime.now(), fetch_phase_fn=mock_fetch_always_ok)
+        summary_late = run_dispatch_cycle(conn2, config.now_jst(), fetch_phase_fn=mock_fetch_always_ok)
 
         assert "race_late" in summary_late["skipped_stale"], (
             f"発走後到達のレースはSKIPPED_STALEになるはず(クラッシュしないはず): {summary_late}"

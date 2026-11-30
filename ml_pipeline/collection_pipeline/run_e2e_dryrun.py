@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db  # noqa: E402
+import config  # noqa: E402
 import phase_windows  # noqa: E402
 import discovery  # noqa: E402
 from dispatcher import run_dispatch_cycle  # noqa: E402
@@ -43,7 +44,7 @@ def main() -> None:
         # 実在するrace_id(202608050611、実HTML検証に使ったもの)を、ドライラン用に
         # 「あと7日で発走する」という架空の近未来post_timeで登録する(discoveryは別途必要、
         # 本ファイルはdispatcher以降の挙動確認が目的のため)。
-        now = datetime.now().replace(microsecond=0)  # 実時刻基準(fetched_atが実時刻のため固定日付だと将来壊れる)
+        now = config.now_jst().replace(microsecond=0)  # 実時刻基準(fetched_atが実時刻のため固定日付だと将来壊れる)
         post_time = now + timedelta(days=7)
         db.upsert_race(conn, "202608050611", post_time.date().isoformat(),
                         post_time=post_time.isoformat(), grade="G1")
@@ -104,7 +105,7 @@ def run_discovery_e2e(cache_dir: Path, probe_html: str) -> None:
     URL側で合わせ、発走時刻はfixtureの15:40のまま(=未来)。"""
     from dispatcher import run_full_cycle
     list_html = (cache_dir / "_racelist_race_20261206.html").read_text(encoding="utf-8", errors="ignore")
-    now = datetime.now().replace(microsecond=0)
+    now = config.now_jst().replace(microsecond=0)
     tomorrow = (now + timedelta(days=1)).strftime("%Y%m%d")
     fetched_urls: list[str] = []
 

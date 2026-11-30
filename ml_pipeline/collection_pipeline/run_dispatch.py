@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import db  # noqa: E402
+import config  # noqa: E402
 import dispatcher  # noqa: E402
 
 
@@ -20,7 +21,7 @@ def main() -> None:
     active_before = db.get_active_races(conn)
     print(f"[run_dispatch] アクティブなレース数: {len(active_before)}")
 
-    summary = dispatcher.run_full_cycle(conn, datetime.now())
+    summary = dispatcher.run_full_cycle(conn, config.now_jst())
     d = summary["discovery"]
     print(f"[run_dispatch] discovery: 実行={d['ran']} 新規/更新登録={d['registered']} エラー={d['errors']}")
 
