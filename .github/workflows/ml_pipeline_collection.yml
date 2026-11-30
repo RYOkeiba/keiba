@@ -1,0 +1,51 @@
+name: ml_pipeline collection dispatcher
+
+# 設計方針(ml_pipeline/README.md・ml_pipeline/collection_pipeline/参照):
+# 既存本番系(data/races/・methodology/)とは完全隔離・ドライラン前提。
+# 5分おき(GitHub Actionsのcronで指定できる最小粒度)にdispatcher.run_dispatch_cycleを
+# 起動し、各レースの発走時刻から見て「今実行すべきフェーズ」だけを処理する。
+# 状態(ml_pipeline/.cache/collection/pipeline_state.db、SQLite)はactions/cacheで
+# 実行間に永続化する(ブランチへの自動コミットは行わない)。
+#
+# ⚠️ 現状の制約: discovery(対象レースの発見・DB登録)とPhase1〜3の実データ取得関数は
+# まだ未実装(collection_pipeline/dispatcher.pyのdocstring参照)。有効化しても
+# 現時点では安全に何もしない(エラーにはならないが収集も進まない)。
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install beautifulsoup4
+
+      # actions/cacheは同一keyの既存キャッシュを上書きしないため、実行ごとに一意な
+      # keyで保存し、restore-keysのprefixマッチで直前の実行分を復元する
+      # (継続的に更新される状態を持たせる場合の標準的な方法)。
+      - name: Restore pipeline state (SQLite)
+        uses: actions/cache/restore@v4
+        with:
+          path: ml_pipeline/.cache/collection/pipeline_state.db
+          key: ml-pipeline-collection-state-${{ github.run_id }}
+          restore-keys: |
+            ml-pipeline-collection-state-
+
+      - name: Run dispatch cycle
+        run: python3 ml_pipeline/collection_pipeline/run_dispatch.py
+
+      - name: Save pipeline state (SQLite)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ml_pipeline/.cache/collection/pipeline_state.db
+          key: ml-pipeline-collection-state-${{ github.run_id }}
