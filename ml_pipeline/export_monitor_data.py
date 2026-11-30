@@ -197,7 +197,7 @@ def build(conn, now: datetime | None = None) -> dict:
     chronicle = []
     log = (Path(__file__).resolve().parent / "PDCA_LOG.md").read_text(encoding="utf-8") if (Path(__file__).resolve().parent / "PDCA_LOG.md").exists() else ""
     for n, title, outcome, mark in CHRONICLE:
-        chronicle.append({"gen": n, "title": title, "outcome": outcome, "mark": mark, "documented": bool(re.search(rf"^## PDCA#{n}\b|^## PDCA#(\d+)(〜|・|、)?.*#{n}", log, re.M)) or n == 4})
+        chronicle.append({"gen": n, "title": title, "outcome": outcome, "mark": mark, "documented": bool(re.search(rf"^## PDCA#{n}\b|^## PDCA#(\d+)(〜|・|、)?.*#{n}", log, re.M))})
     return {
         "meta": {"generated_at": now.isoformat(timespec="seconds"), "disclaimer": DISCLAIMER, "version": 1},
         "hud": {"ai_level": {"generation": GENERATION, "label": f"Lv.{GENERATION}", "title": "AI軍師クロード"},

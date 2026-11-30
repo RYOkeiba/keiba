@@ -383,3 +383,13 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - **PDCA#16**: 内部収集パイプラインへの4大属性(**ラップ展開・当日バイアス・時系列オッズ歪み・騎手2〜3着率**)と収集深度Lv.1〜3の**自動切替**の実装・リーク監査。
 - **PDCA#17**: 深予想エンジン(市場残差学習＋着順役割別マルチヘッド＋2段階展開推論)の実装とバックテスト評価。
 - 補足: PDCA#14(三連単2着固定)は実装済みで、払戻データ取得の完了待ち(評価保留。`PDCA_LOG.md`参照)。
+
+## PDCA#15 完了: レース別DB・自己分析・モニター(2026-11-30)
+- `race_db.py`(SQLite: races/race_entries/race_bets_and_results/race_notes/race_postmortems/evolution_backlog+補助depth_ledger/depth_history、`.cache/race_db.sqlite`、gitignore)、
+  `postmortem_analyzer.py`(診断タグ・不足属性・収集深度の自動引き上げ・進化バックログ起票。昇格は`race_db.promote`が「リーク監査・ガードレール・オーナー承認」を要求)、
+  `export_monitor_data.py`(→`monitor/public/dashboard_data.json`)。いずれも`--selftest`あり。更新手順: `python3 race_db.py --ingest-backtest && python3 postmortem_analyzer.py --run && python3 export_monitor_data.py`。
+- `monitor/`: React+Vite+Tailwind。`npm install && npm run build`、`python3 -m http.server 4173 --directory dist`で配信、E2E: `node e2e/e2e.mjs http://127.0.0.1:4173/ <画像出力先>`(Chromium 390×844、117検査)。
+  構成: 常設HUD+相棒クロード(SVG・表情差分・タップで詳細)、ボトムナビ5タブ(進行・予想・戦績・収支・進化)、レース詳細ボトムシート(3セクション)。
+- **範囲と制約**: 画面はバックテスト(過去データ)で、実戦は未連携。未来レースには予想・結果を出さない。静的スナップショット。ラップ等は未収集(PDCA#16)。
+- **所見(要対応)**: 収集深度の引き上げが過去データで全14条件Lv.3に飽和した(閾値が緩い)。PDCA#16で基準率との比較に見直す(新しい事前登録が必要)。
+- 公開・運用: モニターは静的ファイルなので、任意の静的ホスティングで配信できる(公開・外部サービスへの配置は持ち主確認事項)。

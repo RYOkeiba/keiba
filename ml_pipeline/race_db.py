@@ -271,7 +271,7 @@ def parse_upcoming_list(html: str, ymd: str) -> list[dict]:
         m = re.search(r'<span class="ItemTitle">([^<]*)</span>', chunk)
         out.append({"race_id": r["race_id"], "race_date": r["race_date"], "post_time": r["post_time"], "basho": r["basho"],
                     "race_no": int(r["race_id"][-2:]), "race_name": m.group(1).strip() if m else None, "grade": r["grade"],
-                    "class_level": None, "surface": r["surface"], "distance_m": r["distance_m"], "head_count": None,
+                    "class_level": None, "surface": {"芝": "turf", "ダート": "dirt"}.get(r["surface"], r["surface"]), "distance_m": r["distance_m"], "head_count": None,
                     "status": "upcoming", "source": "collection"})
     return out
 
@@ -366,6 +366,7 @@ def selftest() -> None:
     if fx.exists():
         up = parse_upcoming_list(fx.read_text(encoding="utf-8", errors="ignore"), "20261206")
         assert len(up) == 1 and up[0]["race_name"] == "チャンピオン" and up[0]["grade"] == "G1" and up[0]["status"] == "upcoming", up
+        assert up[0]["surface"] == "dirt", "出走予定の馬場は他の行と同じturf/dirtに正規化する(日本語表記のままだと条件キー・画面表示が壊れる)"
     print("race_db.py 自己テストOK(スキーマ・冪等・外部キー/CHECK・深度台帳・バックログと昇格ゲート・印と能力・出走予定)")
 
 
