@@ -8,7 +8,7 @@ PDCA#4での比較対象(LightGBM、オフセットあり/なし)として追加
 
 実装方針:
 - レース内softmaxではなく、LightGBMの標準的な objective="binary" で
-  target_modを直接学習する(1レース内で複数馬が同時に「勝ち」ラベルを持つ構造に
+  学習ラベル(race_model.LABEL_KEY、既定=真の1着)を直接学習する(1レース内で複数馬が同時に「勝ち」ラベルを持つ構造に
   木モデル用の特別な損失関数を組むのは過剰と判断し、業界で実務的に広く使われる
   「独立二値分類→予測後にレース内で正規化」方式を採用)。
 - 市場暗黙確率のlogitは lgb.Dataset の init_score として渡す(学習時の残差学習の基準)。
@@ -69,7 +69,7 @@ def train_lgb_model(
     params: dict | None = None,
     num_boost_round: int = 100,
 ):
-    """target_modを独立二値分類として学習する。offsetを渡すと市場logitを
+    """学習ラベル(race_model.LABEL_KEY)を独立二値分類として学習する。offsetを渡すと市場logitを
     init_scoreとして与える残差学習になる(offset=Noneなら通常のLightGBM)。
     """
     _require_lgb()
@@ -196,6 +196,7 @@ if __name__ == "__main__":
                 "days_since_last_race": 30, "body_weight_diff_last": 0,
                 "win_rate_lifetime": 1.0 / avg_finish[h], "jockey_course_win_rate": None,
                 "draw": h + 1, "odds": float(noisy_odds[h]),
+                "target": 1 if h == winner else 0,
                 "target_mod": 1 if h == winner else 0,
             })
             race_ids_all.append(race_id)

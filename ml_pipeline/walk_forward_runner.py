@@ -137,6 +137,7 @@ if __name__ == "__main__":
                     "time_diff_sec": 0.0 if h == winner else 0.5,
                     "n_past_races": 3, "avg_finish_last3": float(avg_finish[h]),
                     "win_rate_lifetime": 1.0 / avg_finish[h],
+                    "target": 1 if h == winner else 0,
                     "target_mod": 1 if h == winner else 0,
                 })
 
