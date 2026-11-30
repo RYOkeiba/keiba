@@ -30,13 +30,21 @@ except ImportError:
     lgb = None
 
 sys.path.insert(0, os.path.dirname(__file__))
-from race_model import market_prob_offset, renormalize_within_race, vectorize  # noqa: E402
+from race_model import (  # noqa: E402
+    apply_temperature_scaling,
+    fit_temperature_scaling,
+    market_prob_offset,
+    renormalize_within_race,
+    vectorize,
+)
 
 DEFAULT_LGB_PARAMS = {
     "objective": "binary",
     "verbosity": -1,
-    "num_leaves": 15,
-    "min_data_in_leaf": 30,  # 小サンプルでの過学習対策(ウィナーズカース対策の一環)
+    "num_leaves": 7,  # PDCA#6(2026-11-29発見: STD比がガードレール超過)で15→7に強化
+    "min_data_in_leaf": 100,  # 同上、30→100(小サンプルのリーフ分割による過信確率を抑制)
+    "lambda_l1": 1.0,  # PDCA#6で新規追加(リーフの極端な出力値を縮小)
+    "lambda_l2": 1.0,
     "learning_rate": 0.05,
     "feature_fraction": 0.8,
     "bagging_fraction": 0.8,
@@ -96,26 +104,60 @@ def lgb_feature_importance(booster, feature_columns: list[str]) -> list[dict]:
     return sorted(rows, key=lambda r: -r["gain"])
 
 
+def _split_calibration_tail(train_matrix: list[dict], calib_fraction: float = 0.2) -> tuple[list[dict], list[dict]]:
+    """Train期間内の日付でソートし、直近calib_fraction分を較正用のスライスとして
+    切り出す(PDCA#6、2026-11-30追加)。Testには一切触れない「内側のValid」として使う
+    (持ち主指示「パラメータ探索はValid/内側CVのみ」を遵守するため)。
+    """
+    dates_sorted = sorted({r["race_date"] for r in train_matrix})
+    if len(dates_sorted) < 5:
+        return train_matrix, []  # 日数が少なすぎる窓では較正スライスを作らない(安全側)
+    cutoff_idx = max(1, int(len(dates_sorted) * (1 - calib_fraction)))
+    cutoff_date = dates_sorted[cutoff_idx]
+    fit_rows = [r for r in train_matrix if r["race_date"] < cutoff_date]
+    calib_rows = [r for r in train_matrix if r["race_date"] >= cutoff_date]
+    return fit_rows, calib_rows
+
+
 def _fit_predict(train_matrix, test_matrix, feature_cols, recency_half_life_days, use_offset: bool):
     """walk_forward_runner.run_walk_forwardに注入できる形のfit_predict_fn。
     use_offset=Trueなら市場logitオフセット残差学習、Falseなら素のLightGBM。
+
+    PDCA#6(2026-11-30、STD比がガードレール超過していた問題への対処)で、
+    Train期間内の直近20%を較正用スライスとして切り出し、そこでtemperature
+    scaling(race_model.fit_temperature_scaling)のパラメータを学習してからTestへ
+    適用するようにした(過信した極端な確率を抑え、EV閾値方式での賭けの分散を
+    下げる狙い。Testデータは較正パラメータの学習に一切使わない)。
     """
     from time_series_split import recency_weights
 
-    X_train, y_train, race_ids_train, fit_stats = vectorize(train_matrix, feature_cols)
+    fit_rows, calib_rows = _split_calibration_tail(train_matrix)
+
+    X_fit, y_fit, race_ids_fit, fit_stats = vectorize(fit_rows, feature_cols)
     X_test, y_test, race_ids_test, _ = vectorize(test_matrix, feature_cols, fit_stats=fit_stats)
 
-    offset_train = market_prob_offset(train_matrix, race_ids_train) if use_offset else None
+    offset_fit = market_prob_offset(fit_rows, race_ids_fit) if use_offset else None
     offset_test = market_prob_offset(test_matrix, race_ids_test) if use_offset else None
 
     sample_weights = None
     if recency_half_life_days is not None:
-        dates = [r["race_date"] for r in train_matrix]
+        dates = [r["race_date"] for r in fit_rows]
         as_of = max(dates)
         sample_weights = np.array(recency_weights(dates, as_of, recency_half_life_days))
 
-    booster = train_lgb_model(X_train, y_train, offset=offset_train, sample_weights=sample_weights)
-    return predict_proba_lgb(booster, X_test, race_ids_test, offset=offset_test)
+    booster = train_lgb_model(X_fit, y_fit, offset=offset_fit, sample_weights=sample_weights)
+    proba_test_raw = predict_proba_lgb(booster, X_test, race_ids_test, offset=offset_test)
+
+    if not calib_rows:
+        return proba_test_raw  # 較正スライスが作れなかった窓(日数不足)はそのまま返す
+
+    X_calib, y_calib, race_ids_calib, _ = vectorize(calib_rows, feature_cols, fit_stats=fit_stats)
+    offset_calib = market_prob_offset(calib_rows, race_ids_calib) if use_offset else None
+    proba_calib = predict_proba_lgb(booster, X_calib, race_ids_calib, offset=offset_calib)
+
+    temp_a, temp_b = fit_temperature_scaling(proba_calib, y_calib)
+    proba_test_calibrated = apply_temperature_scaling(proba_test_raw, temp_a, temp_b)
+    return renormalize_within_race(proba_test_calibrated, race_ids_test)
 
 
 def lgb_fit_predict_with_offset(train_matrix, test_matrix, feature_cols, recency_half_life_days):
@@ -146,9 +188,10 @@ if __name__ == "__main__":
         avg_finish = [rng.uniform(1, 10) for _ in range(n_horses)]
         winner = avg_finish.index(min(avg_finish))
         noisy_odds = [af * rng.uniform(0.8, 1.6) * 2.0 + 1.0 for af in avg_finish]
+        race_date = f"2025-{(race_i // 28) % 12 + 1:02d}-{race_i % 28 + 1:02d}"
         for h in range(n_horses):
             synth_matrix.append({
-                "race_id": race_id, "horse_id": f"{race_id}_h{h}",
+                "race_id": race_id, "race_date": race_date, "horse_id": f"{race_id}_h{h}",
                 "n_past_races": 3, "avg_finish_last3": float(avg_finish[h]),
                 "days_since_last_race": 30, "body_weight_diff_last": 0,
                 "win_rate_lifetime": 1.0 / avg_finish[h], "jockey_course_win_rate": None,
@@ -195,5 +238,33 @@ if __name__ == "__main__":
         f"人工データで最も強い説明変数のはずの特徴量が重要度1位に来ていない: {importance[:3]}"
     )
     print(f"lgb_feature_importance 上位3: {importance[:3]}")
+
+    # PDCA#6(2026-11-30追加): _split_calibration_tailとlgb_fit_predict_*(内部較正込み)の自己テスト
+    dates_sorted = sorted({r["race_date"] for r in synth_matrix})
+    fit_rows, calib_rows = _split_calibration_tail(synth_matrix, calib_fraction=0.2)
+    assert fit_rows and calib_rows, "80レース分の人工データなら較正スライスが作れるはず"
+    assert max(r["race_date"] for r in fit_rows) < min(r["race_date"] for r in calib_rows), (
+        "fit_rowsは較正スライスより厳密に前の日付のみのはず(リーク無し)"
+    )
+    print(f"_split_calibration_tail: {len(dates_sorted)}日分からfit={len(fit_rows)}行/"
+          f"calib={len(calib_rows)}行に分割、日付の前後関係リーク無しを確認")
+
+    # train/testに分割し、lgb_fit_predict_with_offset/no_offsetが例外なく動作し、
+    # レース内で合計1になる予測を返すことを確認(較正込みの統合動作確認)
+    train_cut, test_cut = dates_sorted[60], dates_sorted[60]
+    train_matrix_wf = [r for r in synth_matrix if r["race_date"] < train_cut]
+    test_matrix_wf = [r for r in synth_matrix if r["race_date"] >= test_cut]
+    assert train_matrix_wf and test_matrix_wf
+
+    for fn, label in [(lgb_fit_predict_with_offset, "offset有"), (lgb_fit_predict_no_offset, "offset無")]:
+        proba_wf = fn(train_matrix_wf, test_matrix_wf, DEFAULT_FEATURE_COLUMNS, None)
+        assert len(proba_wf) == len(test_matrix_wf)
+        race_ids_wf = [r["race_id"] for r in test_matrix_wf]
+        for idx in _race_groups(race_ids_wf)[:5]:
+            idx_arr = np.array(idx)
+            s = proba_wf[idx_arr].sum()
+            assert abs(s - 1.0) < 1e-6, f"較正後もレース内合計1になるはず({label}): {s}"
+        print(f"lgb_fit_predict_{'with' if label=='offset有' else 'no'}_offset: "
+              f"内部較正込みで動作し、レース内合計1を確認({label})")
 
     print("lgb_model.py 自己テストすべてOK")
