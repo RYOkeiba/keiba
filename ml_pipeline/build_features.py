@@ -9,7 +9,8 @@
   (methodology/collection_spec.mdの「未取得（理由）」表記ルールと同じ思想。
   AIが勝手に代用値を作ると、そのレコードが「本当に0点だった」のか
   「取得できなかった」のか区別できなくなるため)。
-- target_mod はタイム差0.0秒の同着を1着と同様に扱う(ユーザー依頼セクション3)。
+- target_mod はタイム差0.0秒の同着を1着と同様に扱う(ユーザー依頼セクション3)。ただしハナ・アタマ差の2着も1扱いになるため、
+  学習/評価ラベルと履歴の勝率特徴量は既定で真の1着(target)を使う(PDCA#12〜#13、HISTORY_WIN_LABEL参照)。
 
 入力データモデル(1行=1頭の1走。実データ化は fetch_historical_results.py の担当):
     {
@@ -117,6 +118,17 @@ def target_mod(row: dict) -> int:
     return 0
 
 
+# 履歴特徴量(過去勝率系)の「勝ち」定義(PDCA#13、2026-11-30): 既定は真の1着(`target`、finish_position==1)。
+# 旧定義`target_mod`はタイム差0.0秒のハナ・アタマ差の2着も勝ちに数える(PDCA#11発見)ため、既定を"target"へ変更。
+# 旧結果の再現にだけ"target_mod"へ切り替える(run_pdca4.pyの--hist-label mod)。呼び出し時に参照する。
+HISTORY_WIN_LABEL = "target"
+
+
+def history_win(row: dict) -> int:
+    """履歴行(過去走)の勝ちフラグ。HISTORY_WIN_LABELで真の1着/旧定義を切り替える。"""
+    return target_mod(row) if HISTORY_WIN_LABEL == "target_mod" else target(row)
+
+
 def assert_no_leak(history_rows: list[dict], as_of_date: str, date_key: str = "race_date") -> None:
     """特徴量生成に使う履歴行が、すべて対象日付より前であることを強制する監査。
     違反があれば即座にAssertionErrorで止める(ユーザー依頼「監査ログを強制する」に対応)。
@@ -197,7 +209,7 @@ def _horse_form_from_past(past: list[dict], as_of_date: str, today_row: dict | N
     if last_bw_diff is None:
         missing["body_weight_diff_last"] = "未取得（未発表）"
 
-    wins = sum(target_mod(r) for r in past)
+    wins = sum(history_win(r) for r in past)
     features["win_rate_lifetime"] = wins / len(past)
 
     surface = today_row.get("surface") if today_row else None
@@ -287,14 +299,14 @@ def horse_form_features(all_rows: list[dict], horse_id: str, as_of_date: str,
 
 
 def _win_rate_from_past(past: list[dict], min_rides: int) -> tuple[float | None, int]:
-    """既にフィルタ済みのpastからtarget_modの勝率を計算する(計算ロジック本体)。
+    """既にフィルタ済みのpastから勝率(勝ち定義はhistory_win、既定=真の1着)を計算する(計算ロジック本体)。
     サンプル不足ならNoneを返す(data/backtest/kikuka_ev_lesson.mdの教訓=
     小サンプル統計のウィナーズカース対策)。
     """
     n = len(past)
     if n < min_rides:
         return None, n
-    return sum(target_mod(r) for r in past) / n, n
+    return sum(history_win(r) for r in past) / n, n
 
 
 def _win_rate_feature_dict(past: list[dict], min_rides: int, feature_prefix: str) -> tuple[dict, dict]:
@@ -533,6 +545,12 @@ def build_feature_matrix(
 
 if __name__ == "__main__":
     import time
+
+    # PDCA#13: 履歴の勝ち定義の既定は真の1着。以下の既存テストは「タイム差0.0秒の2着も勝ち」という旧仕様の
+    # fixtureと期待値(win_rate_lifetime=2/3等)を検証しているため、期待値は書き換えずに旧モードで実行する。
+    # 新仕様(既定)の期待値は、末尾の「PDCA#13」ブロックで別に検証する。
+    assert HISTORY_WIN_LABEL == "target", "履歴の勝ち定義の既定は真の1着"
+    HISTORY_WIN_LABEL = "target_mod"
 
     # 自己テスト用の合成データ(実データはfetch_historical_results.pyの担当)。
     # 馬Aは3走、馬Bは0走(新馬)という前提で、リーク無し・欠損明示を確認する。
@@ -778,5 +796,30 @@ if __name__ == "__main__":
     )
     assert "course_adjusted_speed_index" in small_matrix[0]["missing_reasons"]
     print("course_adjusted_speed_index: サンプル不足(11件<20件)ではNone(未取得)になることを確認")
+
+    # PDCA#13: 履歴の勝ち定義を真の1着(既定)に戻して検証する。fixtureの馬Aは
+    # r1=3着, r2=1着, r3=2着(time_diff 0.0秒のハナ差) → 旧定義では2/3勝、真の1着では1/3勝。
+    HISTORY_WIN_LABEL = "target"
+    feats_true, _ = horse_form_features(rows, "A", "2023-04-01", today_row=today_row_a4)
+    assert feats_true["win_rate_lifetime"] == 1 / 3, f"真の1着ならハナ差の2着(r3)は勝ちに数えず1/3のはず: {feats_true}"
+    # 騎手j1(tokyo_turf_1600: r1=3着, r2=1着)・調教師t1(同)はr3を含まないので不変(1/2)
+    jt, _ = jockey_course_stats(rows, "j1", "tokyo_turf_1600", "2023-04-01", min_rides=2)
+    tt, _ = trainer_course_stats(rows, "t1", "tokyo_turf_1600", "2023-04-01", min_rides=2)
+    assert jt["jockey_course_win_rate"] == 1 / 2 and tt["trainer_course_win_rate"] == 1 / 2
+    # 騎手j2(r3のみ: 2着・time_diff 0.0)はmin_rides=1でのコース別勝率: 旧定義1.0、真の1着0.0
+    j2_true, _ = jockey_course_stats(rows, "j2", "tokyo_dirt_1600", "2023-04-01", min_rides=1)
+    assert j2_true["jockey_course_win_rate"] == 0.0, j2_true
+    HISTORY_WIN_LABEL = "target_mod"
+    j2_old, _ = jockey_course_stats(rows, "j2", "tokyo_dirt_1600", "2023-04-01", min_rides=1)
+    assert j2_old["jockey_course_win_rate"] == 1.0, "旧モード(再現用)ではハナ差の2着も勝ち"
+    HISTORY_WIN_LABEL = "target"
+    matrix_true = build_feature_matrix(rows, min_jockey_rides=2)
+    a4_true = next(m for m in matrix_true if m["race_id"] == "r4" and m["horse_id"] == "A")
+    assert abs(a4_true["class_change_x_win_rate"] - 1 / 3) < 1e-9, a4_true["class_change_x_win_rate"]
+    assert a4_true["target"] == 1 and a4_true["target_mod"] == 1, "目的変数列は両方残る(再現用)"
+    # 未来情報の混入が無いこと: 履歴勝率は対象日より厳密に前の行のみ(r4自身=1着を数えていない)
+    assert a4_true["win_rate_lifetime"] == 1 / 3, "対象走r4自身(1着)を履歴の勝ちに数えてはいけない"
+    print("PDCA#13: 履歴勝率は既定で真の1着(馬A 1/3、旧モードで2/3)、騎手・調教師・交互作用項も追随、対象走自身は含まれないことを確認")
+    HISTORY_WIN_LABEL = "target"
 
     print("build_features.py 自己テストすべてOK")

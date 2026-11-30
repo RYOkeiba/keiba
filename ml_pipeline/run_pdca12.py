@@ -4,6 +4,7 @@
 3系統(補正幅の分解のため):
   A: 旧モデル(旧ラベル学習)×旧評価ラベル   = 報告済み値の再現(#8/#10。#11はAなし)
   B: 旧モデル(旧ラベル学習)×真の1着で評価  = 評価の是正のみ(旧キャッシュを紐付けで再評価)
+  D: (PDCA#13) Cに加え履歴の勝率特徴量も真の1着に統一(`--hist-label win`で学習したキャッシュが必要)
   C: 新モデル(真の1着で学習)×真の1着で評価 = 完全是正(`python3 run_pdca4.py --cache-preds --features pdca9 --label win`で学習したキャッシュが必要)
 再評価の検定(事前登録): #8上限Valid選定(12) + #10条件絞り込み(54) + #11券種(18、Aなし) = 84。再学習・新規仮説は無し。
 使い方: python3 run_pdca12.py [--systems A,B,C] [--json out.json] / --selftest
@@ -26,6 +27,9 @@ import run_pdca11  # noqa: E402
 
 SYSTEMS = {"A": ("mod", "mod"), "B": ("mod", "win"), "C": ("win", "win")}  # (学習ラベル, 評価ラベル)
 FEATURES = "pdca9"
+# PDCA#13: 履歴特徴量の勝ち定義まで真の1着へ統一した系統D(学習・評価ラベルはCと同じ)。A〜Cの履歴ラベルは旧定義(mod)。
+SYSTEMS_13 = {"D": ("win", "win")}
+HIST_OF = {"A": "mod", "B": "mod", "C": "mod", "D": "win"}
 
 
 def _set_eval(label: str) -> None:
@@ -34,14 +38,15 @@ def _set_eval(label: str) -> None:
 
 def run_system(name: str) -> dict:
     """1系統の84(Aは66)検定を実行し、{検定キー: {roi, base_roi, adopt, ci_low, ci_high, n}}を返す。"""
-    train_label, eval_label = SYSTEMS[name]
-    path = run_pdca4.preds_cache_path(FEATURES, train_label)
+    train_label, eval_label = {**SYSTEMS, **SYSTEMS_13}[name]
+    hist = HIST_OF[name]
+    path = run_pdca4.preds_cache_path(FEATURES, train_label, hist)
     if not path.exists():
         raise SystemExit(f"系統{name}の予測キャッシュ({path.name})が無い。先に`python3 run_pdca4.py --cache-preds "
-                         f"--features {FEATURES} --label {train_label}`で学習すること(約33分)")
+                         f"--features {FEATURES} --label {train_label} --hist-label {hist}`で学習すること(約25〜33分)")
     _set_eval(eval_label)
     out: dict[str, dict] = {}
-    cache = run_pdca4.load_or_build_cache(FEATURES, False, train_label)
+    cache = run_pdca4.load_or_build_cache(FEATURES, False, train_label, hist)
     base_by_scope: dict[str, float] = {}
     for r in run_pdca4.evaluate_from_cache(cache):
         if r["model"].startswith("ベースライン"):
@@ -52,7 +57,7 @@ def run_system(name: str) -> dict:
         out[f"#8|{r['scope']}|{r['model']}|{r['variant']}"] = {
             "roi": r["roi"], "base_roi": base_by_scope[r["scope"]], "adopt": r["adopt"],
             "ci_low": r.get("ci_low"), "ci_high": r.get("ci_high"), "n": r["n_bets"]}
-    for r in run_pdca10.run(FEATURES, train_label):
+    for r in run_pdca10.run(FEATURES, train_label, hist):
         key = f"#10|{r['hyp']}|{r['model']}"
         if "roi" in r:
             out[key] = {"roi": r["roi"], "base_roi": r["base_roi"], "adopt": r["adopt"],
@@ -61,7 +66,7 @@ def run_system(name: str) -> dict:
             out[key] = {"roi": None, "base_roi": None, "adopt": False, "ci_low": None, "ci_high": None,
                         "n": r["n_bets"], "uncomputable": r.get("note", "算出不能")}
     if name != "A":  # #11の払戻評価は評価ラベルに依存しない(較正誤差のみ真の1着)。Aは該当なし
-        rh, payouts, surface_of, _, _ = run_pdca11.load_inputs(FEATURES, train_label)
+        rh, payouts, surface_of, _, _ = run_pdca11.load_inputs(FEATURES, train_label, hist)
         rows, _ = run_pdca11.evaluate(rh, payouts, surface_of)
         for r in rows:
             if "roi" in r:
@@ -108,6 +113,16 @@ def summarize(results: dict[str, dict]) -> str:
         d = [(results["B"][k]["roi"] - results["C"][k]["roi"]) for k in common]
         lines.append(f"**学習ラベル是正の効果 ROI(B)-ROI(C)**(共通{len(common)}検定): 平均{sum(d)/len(d)*100:+.1f}pt "
                      f"(最小{min(d)*100:+.1f}〜最大{max(d)*100:+.1f})")
+    if "C" in results and "D" in results:  # PDCA#13: 履歴ラベル是正の効果(同一検定のペア、算出可能なもののみ)
+        for family in ("#8", "#10", "#11"):
+            ks = [k for k in results["C"] if k in results["D"] and fam(k) == family
+                  and results["C"][k]["roi"] is not None and results["D"][k]["roi"] is not None]
+            if ks:
+                d = sorted((results["D"][k]["roi"] - results["D"][k]["base_roi"])
+                           - (results["C"][k]["roi"] - results["C"][k]["base_roi"]) for k in ks)
+                med = d[len(d) // 2] if len(d) % 2 else (d[len(d) // 2 - 1] + d[len(d) // 2]) / 2
+                lines.append(f"**履歴ラベル是正の効果 D−C (ROI−基準の差)** {family}(共通{len(ks)}検定): "
+                             f"平均{sum(d) / len(d) * 100:+.1f}pt、中央値{med * 100:+.1f}pt(最小{d[0] * 100:+.1f}〜最大{d[-1] * 100:+.1f})")
     for s, res in results.items():
         hits = [(k, v) for k, v in res.items() if v["adopt"]]
         if hits:
@@ -137,12 +152,22 @@ def selftest() -> None:
     assert "| B | 2(1) |" in txt2, txt2  # #10の登録検定数2(y,z)のうち算出不能1(z)を明示
     assert "Bonferroni(×3)" in txt2, "算出不能も分母に含める(登録検定数: x,y,zの3件)"
     assert SYSTEMS == {"A": ("mod", "mod"), "B": ("mod", "win"), "C": ("win", "win")}
+    # PDCA#13: 系統D(履歴ラベルも真の1着)とCのペア比較
+    assert SYSTEMS_13 == {"D": ("win", "win")} and HIST_OF == {"A": "mod", "B": "mod", "C": "mod", "D": "win"}
+    cd = {"C": {"#8|x": {"roi": 0.80, "base_roi": 0.78, "adopt": False, "ci_low": -.1, "ci_high": .1, "n": 5},
+                "#8|w": {"roi": 0.70, "base_roi": 0.78, "adopt": False, "ci_low": -.1, "ci_high": .1, "n": 5},
+                "#8|u": {"roi": None, "base_roi": None, "adopt": False, "ci_low": None, "ci_high": None, "n": 0, "uncomputable": "x"}},
+          "D": {"#8|x": {"roi": 0.84, "base_roi": 0.78, "adopt": False, "ci_low": -.1, "ci_high": .1, "n": 5},
+                "#8|w": {"roi": 0.74, "base_roi": 0.78, "adopt": False, "ci_low": -.1, "ci_high": .1, "n": 5},
+                "#8|u": {"roi": None, "base_roi": None, "adopt": False, "ci_low": None, "ci_high": None, "n": 0, "uncomputable": "x"}}}
+    t3 = summarize(cd)
+    assert "D−C" in t3 and "共通2検定" in t3 and "平均+4.0pt" in t3, t3  # 算出不能(u)は除く。差=+4pt, +4pt
     print("run_pdca12.py 自己テストOK(系統定義・概算p・補正幅の集計)")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--systems", default="A,B,C")
+    ap.add_argument("--systems", default="A,B,C,D")
     ap.add_argument("--json")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()

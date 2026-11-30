@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 from build_features import build_feature_matrix  # noqa: E402
 import race_model  # noqa: E402  (LABEL_KEYを学習時に切り替えるためモジュールとしてimport)
+import build_features  # noqa: E402  (HISTORY_WIN_LABELを学習時に切り替えるためモジュールとしてimport)
 from race_model import DEFAULT_FEATURE_COLUMNS  # noqa: E402
 from label_fix import ensure_true_labels  # noqa: E402
 from time_series_split import walk_forward_windows  # noqa: E402
@@ -295,38 +296,43 @@ def compute_preds_for_scope(rows, full_history, feature_cols, label) -> dict | N
 LABEL_TO_KEY = {"win": "target", "mod": "target_mod"}  # 学習ラベル: 真の1着 / 旧(タイム差0.0秒も勝ち)
 
 
-def preds_cache_path(tag: str, label: str = "win") -> Path:
-    """学習ラベルごとのキャッシュパス。旧ラベル(mod)は従来のpreds_<tag>.jsonのまま(再現用)。"""
-    return CACHE_DIR / (f"preds_{tag}.json" if label == "mod" else f"preds_{tag}_{label}.json")
+def preds_cache_path(tag: str, label: str = "win", hist: str = "mod") -> Path:
+    """学習ラベル・履歴ラベル別のキャッシュパス(関数の既定hist="mod"は後方互換。CLIの既定は--hist-label win)。
+    旧(学習=mod・履歴=mod)は従来のpreds_<tag>.json、
+    学習=win・履歴=modはpreds_<tag>_win.json(PDCA#12のC)、履歴=winは末尾に`_hwin`(PDCA#13)。"""
+    stem = f"preds_{tag}" + ("" if label == "mod" else f"_{label}") + ("_hwin" if hist == "win" else "")
+    return CACHE_DIR / f"{stem}.json"
 
 
-def load_or_build_cache(tag: str, refresh: bool, label: str = "win") -> dict:
-    path = preds_cache_path(tag, label)
+def load_or_build_cache(tag: str, refresh: bool, label: str = "win", hist: str = "mod") -> dict:
+    path = preds_cache_path(tag, label, hist)
     feature_cols = FEATURE_SETS[tag]
     if path.exists() and not refresh:
         cache = json.loads(path.read_text(encoding="utf-8"))
         assert cache["meta"]["feature_cols"] == feature_cols, "キャッシュの特徴量列が現在の設定と不一致(--refreshで再生成)"
         assert cache["meta"].get("label", "mod") == label, "キャッシュの学習ラベルが指定と不一致"
-        print(f"[キャッシュ] {path.name} を読み込み(再学習なし、学習ラベル={label})")
+        assert cache["meta"].get("history_label", "mod") == hist, "キャッシュの履歴ラベル(過去勝率の定義)が指定と不一致"
+        print(f"[キャッシュ] {path.name} を読み込み(再学習なし、学習ラベル={label}、履歴ラベル={hist})")
         if EVAL_LABEL_KEY == "target":  # 旧キャッシュには真の1着が無いので紐付けて付与(不一致レースは除外して報告)
             st = ensure_true_labels(cache, load_json_cache(RACE_CACHE_PATH))
             if not st["skipped"] or st["dropped"]:
                 print(f"[ラベル是正] 真の1着を付与: レース{st['races']}、成功{st['mapped']}、不一致除外{st['dropped']}")
         return cache
-    prev_key = race_model.LABEL_KEY
+    prev_key, prev_hist = race_model.LABEL_KEY, build_features.HISTORY_WIN_LABEL
     race_model.LABEL_KEY = LABEL_TO_KEY[label]  # 学習ラベルを切り替えて学習(終了後に必ず戻す)
+    build_features.HISTORY_WIN_LABEL = LABEL_TO_KEY[hist]  # 履歴の勝ち定義(過去勝率系特徴量)も同様
     try:
-        return _build_cache(tag, feature_cols, label, path)
+        return _build_cache(tag, feature_cols, label, hist, path)
     finally:
-        race_model.LABEL_KEY = prev_key
+        race_model.LABEL_KEY, build_features.HISTORY_WIN_LABEL = prev_key, prev_hist
 
 
-def _cache_meta(tag: str, feature_cols: list[str], label: str) -> dict:
+def _cache_meta(tag: str, feature_cols: list[str], label: str, hist: str = "mod") -> dict:
     return {"tag": tag, "feature_cols": feature_cols, "valid_frac": VALID_FRAC,
-            "half_life": RECENCY_HALF_LIFE_DAYS, "label": label}
+            "half_life": RECENCY_HALF_LIFE_DAYS, "label": label, "history_label": hist}
 
 
-def _build_cache(tag: str, feature_cols: list[str], label: str, path: Path) -> dict:
+def _build_cache(tag: str, feature_cols: list[str], label: str, hist: str, path: Path) -> dict:
     t0 = time.time()
     rows_all = cache_to_feature_rows(load_json_cache(RACE_CACHE_PATH))
     rows_g3 = [r for r in rows_all if r.get("grade") in ("G1", "G2", "G3")]
@@ -335,7 +341,7 @@ def _build_cache(tag: str, feature_cols: list[str], label: str, path: Path) -> d
         res = compute_preds_for_scope(rows, rows_all, feature_cols, scope_label)
         if res is not None:
             scopes[scope_label] = res
-    cache = {"meta": _cache_meta(tag, feature_cols, label), "scopes": scopes}
+    cache = {"meta": _cache_meta(tag, feature_cols, label, hist), "scopes": scopes}
     path.write_text(json.dumps(cache, ensure_ascii=False, default=str), encoding="utf-8")
     print(f"[キャッシュ] {path.name} を保存({time.time() - t0:.0f}秒)")
     return cache
@@ -452,6 +458,12 @@ def selftest() -> None:
     assert LABEL_TO_KEY == {"win": "target", "mod": "target_mod"}
     assert preds_cache_path("pdca9", "mod").name == "preds_pdca9.json", "旧ラベルのキャッシュ名は従来のまま"
     assert preds_cache_path("pdca9", "win").name == "preds_pdca9_win.json"
+    # PDCA#13: 履歴ラベル別のキャッシュ名(既存の上記assertは不変。関数の既定hist="mod"は後方互換)
+    assert preds_cache_path("pdca9", "win", "mod").name == "preds_pdca9_win.json", "PDCA#12のCのキャッシュ名"
+    assert preds_cache_path("pdca9", "win", "win").name == "preds_pdca9_win_hwin.json", "PDCA#13のD(履歴ラベル=真の1着)"
+    assert preds_cache_path("pdca9", "mod", "win").name == "preds_pdca9_hwin.json"
+    assert _cache_meta("pdca9", ["a"], "win", "win")["history_label"] == "win"
+    assert build_features.HISTORY_WIN_LABEL == "target", "履歴の勝ち定義の既定は真の1着"
     assert "target" in _ROW_KEYS and "target_mod" in _ROW_KEYS
     assert _cache_meta("pdca9", ["a"], "win")["label"] == "win" and _cache_meta("pdca9", ["a"], "mod")["label"] == "mod"
     import inspect
@@ -469,6 +481,8 @@ def main() -> None:
     parser.add_argument("--selftest", action="store_true", help="ラベル切替・キャッシュパスの自己テスト(キャッシュ不要)")
     parser.add_argument("--label", choices=sorted(LABEL_TO_KEY), default="win",
                         help="学習ラベル: win=真の1着(既定、PDCA#12〜) / mod=旧target_mod(#4〜#11の再現用)")
+    parser.add_argument("--hist-label", choices=sorted(LABEL_TO_KEY), default="win",
+                        help="履歴特徴量(過去勝率系)の勝ち定義: win=真の1着(既定、PDCA#13〜) / mod=旧(#12までの再現用)")
     parser.add_argument("--eval-label", choices=sorted(LABEL_TO_KEY), default="win",
                         help="評価の勝ちラベル: win=真の1着(既定) / mod=旧(#4〜#11の報告値の再現用)")
     args = parser.parse_args()
@@ -478,8 +492,9 @@ def main() -> None:
     global EVAL_LABEL_KEY
     EVAL_LABEL_KEY = LABEL_TO_KEY[args.eval_label]
     race_model.LABEL_KEY = LABEL_TO_KEY[args.label]
+    build_features.HISTORY_WIN_LABEL = LABEL_TO_KEY[args.hist_label]
     if args.cache_preds:
-        cache = load_or_build_cache(args.features, args.refresh, args.label)
+        cache = load_or_build_cache(args.features, args.refresh, args.label, args.hist_label)
         print_table(args.features, evaluate_from_cache(cache))
         return
     print("[注意] --cache-preds無しの従来経路(run_one_scope)は、閾値選定をTest予測で行う探索的診断です"

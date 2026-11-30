@@ -96,8 +96,8 @@ def _verdict_row(hyp, model, res, base_bets):
             "adopt": v["adopt"], "reasons": v["reasons"]}
 
 
-def run(features: str, label: str = "win") -> list[dict]:
-    cache = load_or_build_cache(features, refresh=False, label=label)
+def run(features: str, label: str = "win", hist: str = "mod") -> list[dict]:
+    cache = load_or_build_cache(features, refresh=False, label=label, hist=hist)
     scope = cache["scopes"]["全レース版"]
     meta = {rid: {k: v.get(k) for k in ("grade", "class_level", "surface", "distance_m", "head_count")}
             for rid, v in load_json_cache(RACE_CACHE_PATH).items()}
@@ -143,6 +143,7 @@ if __name__ == "__main__":
     ap.add_argument("--json", help="結果をJSONで保存するパス(任意)")
     ap.add_argument("--selftest", action="store_true", help="セグメント定義・フィルタの自己テスト(キャッシュ不要)")
     ap.add_argument("--label", choices=sorted(LABEL_TO_KEY), default="win", help="使う予測キャッシュの学習ラベル(win=真の1着/mod=旧)")
+    ap.add_argument("--hist-label", choices=sorted(LABEL_TO_KEY), default="win", help="使う予測キャッシュの履歴特徴量ラベル(win=真の1着/mod=#12まで)")
     ap.add_argument("--eval-label", choices=sorted(LABEL_TO_KEY), default="win", help="評価の勝ちラベル(win=真の1着/mod=旧)")
     a = ap.parse_args()
     run_pdca4.EVAL_LABEL_KEY = LABEL_TO_KEY[a.eval_label]
@@ -164,7 +165,7 @@ if __name__ == "__main__":
         assert not of["乖離>=1.2&odds>=5"]({**row, "odds": 4.0})
         print("run_pdca10.py 自己テストOK")
         sys.exit(0)
-    out = run(a.features, a.label)
+    out = run(a.features, a.label, a.hist_label)
     print_table(out)
     if a.json:
         open(a.json, "w", encoding="utf-8").write(json.dumps(out, ensure_ascii=False, default=str))
