@@ -53,10 +53,13 @@ def run_system(name: str) -> dict:
             "roi": r["roi"], "base_roi": base_by_scope[r["scope"]], "adopt": r["adopt"],
             "ci_low": r.get("ci_low"), "ci_high": r.get("ci_high"), "n": r["n_bets"]}
     for r in run_pdca10.run(FEATURES, train_label):
+        key = f"#10|{r['hyp']}|{r['model']}"
         if "roi" in r:
-            out[f"#10|{r['hyp']}|{r['model']}"] = {
-                "roi": r["roi"], "base_roi": r["base_roi"], "adopt": r["adopt"],
-                "ci_low": r.get("ci_low"), "ci_high": r.get("ci_high"), "n": r["n_bets"]}
+            out[key] = {"roi": r["roi"], "base_roi": r["base_roi"], "adopt": r["adopt"],
+                        "ci_low": r.get("ci_low"), "ci_high": r.get("ci_high"), "n": r["n_bets"]}
+        else:  # 賭け数不足で算出不能: 事前登録の検定数(分母)から落とさず、不採用として明示的に残す
+            out[key] = {"roi": None, "base_roi": None, "adopt": False, "ci_low": None, "ci_high": None,
+                        "n": r["n_bets"], "uncomputable": r.get("note", "算出不能")}
     if name != "A":  # #11の払戻評価は評価ラベルに依存しない(較正誤差のみ真の1着)。Aは該当なし
         rh, payouts, surface_of, _, _ = run_pdca11.load_inputs(FEATURES, train_label)
         rows, _ = run_pdca11.evaluate(rh, payouts, surface_of)
@@ -78,34 +81,37 @@ def summarize(results: dict[str, dict]) -> str:
     lines = []
     fam = lambda k: k.split("|", 1)[0]  # noqa: E731
     for family in ("#8", "#10", "#11"):
-        lines.append(f"\n#### {family}(検定数: " + ", ".join(
+        lines.append(f"\n#### {family}(登録検定数: " + ", ".join(
             f"{s}={sum(1 for k in results[s] if fam(k) == family)}" for s in results) + ")")
-        lines.append("| 系統 | 検定数 | 平均ROI | 平均基準ROI | 平均(ROI-基準) | 採用True |")
+        lines.append("| 系統 | 検定数(うち算出不能) | 平均ROI | 平均基準ROI | 平均(ROI-基準) | 採用True |")
         lines.append("|---|---|---|---|---|---|")
         for s, res in results.items():
-            ks = [k for k in res if fam(k) == family]
+            all_ks = [k for k in res if fam(k) == family]
+            ks = [k for k in all_ks if res[k]["roi"] is not None]
             if not ks:
-                lines.append(f"| {s} | 0 | - | - | - | - |")
+                lines.append(f"| {s} | {len(all_ks)}({len(all_ks)}) | - | - | - | - |")
                 continue
             m = lambda f: sum(f(res[k]) for k in ks) / len(ks)  # noqa: E731
-            lines.append(f"| {s} | {len(ks)} | {m(lambda v: v['roi']):.1%} | {m(lambda v: v['base_roi']):.1%} | "
+            lines.append(f"| {s} | {len(all_ks)}({len(all_ks) - len(ks)}) | {m(lambda v: v['roi']):.1%} | {m(lambda v: v['base_roi']):.1%} | "
                          f"{m(lambda v: v['roi'] - v['base_roi']) * 100:+.1f}pt | {sum(1 for k in ks if res[k]['adopt'])} |")
     if "A" in results and "B" in results:
-        common = [k for k in results["A"] if k in results["B"] and k.startswith(("#8", "#10"))]
+        common = [k for k in results["A"] if k in results["B"] and k.startswith(("#8", "#10"))
+                  and results["A"][k]["roi"] is not None and results["B"][k]["roi"] is not None]
         if common:
             d = [(results["A"][k]["roi"] - results["B"][k]["roi"]) for k in common]
             db = [(results["A"][k]["base_roi"] - results["B"][k]["base_roi"]) for k in common]
             lines.append(f"\n**評価是正の補正幅 ROI(A)-ROI(B)**(#8・#10の共通{len(common)}検定): 平均{sum(d)/len(d)*100:+.1f}pt "
                          f"(最小{min(d)*100:+.1f}〜最大{max(d)*100:+.1f})、基準ROIの平均補正幅{sum(db)/len(db)*100:+.1f}pt")
     if "B" in results and "C" in results:
-        common = [k for k in results["B"] if k in results["C"]]
+        common = [k for k in results["B"] if k in results["C"]
+                  and results["B"][k]["roi"] is not None and results["C"][k]["roi"] is not None]
         d = [(results["B"][k]["roi"] - results["C"][k]["roi"]) for k in common]
         lines.append(f"**学習ラベル是正の効果 ROI(B)-ROI(C)**(共通{len(common)}検定): 平均{sum(d)/len(d)*100:+.1f}pt "
                      f"(最小{min(d)*100:+.1f}〜最大{max(d)*100:+.1f})")
     for s, res in results.items():
         hits = [(k, v) for k, v in res.items() if v["adopt"]]
         if hits:
-            k_total = len(res)
+            k_total = len(res)  # 登録検定数(算出不能を含む。事前登録の分母)
             lines.append(f"\n系統{s}の採用True({len(hits)}/{k_total}):")
             for k, v in hits:
                 p = approx_p(v["roi"], v["base_roi"], v["ci_low"], v["ci_high"]) if v["ci_low"] is not None else float("nan")
@@ -125,6 +131,11 @@ def selftest() -> None:
     # ROI(A)-ROI(B): #8は1.0-0.8、#10は1.1-0.9で共に+20pt。基準ROIの補正幅は0.9-0.8=+10pt
     assert "平均+20.0pt" in txt and "基準ROIの平均補正幅+10.0pt" in txt, txt
     assert "系統Bの採用True(1/2)" in txt and "Bonferroni(×2)" in txt, txt
+    res["B"]["#10|z"] = {"roi": None, "base_roi": None, "adopt": False, "ci_low": None, "ci_high": None, "n": 1, "uncomputable": "賭け数不足"}
+    res["A"]["#10|z"] = dict(res["B"]["#10|z"])
+    txt2 = summarize(res)
+    assert "| B | 2(1) |" in txt2, txt2  # #10の登録検定数2(y,z)のうち算出不能1(z)を明示
+    assert "Bonferroni(×3)" in txt2, "算出不能も分母に含める(登録検定数: x,y,zの3件)"
     assert SYSTEMS == {"A": ("mod", "mod"), "B": ("mod", "win"), "C": ("win", "win")}
     print("run_pdca12.py 自己テストOK(系統定義・概算p・補正幅の集計)")
 

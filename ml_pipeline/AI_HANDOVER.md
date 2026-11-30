@@ -342,3 +342,9 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 系統A/B(評価の是正のみ)完了: 単勝ROIは基準-12.4pt・AI平均-24pt(補正幅)、採否は全て不採用。**系統C(再学習、約33分)は未実行**:
   `python3 run_pdca4.py --cache-preds --features pdca9 --label win` → `python3 run_pdca12.py --systems A,B,C`。結果は`PDCA_LOG.md`末尾に追記すること。
 - 未対応(#13候補): 過去勝率の特徴量(`win_rate_lifetime`・騎手勝率等)が`target_mod`ベースのまま。ラベルとは別軸なので本サイクルでは変更していない。
+
+## PDCA#12 完了(2026-11-30)
+- 系統C(真の1着で再学習: `preds_pdca9_win.json`)まで実行済み。結果は`PDCA_LOG.md`末尾。要点: 評価是正の補正幅 平均+24pt(基準+12.4pt)、
+  再学習の効果は小さい(+3〜4pt)、採用判定は全て不採用(C: 81検定中1件=#11全体×馬連×B、補正後p≈1.00で非推奨)。
+- 以後の既定は真の1着(学習・評価とも)。旧結果の再現は`--label mod --eval-label mod`。
+- 次: #13案(`PDCA_LOG.md`末尾): 履歴特徴量(勝率系)のラベル統一、3着内確率モデル、2026年holdout、発走前オッズ。
