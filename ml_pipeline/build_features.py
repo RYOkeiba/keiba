@@ -481,6 +481,14 @@ def build_feature_matrix(
     # を見るため、レース単位で1回計算して同じレースの全行に同じ値を入れる
     # (全馬が同じ値を参照する、target_rows自身の脚質情報のみを使うのでリークではない
     # ——対象レースの発走前に確定している出走馬の過去走から導出するため——)。
+    #
+    # ⚠️ 既知の制約(PDCA#7、2026-11-30発見、PDCA_LOG.md参照): この値は同レースの
+    # 全馬で同一になるため、レース内softmaxの線形モデル(race_model.
+    # train_race_model_with_offset)では数学的に予測へ一切影響しない
+    # (softmaxのシフト不変性により、全選択肢に同じ定数を加えても相対確率は
+    # 変わらない)。LightGBM(木モデル)では他特徴量との非線形交互作用を通じて
+    # わずかに影響する可能性があるが、線形モデルで真に活用するには馬自身の
+    # 特徴量(例: 自身の脚質)との交互作用項として再実装する必要がある。
     by_race: dict[str, list[int]] = {}
     for i, row in enumerate(out):
         by_race.setdefault(row["race_id"], []).append(i)
