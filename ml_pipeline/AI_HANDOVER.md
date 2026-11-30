@@ -328,3 +328,10 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 結果: 採用True 0/54(`PDCA_LOG.md`末尾)。オッズ乖離で絞ると悪化。券種別は単勝以外の払戻が未取得のため未検証。
 - 次: PDCA#11案は`PDCA_LOG.md`末尾の「次の改善案」(券種拡張・LightGBM大穴偏重是正・事前登録の厳格化・発走前オッズ)。
 - `run_pdca4.evaluate_cached_model`に`ev_filter`引数を追加(既定None=従来動作、結果は不変を確認済み)。
+
+## PDCA#11 完了(2026-11-30)
+- 券種拡張(複勝・ワイド・馬連)。`python3 fetch_payouts.py --from-preds`(Test 4956レースの払戻を`.cache/payouts.json`へ、約3時間・単一プロセス・中断再開可・`--retry-errors`)
+  → `python3 run_pdca11.py`(18検定、数秒)。`--selftest`あり。事前登録は`PDCA_LOG.md`の「PDCA#11 事前登録」。
+- 結果: 採用True 1/18(ダート×馬連×軸流しB、ROI 83.5%・補正後有意でなく推奨せず)。他は基準と同等で控除率分だけ負ける。
+- **重大な既知問題**: 学習・評価ラベル`target_mod`はハナ・アタマ差の2着も「勝ち」にする(Testの19.3%のレース)。#4〜#10の単勝ROIは楽観的
+  (1番人気ベースライン 93.8% vs 真の81.5%)。**PDCA#12の最優先は`finish_position==1`へのラベル統一と再評価**(`PDCA_LOG.md`参照)。
