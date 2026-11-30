@@ -64,6 +64,8 @@ DEFAULT_FEATURE_COLUMNS = [
     "class_change_x_win_rate",
     "distance_change_x_surface_form",
     "layoff_x_avg_finish",
+    # PDCA#7(2026-11-30)で追加: 同レース内の展開負荷(逃げ・先行馬比率)
+    "race_pace_load_ratio",
 ]
 
 

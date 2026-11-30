@@ -473,6 +473,29 @@ def build_feature_matrix(
             "target": target(row),
             "target_mod": target_mod(row),
         })
+
+    # レース全体の展開負荷(PDCA#7、2026-11-30追加): このレースの出走馬のうち、
+    # 直近の脚質(last_running_style、0=逃げ/1=先行)が分かっている馬の中で
+    # 逃げ・先行馬が占める比率。高いほど「先行争いが激しくなりやすい(=差し・追込有利)」
+    # という展開バイアスの代理指標。各馬個別の過去走ではなく「今回同走する相手の構成」
+    # を見るため、レース単位で1回計算して同じレースの全行に同じ値を入れる
+    # (全馬が同じ値を参照する、target_rows自身の脚質情報のみを使うのでリークではない
+    # ——対象レースの発走前に確定している出走馬の過去走から導出するため——)。
+    by_race: dict[str, list[int]] = {}
+    for i, row in enumerate(out):
+        by_race.setdefault(row["race_id"], []).append(i)
+    for idxs in by_race.values():
+        styles = [out[i]["last_running_style"] for i in idxs if out[i].get("last_running_style") is not None]
+        if styles:
+            pace_load = sum(1 for s in styles if s in (0, 1)) / len(styles)
+        else:
+            pace_load = None
+        for i in idxs:
+            out[i]["race_pace_load_ratio"] = pace_load
+            if pace_load is None:
+                out[i]["missing_reasons"]["race_pace_load_ratio"] = (
+                    "未取得（同レース全馬の脚質情報が無い）"
+                )
     return out
 
 
@@ -605,6 +628,20 @@ if __name__ == "__main__":
     assert row_b4["class_change_x_win_rate"] is None, "馬Bは過去走が無く交互作用項も欠損のはず"
     print("交互作用特徴量: class_rank_change×win_rate_lifetime等が正しく計算されることを確認")
     print(f"build_feature_matrix(history_pool省略): {len(matrix)}行生成、対象走自身の混入無しを確認")
+
+    # race_pace_load_ratio(PDCA#7、2026-11-30追加)の自己テスト: 同じレースの全行で
+    # 値が一致し、last_running_styleから手計算した値と一致することを確認
+    r4_rows = [m for m in matrix if m["race_id"] == "r4"]
+    pace_values = {m["race_pace_load_ratio"] for m in r4_rows}
+    assert len(pace_values) == 1, f"同じレースの全馬で同じ値のはず: {pace_values}"
+    styles_r4 = [m["last_running_style"] for m in r4_rows if m.get("last_running_style") is not None]
+    expected_pace = (
+        sum(1 for s in styles_r4 if s in (0, 1)) / len(styles_r4) if styles_r4 else None
+    )
+    assert pace_values.pop() == expected_pace, (
+        f"last_running_styleからの手計算と一致しないはず: r4_rows={r4_rows}"
+    )
+    print(f"race_pace_load_ratio: レース内で値が一致し、手計算({expected_pace})と一致することを確認")
 
     # history_poolを明示的に分離するケース(Valid/Test用の正しい使い方)の回帰テスト:
     # r1-r3を「Train」、r4を「Test」とみなし、Testの特徴量を作る際にhistory_poolとして
