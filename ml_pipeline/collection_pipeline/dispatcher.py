@@ -16,11 +16,9 @@ CLI/オーケストレーター」「直前フェーズ失敗時は古いオッ�
 shutuba.htmlを再取得する設計(構造は共通、実HTML確認済み)。Phase3a/b/cでは
 config.pyの安全スキップ閾値(オッズ欠損・馬体重欠損率)を適用する。
 
-⚠️ 既知の制約: 「本当に未来の」race_idをdiscoveryする手段(出走登録が何日前に
-公開されるか)はこのセッションでは未確認(2026-12-05以降の全日付で0件だった、
-phase_fetchers.pyのdocstring参照)。したがって本番運用を始める前に、
-出走登録の公開タイミングを別途実データで確認し、discoveryロジック(本ファイルの
-範囲外、別途必要)を実装すること。
+✅ discovery(2026-11-30実装): `discovery.py`が race.netkeiba.com の開催日一覧
+(race_list_sub.html)から出走登録済みの未来の対象レース(G1〜G3・JRA)だけを登録する
+(当て推量のrace_id生成はしない)。`run_full_cycle`がdiscovery→dispatchを1回で実行する。
 """
 from __future__ import annotations
 
@@ -32,6 +30,7 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import config  # noqa: E402
 import db  # noqa: E402
+import discovery  # noqa: E402
 import phase_windows  # noqa: E402
 from phase_fetchers import make_fetch_phase_fn  # noqa: E402
 
@@ -80,7 +79,7 @@ def run_dispatch_cycle(
                 result = {"ok": False, "complete": False, "error": str(e)}
             # fetched_atはフェッチ完了後の実時刻を使う(2026-11-30修正: 以前はnow引数=
             # スケジューラ呼び出し時刻を使っていたが、実際の取得完了時刻を反映していなかった)
-            fetched_at = datetime.now()
+            fetched_at = config.now_jst()
 
             try:
                 db.record_fetch_audit(
@@ -118,6 +117,22 @@ def run_dispatch_cycle(
             db.mark_final_status(conn, race_row["race_id"], "ok")
             summary["finalized_ok"].append(race_row["race_id"])
 
+    return summary
+
+
+def run_full_cycle(
+    conn, now: datetime, fetch_phase_fn: FetchPhaseFn = default_fetch_phase,
+    list_fetch_fn: Callable[[str], str] = _default_netkeiba_fetch,
+) -> dict:
+    """discovery(未来の対象レースを発見しDB登録、6時間間隔)→dispatch(今実行すべきフェーズ)を
+    1回で実行する。discoveryが失敗してもdispatchは続行する(既登録レースの収集を止めない)。"""
+    try:
+        disc = discovery.discover(conn, now, list_fetch_fn)
+    except Exception as e:  # noqa: BLE001
+        disc = {"ran": False, "registered": [], "ignored_past": [], "ignored_nontarget": [],
+                "errors": [("discovery", str(e))]}
+    summary = run_dispatch_cycle(conn, now, fetch_phase_fn=fetch_phase_fn)
+    summary["discovery"] = disc
     return summary
 
 
@@ -198,10 +213,10 @@ if __name__ == "__main__":
         db_path2 = Path(tmp2) / "test_late.db"
         conn2 = db.connect(db_path2)
 
-        # record_fetch_auditは実際の取得完了時刻(datetime.now())を使うため(2026-11-30修正、
+        # record_fetch_auditは実際の取得完了時刻(config.now_jst())を使うため(2026-11-30修正、
         # 指摘2対応)、post_timeは「本物の現在時刻」より前に設定する必要がある
         # (合成のnowパラメータだけでは再現できない、実時刻を基準にする)。
-        late_post_time = datetime.now() - timedelta(hours=1)
+        late_post_time = config.now_jst() - timedelta(hours=1)
         db.upsert_race(conn2, "race_late", late_post_time.date().isoformat(),
                         post_time=late_post_time.isoformat(), grade="G3")
         db.upsert_race(conn2, "race_normal", late_post_time.date().isoformat(),
@@ -211,7 +226,7 @@ if __name__ == "__main__":
             return {"ok": True, "complete": True}
 
         # 発走時刻を過ぎた時点でdispatchが走った状況を再現する(cronの長時間停止後の再起動等)
-        summary_late = run_dispatch_cycle(conn2, datetime.now(), fetch_phase_fn=mock_fetch_always_ok)
+        summary_late = run_dispatch_cycle(conn2, config.now_jst(), fetch_phase_fn=mock_fetch_always_ok)
 
         assert "race_late" in summary_late["skipped_stale"], (
             f"発走後到達のレースはSKIPPED_STALEになるはず(クラッシュしないはず): {summary_late}"

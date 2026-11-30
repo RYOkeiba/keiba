@@ -41,18 +41,24 @@ def expected_value(prob: float, odds: float) -> float:
 
 
 def generate_bets_at_threshold(
-    rows: list[dict], threshold: float, stake: int = 100, shrinkage: float = 0.0
+    rows: list[dict], threshold: float, stake: int = 100, shrinkage: float = 0.0,
+    max_odds: float | None = None,
 ) -> list[dict]:
     """rows: [{"race_id","odds","model_prob","market_prob","won"}, ...]
     EV(縮小推定後)が threshold 以上の行だけを「賭けた」ことにして払戻を計算する。
+    max_odds(PDCA#8、2026-11-30追加): 単勝オッズがmax_oddsを超える行は賭け対象から
+    除外する(大穴1発によるSTD暴発の構造的抑制)。Noneなら上限なし(従来動作)。
     """
     bets = []
     for r in rows:
+        if max_odds is not None and r["odds"] > max_odds:
+            continue
         used_prob = shrink_probability(r["model_prob"], r["market_prob"], shrinkage)
         ev = expected_value(used_prob, r["odds"])
         if ev >= threshold:
             payout = stake * r["odds"] if r["won"] else 0
-            bets.append({"race_id": r["race_id"], "stake": stake, "payout": payout, "ev": ev})
+            bets.append({"race_id": r["race_id"], "stake": stake, "payout": payout, "ev": ev,
+                         "odds": r["odds"]})
     return bets
 
 
@@ -62,6 +68,7 @@ def simulate_thresholds(
     stake: int = 100,
     shrinkage: float = 0.0,
     min_bets: int = 20,
+    max_odds: float | None = None,
 ) -> list[dict]:
     """閾値ごとにROI・外れ値除外ROI・シャープレシオを計算する。
     min_bets未満のサンプルで出た「高回収率」は、オーバーフィットの温床として
@@ -69,13 +76,14 @@ def simulate_thresholds(
     """
     results = []
     for th in thresholds:
-        bets = generate_bets_at_threshold(rows, th, stake=stake, shrinkage=shrinkage)
+        bets = generate_bets_at_threshold(rows, th, stake=stake, shrinkage=shrinkage, max_odds=max_odds)
         n = len(bets)
         insufficient = n < min_bets
         sr = sharpe_ratio(bets) if n >= 2 else {"sharpe": None, "reliable": False,
                                                  "mean_return": None, "std_return": None}
         results.append({
             "threshold": th,
+            "max_odds": max_odds,
             "n_bets": n,
             "insufficient_sample": insufficient,
             "roi": roi(bets) if n > 0 else None,
@@ -240,6 +248,16 @@ if __name__ == "__main__":
         "サンプル不足の候補しかない場合、select_best_thresholdはNoneを返すべき"
     )
     print("select_best_threshold: サンプル不足の閾値を正しく除外(オーバーフィット対策)")
+
+    # 自己テスト2b(PDCA#8): オッズ上限フィルタ。上限を下げるほど賭け件数は減らず増えず、
+    # 賭けた全行のオッズが上限以下であること。上限Noneは従来動作と完全一致すること。
+    base_bets = generate_bets_at_threshold(sample_rows, -0.2)
+    capped = generate_bets_at_threshold(sample_rows, -0.2, max_odds=5.0)
+    assert 0 < len(capped) < len(base_bets), (len(capped), len(base_bets))
+    assert all(b["odds"] <= 5.0 for b in capped), "上限超過のオッズに賭けている"
+    assert [b["race_id"] for b in generate_bets_at_threshold(sample_rows, -0.2, max_odds=None)] == \
+        [b["race_id"] for b in base_bets], "max_odds=Noneは従来動作と一致するはず"
+    print("generate_bets_at_threshold: オッズ上限フィルタ(max_odds)の動作を確認")
 
     best = select_best_threshold(results)
     assert best is not None, "通常のmin_bets=5では候補が見つかるはず"

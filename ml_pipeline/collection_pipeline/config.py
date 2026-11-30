@@ -16,6 +16,19 @@ from __future__ import annotations
 import os
 
 # ── 対象レースの切替 ──────────────────────────────────────────────
+from datetime import datetime, timedelta, timezone
+
+_JST = timezone(timedelta(hours=9))  # JSTは夏時間なし。zoneinfo/tzdata非依存で固定オフセットを使う
+
+
+def now_jst() -> datetime:
+    """現在時刻をJST(日本時間)のnaive datetimeで返す。
+    発走時刻(post_time)はnetkeiba由来のJST naive値なので、比較する「現在時刻」も必ずJSTに揃える
+    (GitHub ActionsのrunnerはUTC。datetime.now()を使うと9時間ずれ、発走済みレースを
+    未来と誤認する/fetched_at<post_time監査が9時間分緩むリークを招く、2026-11-30監査で指摘)。"""
+    return datetime.now(_JST).replace(tzinfo=None)
+
+
 TARGET_MODE_ENV_VAR = "ML_PIPELINE_TARGET_MODE"
 DEFAULT_TARGET_MODE = "G1_G3"
 VALID_TARGET_MODES = ("G1_G3", "ALL")
