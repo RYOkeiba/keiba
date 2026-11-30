@@ -335,3 +335,10 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 結果: 採用True 1/18(ダート×馬連×軸流しB、ROI 83.5%・補正後有意でなく推奨せず)。他は基準と同等で控除率分だけ負ける。
 - **重大な既知問題**: 学習・評価ラベル`target_mod`はハナ・アタマ差の2着も「勝ち」にする(Testの19.3%のレース)。#4〜#10の単勝ROIは楽観的
   (1番人気ベースライン 93.8% vs 真の81.5%)。**PDCA#12の最優先は`finish_position==1`へのラベル統一と再評価**(`PDCA_LOG.md`参照)。
+
+## PDCA#12(ラベル正規化)進行状況(2026-11-30)
+- 実装済み(e6adfee): 学習ラベル既定=真の1着`target`(`race_model.LABEL_KEY`)、評価`won`も同様(`run_pdca4.EVAL_LABEL_KEY`)。旧結果の再現は`--label mod --eval-label mod`。
+  予測キャッシュは学習ラベル別(旧=`preds_<tag>.json`、新=`preds_<tag>_win.json`)。旧キャッシュは`label_fix.py`で真ラベルを付与して再評価できる(5909/5909成功)。
+- 系統A/B(評価の是正のみ)完了: 単勝ROIは基準-12.4pt・AI平均-24pt(補正幅)、採否は全て不採用。**系統C(再学習、約33分)は未実行**:
+  `python3 run_pdca4.py --cache-preds --features pdca9 --label win` → `python3 run_pdca12.py --systems A,B,C`。結果は`PDCA_LOG.md`末尾に追記すること。
+- 未対応(#13候補): 過去勝率の特徴量(`win_rate_lifetime`・騎手勝率等)が`target_mod`ベースのまま。ラベルとは別軸なので本サイクルでは変更していない。
