@@ -105,16 +105,23 @@ export function WeekPlanner({ gameState, onApplyWeek }: WeekPlannerProps) {
 
     for (let i = 0; i < days.length; i++) {
       const day = days[i];
-      const sessions: SessionItem[] = day.slots.map((slot) => {
-        const exercise = exerciseMaster.exercises.find((e) => e.id === slot.exerciseId)!;
-        const timeBased = isTimeBasedExercise(exercise.type);
-        return {
-          exerciseId: slot.exerciseId,
-          mode: slot.mode,
-          sets: timeBased ? undefined : slot.amount,
-          minutes: timeBased ? slot.amount : undefined,
-        };
-      });
+      // day.kindが"train"でない間はUI上スロット編集を隠しているだけで、
+      // day.slots自体は保持している(トレーニングに戻した時に設定が残っていた方が親切なため)。
+      // そのため、セッションへの変換はkindが"train"の時だけ行う(そうしないと、休養/バイトに
+      // 切り替えた後も見えないところでトレーニングが実行されてしまう)。
+      const sessions: SessionItem[] =
+        day.kind === "train"
+          ? day.slots.map((slot) => {
+              const exercise = exerciseMaster.exercises.find((e) => e.id === slot.exerciseId)!;
+              const timeBased = isTimeBasedExercise(exercise.type);
+              return {
+                exerciseId: slot.exerciseId,
+                mode: slot.mode,
+                sets: timeBased ? undefined : slot.amount,
+                minutes: timeBased ? slot.amount : undefined,
+              };
+            })
+          : [];
 
       // 在庫がある分だけサプリを使用し、使った分は在庫から消費する
       let economy = state.economy;

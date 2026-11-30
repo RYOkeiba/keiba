@@ -76,6 +76,30 @@ async function run() {
       await page.evaluate(() => localStorage.clear());
       await page.reload({ waitUntil: "networkidle" });
 
+      // ---- 回帰チェック: トレーニング→休養に切り替えたら、隠れた種目スロットは実行されない ----
+      // (修正前は day.kind に関わらず day.slots を常にセッション化していたため、
+      //  UI上「休養」に戻しても裏でトレーニングが実行されるバグがあった)
+      await page.getByRole("button", { name: "週間編成" }).click();
+      await setDayKind(page, 0, "トレーニング");
+      const mondayForRegression = await dayCard(page, 0);
+      await mondayForRegression.getByRole("button", { name: "+ 種目を追加" }).click();
+      await setDayKind(page, 0, "休養");
+      await page.getByRole("button", { name: "この週を進める" }).click();
+      await page.waitForSelector("text=ホーム");
+      const maxStrengthAfterSwitchToRest = await page
+        .locator(".gauge", { hasText: "最大筋力" })
+        .locator(".gauge__value")
+        .textContent();
+      assertTrue(
+        "トレーニング→休養に切り替えた日は、隠れた種目スロットが実行されずFitnessが0のまま",
+        parseFloat(maxStrengthAfterSwitchToRest ?? "1") === 0,
+        `maxStrength=${maxStrengthAfterSwitchToRest}`,
+      );
+
+      // ここまでの週進行をリセットして、以降の検証は再びクリーンな状態から始める
+      await page.evaluate(() => localStorage.clear());
+      await page.reload({ waitUntil: "networkidle" });
+
       // ---- 検証1: トレーニングを含む1日を進めるとFitness/Fatigueが変化する ----
       await page.getByRole("button", { name: "週間編成" }).click();
       await setDayKind(page, 0, "トレーニング");
