@@ -61,7 +61,7 @@ export default function ResultsTab({ races, onOpenRace, now }) {
         {filtered.length === 0 ? (
           <p className="py-6 text-center text-[12px] text-slate-500">条件に一致する結果がありません。</p>
         ) : (
-          filtered.map((r) => <RaceCard key={r.race_id} race={r} onOpen={onOpenRace} now={now} />)
+          filtered.map((r) => <RaceCard key={r.race_id} race={r} onOpen={onOpenRace} now={now} showSettlement />)
         )}
       </div>
     </div>

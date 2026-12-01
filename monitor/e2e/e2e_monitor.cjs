@@ -62,7 +62,12 @@ const { chromium } = require('playwright');
 
   // Validate allocation and the detail/aggregate reconciliation against the archived race.
   await page.getByRole('button', { name: /戦績/ }).click();
-  await page.getByRole('button').filter({ has: page.getByRole('heading', { name: 'エリザベス女王杯', exact: true }) }).click();
+  const resultCard = page.getByRole('button').filter({ has: page.getByRole('heading', { name: 'エリザベス女王杯', exact: true }) });
+  for (const summary of ['投資 ¥10,000', '払戻 ¥0', '損益 -¥10,000']) {
+    if (!(await resultCard.getByText(summary, { exact: true }).isVisible())) throw new Error('Missing result card value: ' + summary);
+  }
+  await page.locator('header').getByText('旧方式の戦績', { exact: true }).waitFor();
+  await resultCard.click();
   await page.getByRole('button', { name: '買い目＆結果', exact: true }).click();
   const sheet = page.getByRole('heading', { name: 'AI買い目（仮想）' });
   await sheet.waitFor();

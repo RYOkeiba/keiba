@@ -3,6 +3,7 @@ import { useState } from "react";
 import { GradeBadge, MarkBadge, RankBadge } from "./Badges";
 import TimelineStepper from "./TimelineStepper";
 import { formatDateTime, formatYen } from "../lib/format";
+import ContrastBoard from "./ContrastBoard";
 
 const VIEWS = [
   { key: "entries", label: "出馬表＆能力ゲージ" },
@@ -149,6 +150,13 @@ function BetsView({ race }) {
   }
   const labels = { wide: 'ワイド', win: '単勝', trio: '3連複' };
   return (
+    <>
+      {race.final_status === "settled" && (
+        <div className="rounded-lg border border-white/10 bg-surface-light p-3">
+          <h4 className="mb-2 text-[12px] font-bold text-slate-200">予想と結果の対比</h4>
+          <ContrastBoard race={race} detail />
+        </div>
+      )}
     <section className="space-y-3 pt-3">
       <h3 className="text-[13px] font-bold text-slate-200">AI買い目（仮想）</h3>
       {plan.locked_at && <p className="text-[11px] text-slate-400">ロック {new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "short", timeStyle: "medium" }).format(new Date(plan.locked_at))}（JST）</p>}
@@ -178,6 +186,7 @@ function BetsView({ race }) {
       {finish.some(Boolean) && <p className="num text-[11px] text-slate-400">確定: {finish.flatMap((value, index) => value ? [(index + 1) + '着' + value] : []).join(' / ')}</p>}
       {race.final_ticket_odds?.source && <a className="text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>}
     </section>
+    </>
   );
 }
 

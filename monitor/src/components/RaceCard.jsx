@@ -1,13 +1,16 @@
 import { GradeBadge, MarkBadge, HitStamp } from "./Badges";
-import { formatDateTime, formatCountdown } from "../lib/format";
+import { settleHistory } from "../lib/ticketFormat";
+import { formatDateTime, formatCountdown, formatYen } from "../lib/format";
+import ContrastBoard from "./ContrastBoard";
 
-export default function RaceCard({ race, onOpen, now }) {
+export default function RaceCard({ race, onOpen, now, showSettlement = false }) {
   // 印の序列は coordination/specs/output-format.md が正本(◎＞○＞▲＞★＞△)。
   const marks = (race.entries || [])
     .filter((e) => e.mark)
     .sort((a, b) => "◎○▲★△".indexOf(a.mark) - "◎○▲★△".indexOf(b.mark))
     .slice(0, 5);
 
+  const settlement = showSettlement ? settleHistory(race) : null;
   const settled = race.final_status === "settled";
   // owner_provided(過去レースの部門記録補完)もHIT/MISS表示の対象にする。
   const productionBet = (race.bets_and_results || []).find((b) => b.source === "production" || b.source === "owner_provided");
@@ -46,7 +49,11 @@ export default function RaceCard({ race, onOpen, now }) {
         {race.surface && race.distance_m ? ` ・ ${race.surface === "turf" ? "芝" : "ダ"}${race.distance_m}m` : ""}
       </p>
 
-      {marks.length > 0 ? (
+      {showSettlement && settled ? (
+        <div className="mt-2">
+          <ContrastBoard race={race} />
+        </div>
+      ) : marks.length > 0 ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {marks.map((m) => (
             <span key={m.umaban} className="flex min-w-0 items-center gap-1 rounded-md bg-surface-light px-1.5 py-0.5">
@@ -59,6 +66,17 @@ export default function RaceCard({ race, onOpen, now }) {
         <p className="mt-2 text-[11px] text-slate-500">
           {cur ? `現在: ${cur.label}(${cur.status === "done" ? "完了" : cur.status === "in_progress" ? "進行中" : "予定"})` : "進行状況データなし"}
         </p>
+      )}
+      {settlement && (
+        <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-slate-300">
+          {settlement.reason ? <p>{settlement.reason}</p> : (
+            <div className="num grid grid-cols-3 gap-2">
+              <span>投資 {formatYen(settlement.stake)}</span>
+              <span>払戻 {formatYen(settlement.payout)}</span>
+              <span>損益 {formatYen(settlement.profit)}</span>
+            </div>
+          )}
+        </div>
       )}
     </button>
   );
