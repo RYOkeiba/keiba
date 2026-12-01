@@ -1,0 +1,23 @@
+{
+  "filters": [
+    "all",
+    "turf",
+    "dirt",
+    "graded"
+  ],
+  "rules": [
+    "all",
+    "top1",
+    "top2"
+  ],
+  "threshold_batches": [
+    [
+      0.13,
+      0.14,
+      0.15,
+      0.16,
+      0.17,
+      0.18
+    ]
+  ]
+}
