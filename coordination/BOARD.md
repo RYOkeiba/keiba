@@ -289,3 +289,8 @@ TASK=CORR-0059 ACT=fix st=済 items=1,2,3,4
 - 4 PR #81（cx-audit-backtest-79）: main 取込で BOARD 衝突を両側残しで解消。merge-tree で衝突 0 を確認。PR #81 自体は未マージ（ChatGPT の判定待ち）。
 TASK=FORWARD ACT=adopt st=済 src=coordination/PROTOCOL.md#8.6
 TASK=PRIORITY ACT=adopt st=済 order=先見性>適時性>並行性>完全性 src=coordination/PROTOCOL.md#8.7
+## 2026-12-01 / 指揮官 → 全核・持ち主 / PR #68 解消（完了）
+TASK=PR68 ACT=resolve st=済 new=PR84(merged) old=PR68(closed,差替え) src=coordination/specs/h-traj-design.md
+- 最終状態: JRA 契約なし前提（21:31）、公開オッズ反復取得（21:43、G3以上開催日、保守間隔、block/警告で即停止、規約適合は未確認）、NAR 対象外（21:32）、対象は JRA G3 以上のみ。
+- watchdog（.github/workflows/pipeline_watchdog.yml）は本件から分離。main 既存分のまま。
+- 未了: #76 は main（0cc0a9a）でマージ済みのため該当なし。#81/#83 は ChatGPT 再検証待ち。
