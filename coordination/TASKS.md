@@ -9,6 +9,8 @@
 | T-001-2 | 探索エンジン構築(Lockbox隔離＋統計的ガードレール) | 未定 | open | alpha_factoryのlockbox.py/guillotine.pyを流用、または同等の保証を新規実装。探索はTrain/Valid相当のみ |
 | T-001-3 | 最終検証ハーネス(未使用将来データ、対数損失基準) | 未定 | open | completion-criteria.mdの主指標・副指標・終了条件どおりに実装。実行は別系統(cxまたはMuse)が検証してから結論を確定 |
 | T-001-4 | 出力層の統合(5頭＋印＋理論) | 未定 | open | T-014(output-format.md)の仕様をそのまま出力する。T-001-3の結論確定後に着手 |
+| T-001-6 | H-TRAJ（オッズ軌跡）スナップショット収集の設計 | Claude Code | in_review | `coordination/specs/h-traj-design.md`。JRA=JV-Link(Windows必須)、NAR=場別ポーリング、netkeibaは補助のみ。取得は発走30分前から、30〜5分前60秒間隔・5分前以降10〜30秒、cutoff(fetched_at<cutoff)厳密監査。実装は持ち主判断(Windowsノード・NAR対象)の後。検証依頼: ChatGPT WORK（別系統）で設計の穴を検証すること |
+| T-002-7 | モニター過去4レース・遡及精算の実画面検証 | Claude Code | in_review | 遡及精算(ticket-format標準)は cx の T-002-6/#50/#53 で実装済み。指揮官は data/races 印との照合・netkeiba 払戻との照合（全8レースの着順・ワイド・3連複・単勝）を実施し一致を確認。ライブ画面で馬名・開催地・HIT/MISS・買い目明細を確認済み（BOARD参照） |
 | T-002 | 【epic】モニター用 育成ゲーム風アプリの発展 | Claude Code | claimed | 既存モニターが土台。T-001 と同一データ層で完全同期。モニターは表示専用。子タスクT-002-1〜2参照 |
 | T-002-1 | 5頭＋印(◎○▲★△)＋理論の表示対応 | Claude Code | in_review | RaceCard.jsxの印序列を新仕様に修正(5頭まで表示)、RaceDetailSheetに理論(タグ・根拠・反証条件)表示と「印未確定」の明示を追加。表示層のみ、予測側ロジック無変更。`npm run build`成功を確認済み |
 | T-002-2 | 過去4レース(JC・マイルCS・東京スポーツ杯・エリザベス女王杯)の履歴追加 | Claude Code | in_review | `monitor/public/historical_supplement.json`(data/races/の外)に出典明記で格納、`useDashboardData.js`でrace_id重複を避けて合算表示。data/races/・race_db.py・export_monitor_data.pyは無変更 |
