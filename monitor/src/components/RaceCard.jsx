@@ -1,6 +1,7 @@
 import { GradeBadge, MarkBadge, HitStamp } from "./Badges";
 import { settleHistory } from "../lib/ticketFormat";
 import { formatDateTime, formatCountdown, formatYen } from "../lib/format";
+import ContrastBoard from "./ContrastBoard";
 
 export default function RaceCard({ race, onOpen, now, showSettlement = false }) {
   // 印の序列は coordination/specs/output-format.md が正本(◎＞○＞▲＞★＞△)。
@@ -48,7 +49,11 @@ export default function RaceCard({ race, onOpen, now, showSettlement = false }) 
         {race.surface && race.distance_m ? ` ・ ${race.surface === "turf" ? "芝" : "ダ"}${race.distance_m}m` : ""}
       </p>
 
-      {marks.length > 0 ? (
+      {showSettlement && settled ? (
+        <div className="mt-2">
+          <ContrastBoard race={race} />
+        </div>
+      ) : marks.length > 0 ? (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {marks.map((m) => (
             <span key={m.umaban} className="flex min-w-0 items-center gap-1 rounded-md bg-surface-light px-1.5 py-0.5">
