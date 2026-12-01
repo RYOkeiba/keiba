@@ -36,4 +36,5 @@
 | T-024 | 【運用原則】On-the-Job Training（実務の結果を振り返り、仮説・仕様の改訂へ直結させる） | 全核（指揮官が運用） | open | 持ち主指示 2026-12-01 21:34。週末の暫定予想・過去レースのバックテスト・日々の精算の結果ごとに、誤差分析を ml_pipeline/alpha_factory/LEARNING_LOG.md へ追記する（追記のみ）。Gemini の調査学習は補助とし、実務の失敗と成功を優先して次の実験選択に反映する。事前固定の基準は変更しない。ChatGPT・Gemini へ周知する。 |
 | T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | done | PR #53をMuseが実画面で検証済み。 |
 | T-002-7 | 戦績カードの遡及精算表示と上部の旧方式ラベル | ChatGPT WORK | in_review | 詳細・収支と共通の金額を表示し、上部は旧方式の戦績と明示。 |
+| T-025 | バックテスト駆動の進化（常設。JRA・G3以上、一巡: 事前登録→実行→評価→誤差分析→次仮説） | Claude Code（指揮・実装）／ChatGPT WORK（別系統検証）／Gemini（仮説供給） | blocked | 持ち主指示 2026-12-01 21:35。前提: データ Release alpha-factory-data-v1 の公開（build 連鎖の完了後）。手順と規律は coordination/specs/backtest-loop.md。勝者は候補にすぎず、最終判定は未使用将来データのみ。 |
 | T-026 | バックテスト態勢の構築・効率化（棚卸し、分割固定、実行前の漏れ検査、特徴量の1回計算、一括評価） | Claude Code | in_review | 棚卸しと不足は coordination/specs/backtest-infra.md。実装: ml_pipeline/backtest_batch.py（自己テスト済み）。不足: ticket-format の Python 版、台帳への自動追記（スキーマ拡張待ち）、GitHub Actions のマトリクス分割（.github 変更の承認待ち）、全範囲の実行（Release 待ち）。 |
