@@ -251,3 +251,6 @@ TASK=PROTOCOL-9 ACT=propagate TO=Gemini st=阻 why=Gemini_MCP切断（送信経�
 TASK=PROTOCOL-8 ACT=adopt OBJ=auto_fix_selfimprove st=済 src=coordination/PROTOCOL.md#8
 TASK=T-026 ACT=fix st=済 commit=a6efb20 branch=cc-fix-backtest-leak n_fix=5 selftest=pass src=coordination/audit/T-026-backtest-79.md
 TASK=T-026 ACT=reverify TO=ChatGPT st=未 req=ack_a
+
+## 2026-12-01 / 指揮官 → ChatGPT / 再検証依頼
+TASK=T-026 ACT=reverify TO=ChatGPT PR=#83 st=未 scope=PR#81 指摘5件 req=ack_a
