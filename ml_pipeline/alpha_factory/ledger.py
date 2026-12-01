@@ -96,11 +96,23 @@ def validate_record(record, existing=()):
              "rationale is required")
     _require(isinstance(record.get("basis"), list), "basis must be a list")
     data = record.get("data") or {}
-    for field in ("period_start", "period_end", "cutoff", "data_version"):
-        _require(bool(data.get(field)), f"data.{field} is required")
-    _require(data["period_start"] <= data["period_end"],
-             "data period is inverted")
-    _require(bool(record.get("code_sha")), "code_sha is required")
+    stage = record.get("stage", "evaluable")
+    _require(stage in ("evaluable", "candidate"), f"invalid stage: {stage!r}")
+    if stage == "candidate":
+        # 候補段階: 実装もデータ期間も未定でよい。出典は必須、期間は与えられた場合のみ順序を検査する。
+        _require(bool(str(record.get("source", "")).strip()),
+                 "candidate stage requires source")
+        if data.get("period_start") or data.get("period_end"):
+            _require(bool(data.get("period_start") and data.get("period_end")),
+                     "candidate data period must be complete or absent")
+            _require(data["period_start"] <= data["period_end"],
+                     "data period is inverted")
+    else:
+        for field in ("period_start", "period_end", "cutoff", "data_version"):
+            _require(bool(data.get(field)), f"data.{field} is required")
+        _require(data["period_start"] <= data["period_end"],
+                 "data period is inverted")
+        _require(bool(record.get("code_sha")), "code_sha is required")
     evaluation = record.get("evaluation") or {}
     _require(evaluation.get("primary_metric"),
              "evaluation.primary_metric is required")
@@ -230,6 +242,24 @@ def selftest():
             pass
         else:
             raise AssertionError("killed record without reason accepted")
+    # 候補段階（stage=candidate）の検査: 出典必須、期間なしは可、期間の不整合は不可、評価段階は従来どおり。
+    cand = _sample("AF-CAND-001", stage="candidate", source="synthetic-source",
+                   data={"period_start": "", "period_end": "", "cutoff": "",
+                         "data_version": "", "snapshot_sha256": ""}, code_sha="none-yet")
+    validate_record(cand)
+    for bad, msg in [
+        (dict(cand, source=""), "source"),
+        (dict(cand, data={"period_start": "2025-01-01", "period_end": "2024-01-01"}), "inverted"),
+        (_sample("AF-EVAL-001", data={"period_start": "", "period_end": "2025-09-30",
+                                     "cutoff": "2025-10-01", "data_version": "v"}), "period_start"),
+        (dict(cand, stage="unknown"), "invalid stage"),
+    ]:
+        try:
+            validate_record(bad)
+        except LedgerError as e:
+            assert msg in str(e), f"wrong error for {msg}: {e}"
+        else:
+            raise AssertionError(f"accepted invalid candidate/evaluable record: {msg}")
     print("ledger selftest PASS")
 
 
