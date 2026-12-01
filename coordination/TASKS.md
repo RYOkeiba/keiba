@@ -35,3 +35,4 @@
 | T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
 | T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | done | PR #53をMuseが実画面で検証済み。 |
 | T-002-7 | 戦績カードの遡及精算表示と上部の旧方式ラベル | ChatGPT WORK | in_review | 詳細・収支と共通の金額を表示し、上部は旧方式の戦績と明示。 |
+| T-026 | バックテスト態勢の構築・効率化（棚卸し、分割固定、実行前の漏れ検査、特徴量の1回計算、一括評価） | Claude Code | in_review | 棚卸しと不足は coordination/specs/backtest-infra.md。実装: ml_pipeline/backtest_batch.py（自己テスト済み）。不足: ticket-format の Python 版、台帳への自動追記（スキーマ拡張待ち）、GitHub Actions のマトリクス分割（.github 変更の承認待ち）、全範囲の実行（Release 待ち）。 |
