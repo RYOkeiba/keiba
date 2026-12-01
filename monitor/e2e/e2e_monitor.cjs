@@ -60,6 +60,26 @@ const { chromium } = require('playwright');
     results.sheetOpened = 'no_race_card_found';
   }
 
+  // Validate allocation and the detail/aggregate reconciliation against the archived race.
+  await page.getByRole('button', { name: /戦績/ }).click();
+  await page.getByRole('button').filter({ has: page.getByRole('heading', { name: 'エリザベス女王杯', exact: true }) }).click();
+  await page.getByRole('button', { name: '買い目＆結果', exact: true }).click();
+  const sheet = page.getByRole('heading', { name: 'AI買い目（仮想）' });
+  await sheet.waitFor();
+  const table = page.getByRole('table');
+  const trioRows = await table.getByRole('row').filter({ hasText: /3連複/ }).count();
+  if (trioRows !== 5 || !(await table.getByRole('row', { name: /合計.*8.*10,000/ }).isVisible())) {
+    throw new Error('Expected eight tickets totaling ¥10,000, including five distinct trio combinations');
+  }
+  for (const [label, amount] of [['投資', '¥10,000'], ['払戻', '¥0'], ['損益', '-¥10,000']]) {
+    const value = page.getByText(label, { exact: true }).locator('..').getByText(amount, { exact: true });
+    if (!(await value.isVisible())) throw new Error('Missing settlement value: ' + label + ' ' + amount);
+  }
+  await page.getByRole('button', { name: '閉じる', exact: true }).click();
+  await page.getByRole('button', { name: /収支/ }).click();
+  await page.getByRole('listitem').filter({ hasText: /エリザベス女王杯.*-¥10,000/ }).waitFor();
+  await page.getByRole('button', { name: /進行/ }).click();
+
   // companion bubble tap -> popover
   await page.click('text=クロード');
   await page.waitForTimeout(200);

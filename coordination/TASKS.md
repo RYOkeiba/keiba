@@ -23,6 +23,7 @@
 | T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | done | 持ち主確認済み。Issue #35、PR #37、coordination/audit/T-013-independent-review.md。 |
 | T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | done | 仕様は coordination/specs/output-format.md で確定済み（◎○▲★△、序列◎＞○＞▲＞★＞△、PR #38でmain反映済み）。実装はT-001-4で行う |
 | T-002-4 | モニター履歴・新フォーマット遡及精算の引き継ぎ | ChatGPT WORK | in_review | PR #48 を Pages に公開済み。8/9件精算、Muse の画面確認待ち。 |
-| T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html) |
+| T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html)。予想と買い目を同じコミットでロックし monitor へ配信。 |
 | T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | in_review | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
 | T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
+| T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | in_review | 保管済み公式印で遡及明細を構成し、収支と同じ精算結果を表示。T-001-5のロック済み買い目を表示する。Muse が検証。 |

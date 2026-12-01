@@ -1,5 +1,6 @@
+import { getTicketPlan, settleHistory, ticketTotal } from "../lib/ticketFormat";
 import { useState } from "react";
-import { GradeBadge, MarkBadge, RankBadge, HitStamp } from "./Badges";
+import { GradeBadge, MarkBadge, RankBadge } from "./Badges";
 import TimelineStepper from "./TimelineStepper";
 import { formatDateTime, formatYen } from "../lib/format";
 
@@ -139,40 +140,44 @@ function Stat({ label, value }) {
 }
 
 function BetsView({ race }) {
-  const bets = race.bets_and_results || [];
-  if (bets.length === 0) {
-    return <p className="py-6 text-center text-[12px] text-slate-500">買い目・結果データなし(未精算/見送り)</p>;
+  const plan = getTicketPlan(race);
+  const settlement = settleHistory(race, plan);
+  const result = (race.bets_and_results ?? []).find((bet) => bet.settled && bet.finish_3);
+  const finish = [result?.finish_1, result?.finish_2, result?.finish_3, result?.finish_4, result?.finish_5];
+  for (const [index, number] of (race.final_ticket_odds?.finish ?? []).entries()) {
+    if (parseInt(finish[index], 10) !== number) finish[index] = number;
   }
+  const labels = { wide: 'ワイド', win: '単勝', trio: '3連複' };
   return (
-    <div className="space-y-2 pt-3">
-      {bets.map((b) => (
-        <div key={b.id} className="rounded-lg border border-white/10 bg-surface-light p-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold text-slate-200">
-              {b.source === "favorite_baseline" ? "ベースライン(1番人気単勝)"
-                : b.source === "owner_provided" ? "参考(部門記録・実際の賭けではない)"
-                : "AI買い目"}
-            </span>
-            <HitStamp hit={b.hit} />
-          </div>
-          {b.picks_summary && (
-            <p className="mt-1 whitespace-pre-line text-[11px] text-slate-400">{b.picks_summary}</p>
-          )}
-          <div className="num mt-2 grid grid-cols-3 gap-2 text-[11px]">
-            <Stat label="投資" value={formatYen(b.stake)} />
-            <Stat label="払戻" value={formatYen(b.payout)} />
-            <Stat label="損益" value={formatYen((b.payout ?? 0) - (b.stake ?? 0))} />
-          </div>
-          {(b.finish_1 || b.finish_2 || b.finish_3) && (
-            <p className="num mt-2 text-[11px] text-slate-400">
-              確定: 1着{b.finish_1 || "---"} / 2着{b.finish_2 || "---"} / 3着{b.finish_3 || "---"}
-              {b.finish_4 && ` / 4着${b.finish_4}`}
-              {b.finish_5 && ` / 5着${b.finish_5}`}
-            </p>
-          )}
+    <section className="space-y-3 pt-3">
+      <h3 className="text-[13px] font-bold text-slate-200">AI買い目（仮想）</h3>
+      {plan.locked_at && <p className="text-[11px] text-slate-400">ロック {new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "short", timeStyle: "medium" }).format(new Date(plan.locked_at))}（JST）</p>}
+      {race.provisional && <p className="text-[11px] text-gold">暫定版（未検証のパイプライン実地テスト）</p>}
+      {plan.reason ? <p className="text-[12px] text-slate-400">{plan.reason}</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-left text-[11px] text-slate-200">
+            <thead className="text-slate-400"><tr>{['券種', '馬番', '単価', '点数', '小計'].map((label) => <th key={label} scope="col" className="px-1 py-2">{label}</th>)}</tr></thead>
+            <tbody>{plan.tickets.map(({ type, numbers, amount }) => (
+              <tr key={type + ':' + numbers.join('-')} className="border-t border-white/10">
+                <td className="px-1 py-2">{labels[type]}</td><td className="px-1">{numbers.join('－')}</td>
+                <td className="px-1">{formatYen(amount)}</td><td className="px-1">1</td><td className="px-1">{formatYen(amount)}</td>
+              </tr>
+            ))}</tbody>
+            <tfoot><tr className="border-t border-white/10 font-bold"><th scope="row" colSpan={3} className="px-1 py-2">合計</th><td className="px-1">{plan.tickets.length}</td><td className="px-1">{formatYen(ticketTotal(plan.tickets))}</td></tr></tfoot>
+          </table>
         </div>
-      ))}
-    </div>
+      )}
+      <h3 className="text-[13px] font-bold text-slate-200">精算結果</h3>
+      {settlement.reason ? <p className="text-[12px] text-slate-400">{settlement.reason}</p> : (
+        <div className="num grid grid-cols-3 gap-2 text-[11px]">
+          <Stat label="投資" value={formatYen(settlement.stake)} />
+          <Stat label="払戻" value={formatYen(settlement.payout)} />
+          <Stat label="損益" value={formatYen(settlement.profit)} />
+        </div>
+      )}
+      {finish.some(Boolean) && <p className="num text-[11px] text-slate-400">確定: {finish.flatMap((value, index) => value ? [(index + 1) + '着' + value] : []).join(' / ')}</p>}
+      {race.final_ticket_odds?.source && <a className="text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>}
+    </section>
   );
 }
 
