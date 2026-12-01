@@ -28,6 +28,23 @@ def render(number, body):
         active = json.loads(Path("ml_pipeline/alpha_factory/hypotheses.json").read_text())
         if any(x in batch for x in values for batch in active["threshold_batches"]):
             raise ValueError("overlap with preregistered batch")
+        # Also reject thresholds already consumed by the experiment ledger
+        # (ml_pipeline/alpha_factory/experiments.jsonl). Records still in
+        # "proposed" status are exempt: staging such a proposal through
+        # this flow is exactly its intended path.
+        ledger_path = Path(os.environ.get(
+            "ALPHA_LEDGER_PATH",
+            "ml_pipeline/alpha_factory/experiments.jsonl"))
+        if ledger_path.is_file():
+            for line in ledger_path.read_text().splitlines():
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                if record.get("status") == "proposed":
+                    continue
+                used = (record.get("signature") or {}).get("thresholds", [])
+                if any(x in used for x in values):
+                    raise ValueError("overlap with experiment ledger")
         return Path(f"ml_pipeline/alpha_factory/proposals/issue-{number}.json"), {
             "filters": active["filters"], "rules": active["rules"], "threshold_batches": [sorted(values)]
         }
