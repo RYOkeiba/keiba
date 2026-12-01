@@ -1,0 +1,153 @@
+name: alpha factory research
+on:
+  schedule:
+    - cron: '17 16 * * *' # 01:17 JST
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - 'ml_pipeline/alpha_factory/**'
+      - 'ml_pipeline/race_attributes.py'
+      - 'ml_pipeline/pdca_att.py'
+      - 'ml_pipeline/run_pdca1[789].py'
+      - '.github/workflows/alpha_factory.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alpha-factory-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ml_pipeline/alpha_factory/requirements.txt
+      - name: Synthetic-only tests
+        run: |
+          python -m ml_pipeline.alpha_factory.lockbox --selftest
+          python -m ml_pipeline.alpha_factory.guillotine --selftest
+          python -m ml_pipeline.alpha_factory.batch_runner --selftest
+          python ml_pipeline/race_attributes.py --selftest
+          python ml_pipeline/pdca_att.py --selftest
+          python ml_pipeline/run_pdca17.py --selftest
+          python ml_pipeline/run_pdca18.py --selftest
+          python ml_pipeline/run_pdca19.py --selftest
+  prepare:
+    # Never use historical data on a pull request or feature branch.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: selftest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      ready: ${{ steps.cache.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore frozen snapshot; no backfill
+        id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/source"
+          if ! gh release download alpha-factory-data-v1 \
+            --repo "$GITHUB_REPOSITORY" --pattern 'historical_races.json.gz' \
+            --pattern 'historical_races.json.gz.sha256' --dir "$RUNNER_TEMP/source"; then
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo 'Historical snapshot absent/unavailable; safe skip.'
+            exit 0
+          fi
+          cd "$RUNNER_TEMP/source"
+          sha256sum -c historical_races.json.gz.sha256
+          gzip -dc historical_races.json.gz > historical_races.json
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Physically separate lockbox
+        if: steps.cache.outputs.ready == 'true'
+        run: |
+          python -m ml_pipeline.alpha_factory.lockbox \
+            --source "$RUNNER_TEMP/source/historical_races.json" \
+            --cutoff 2025-10-01 \
+            --exploration-dir "$RUNNER_TEMP/exploration" \
+            --lockbox-dir "$RUNNER_TEMP/lockbox"
+      - uses: actions/upload-artifact@v4
+        if: steps.cache.outputs.ready == 'true'
+        with:
+          name: alpha-exploration
+          path: ${{ runner.temp }}/exploration
+          retention-days: 1
+          if-no-files-found: error
+  search:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.prepare.result == 'success'
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore previous successful summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p previous output
+          gh run list --repo "$GITHUB_REPOSITORY" --workflow alpha_factory.yml \
+            --branch main --status success --limit 20 --json databaseId,event \
+            --jq '.[] | select(.event != "pull_request") | .databaseId' > "$RUNNER_TEMP/runs"
+          while read -r run; do
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+              -n alpha-factory-summary --dir previous; then
+              break
+            fi
+          done < "$RUNNER_TEMP/runs"
+      - uses: actions/download-artifact@v4
+        if: needs.prepare.outputs.ready == 'true'
+        with:
+          name: alpha-exploration
+          path: ${{ runner.temp }}/exploration
+      - name: Run one bounded family batch
+        if: needs.prepare.outputs.ready == 'true'
+        run: |
+          set -eu
+          pip install -r ml_pipeline/alpha_factory/requirements.txt
+          args=()
+          if [ -f previous/alpha_summary.json ]; then
+            if python -c 'import json; assert "research_key" in json.load(open("previous/alpha_summary.json"))'; then
+              args+=(--previous previous/alpha_summary.json)
+            fi
+          fi
+          python -m ml_pipeline.alpha_factory.batch_runner \
+            --exploration-dir "$RUNNER_TEMP/exploration" \
+            --config ml_pipeline/alpha_factory/hypotheses.json \
+            --output output/alpha_summary.json --workers 2 "${args[@]}"
+      - name: Safe skip summary
+        if: needs.prepare.outputs.ready != 'true'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("previous/alpha_summary.json")
+          state = json.loads(p.read_text()) if p.exists() else {"schema": 1}
+          state["execution"] = "SKIPPED_NO_CACHE"
+          Path("output/alpha_summary.json").write_text(json.dumps(state))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-factory-summary
+          path: output/alpha_summary.json
+          retention-days: 90
+          if-no-files-found: error
