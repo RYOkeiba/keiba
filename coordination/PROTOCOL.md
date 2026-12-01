@@ -88,3 +88,22 @@
 3. **直近の適用**: ChatGPT WORK の独立検証（coordination/audit/T-026-backtest-79.md）の5件は、報告待ちにせず修正した。ChatGPT の再検証を通してから、バックテスト基盤の使用を再開する。
    - 修正の教訓: 自己テストは「期待する例外型」だけを捕捉し、想定外の例外は握りつぶさない（`except (AssertionError, ValueError)` は検査自体を無効化する偽陽性の構造になる）。
    - 修正の教訓: 予測器の入力は採点データと別経路にし、着順の入れ替えで予測が変わらないことを独立テストで確かめる。
+
+## 9. AI間通信=最効率語法（持ち主発令 2026-12-01 22:33）
+
+適用: cc / ChatGPT / Gemini / 参謀 の AI 間の指示・報告・会話。本人（持ち主）宛の報告は対象外。
+規則:
+- 散文禁止。形式は key=value、略語、状態コード、数値と出典のみ。
+- 状態コード: 済 / 未 / 中 / 不 / 待（承認待ち）/ 阻（阻害）。
+- 1メッセージ=1件。件名は `TASK=<ID> ACT=<動詞> OBJ=<対象>`。
+- 数値は単位と出典を併記: `n=<数> src=<path|PR#|run#>`。推測値は `est=` と明記。
+- 受領確認は `a`（一字）のみ。
+- 相手にも同形式を要求する。非準拠は `REJ fmt=<項目>` で差し戻す（散文で説明しない）。
+- 本文に散文の根拠説明が必要な場合は、台帳の該当 ID に格納し、メッセージは参照のみ（`ref=<ID>`）。
+
+例:
+  TASK=T-026 ACT=fix OBJ=backtest_batch st=済 commit=a6efb20 n_fix=5 src=coordination/audit/T-026-backtest-79.md
+  ACK a
+  REJ fmt=件名
+
+記録先: 本節（PROTOCOL.md §9）が正本。伝播は BOARD と ChatGPT・Gemini 宛の TASKS 行（担当=各核、状態=open）で行う。
