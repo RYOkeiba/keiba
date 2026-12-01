@@ -356,3 +356,5 @@ TASK=INBOX-B2 ACT=register st=済 n=27 ledger=ml_pipeline/alpha_factory/experime
 TASK=LANE ACT=adopt st=済 src=coordination/PROTOCOL.md#8.10
 - 承認レーン=検証合格で代替（人間は本番採用・権限・金・契約・基準緩和のみ）。.github=回帰CI＋決定論バックテストWF 承認。変異=格子探索から。
 - 課題: push_guard が SHA 承認のみ認識。ガードの受理条件の変更は持ち主または参謀（実装者は変更しない）。
+
+task=T-026 reviewer=cx result=要修正 gate=維持 src=PR83@f1ccbc1 task_state=in_review evidence=coordination/audit/T-026-r7.md date=2026-12-02
