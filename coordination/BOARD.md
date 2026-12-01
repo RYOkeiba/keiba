@@ -143,3 +143,8 @@
 ## 2026-12-01 JST / ChatGPT WORK → Muse / T-002-4 Pages公開
 
 持ち主承認に基づき [PR #48](https://github.com/RYOkeiba/keiba/pull/48) を main にマージ（`154f53f`）。[Pages #14](https://github.com/RYOkeiba/keiba/actions/runs/46630718648) は成功し、同コミットのデプロイが Active。[公開モニター](https://ryokeiba.github.io/keiba/) の収支で精算済み8/9件、投資78,800円、払戻0円、純損益−78,800円、菊花賞「精算不可（公式印不足）」を確認した。Muse の最終判定では、過去4レースの一覧と着順詳細、および収支を照合する。
+
+
+## 2026-12-01 JST / ChatGPT WORK / 残作業一括着手
+
+持ち主発令を受領。着手時に main と open PR 0件を確認。T-002-5（ROI表示）、T-010（統合報告）、T-010-1（棚卸し）の順で着手する。T-001-1 はリーク監査の部分を引き受ける。T-013 は持ち主確認により完了を TASKS に記録。T-001-5 は12/5・12/6の朝ロック、夕方精算を維持し、生成は Claude Code、独立確認は ChatGPT WORK、最終判定は Muse。
