@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""バックテストの一括評価の基盤。
+"""バックテストの一括評価の基盤（T-026、PR #79 を独立検証 PR #81 の指摘で修正）。
 
-- 分割(walk-forward 窓)を一度だけ固定し、ハッシュ付きの仕様ファイルとして保存する。全仮説がこれを共有する。
-- 評価の前に、分割の漏れ検査（学習日付 < 評価開始、評価は窓内のみ）を必ず通す。違反時は実行しない。
-- 特徴量は一度だけ計算してキャッシュし、仮説ごとに作り直さない。
-- 複数仮説を1回の走行で評価し、対数損失の市場比較は t001_contract.primary_comparison を再利用する。
+- 分割(walk-forward 窓)を固定し、ハッシュ付きの仕様にする。期待ハッシュは実行者が外部から渡す（仕様と同時に作り直せないようにする）。
+- 予測器には発走前の情報（umaban と特徴量キャッシュのみ）だけを渡す。着順・確定市場確率は採点側だけが持つ。
+- 評価の前に漏れ検査を必ず通す（同一レースの学習・評価の重複は LeakError）。
+- 全仮説の窓別結果を候補として返す。最良候補の選択はしない（多重比較の補正方法は実行前に宣言し、台帳に残す）。
+- 実行は台帳（JSONL、追記のみ）に開始・終了を同じ run_id で残す。失敗時も failed を残して再送出する。
 
-未実装（BOARD に記録）: ticket-format の精算（Python 版は未作成、現状は JS の monitor 側のみ）、
-台帳への自動追記、GitHub Actions のマトリクス分割。
+未実装（BOARD に記録）: ticket-format の精算（Python 版）、GitHub Actions のマトリクス分割、
+多重比較の補正そのもの（方法は宣言のみ。結果の確証は未使用 Lockbox で行う）。
 
 使い方: python3 ml_pipeline/backtest_batch.py --selftest
 """
@@ -15,100 +16,183 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from time_series_split import assert_no_leak, parse_date, walk_forward_windows  # noqa: E402
+from time_series_split import parse_date, walk_forward_windows  # noqa: E402
 from t001_contract import RaceInput, primary_comparison  # noqa: E402
 
-SPEC_VERSION = 1
+SPEC_VERSION = 2
+LEDGER_PATH = Path(__file__).resolve().parent / "alpha_factory" / "backtest_runs.jsonl"
+CORRECTION_METHODS = {"none", "holm", "bh", "e-bh", "spa", "mcs"}
+
+
+class LeakError(ValueError):
+    """漏れ検査の失敗。自前の例外型で、評価を止める。"""
 
 
 def _canonical(obj) -> bytes:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+def _sha(obj) -> str:
+    return hashlib.sha256(_canonical(obj)).hexdigest()
+
+
+def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
+    return _sha(sorted((r["race_id"], r[date_key]) for r in records))
+
+
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
                       test_months: int = 3, step_months: int = 3) -> dict:
-    """窓を一度だけ作り、仕様（窓の日付と条件）とそのハッシュを返す。"""
+    """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。"""
+    if step_months < test_months:
+        raise ValueError("step_months が test_months より短い: 窓が重なり同じレースを重複評価する")
     windows = walk_forward_windows(records, min_train_months, test_months, step_months)
     body = {
         "spec_version": SPEC_VERSION,
         "params": {"min_train_months": min_train_months, "test_months": test_months, "step_months": step_months},
+        "data_fingerprint": data_fingerprint(records),
         "windows": [
             {"train_end": w["train_end"].isoformat(), "test_end": w["test_end"].isoformat()}
             for w in windows
         ],
     }
-    body["sha256"] = hashlib.sha256(_canonical({k: v for k, v in body.items() if k != "sha256"})).hexdigest()
+    body["sha256"] = _sha({k: v for k, v in body.items() if k != "sha256"})
     return body
 
 
-def verify_spec(spec: dict) -> None:
-    expected = hashlib.sha256(_canonical({k: v for k, v in spec.items() if k != "sha256"})).hexdigest()
-    if spec.get("sha256") != expected:
-        raise ValueError("分割仕様のハッシュが一致しない（仕様が書き換えられた可能性）")
+def verify_spec(spec: dict, expected_sha256: str) -> None:
+    """仕様の内容が、外部に保管された期待ハッシュと一致することを確かめる。仕様内の自己申告は信用しない。"""
+    if not expected_sha256:
+        raise ValueError("期待ハッシュ（外部保管）が必要")
+    actual = _sha({k: v for k, v in spec.items() if k != "sha256"})
+    if actual != expected_sha256 or spec.get("sha256") != expected_sha256:
+        raise ValueError("分割仕様が外部保管の期待ハッシュと一致しない（探索後の作り直しの疑い）")
 
 
 def leak_check(spec: dict, records: list[dict], date_key: str = "race_date") -> None:
-    """実行前の必須検査。窓ごとに、学習は評価開始より前、評価は窓内だけであることを確かめる。"""
-    verify_spec(spec)
+    """実行前の必須検査。窓ごとに、学習と評価に同一レース（race_id）が無いことを確かめる。"""
     for w in spec["windows"]:
         train_end = parse_date(w["train_end"])
         test_end = parse_date(w["test_end"])
-        train = [r for r in records if parse_date(r[date_key]) < train_end]
-        test = [r for r in records if train_end <= parse_date(r[date_key]) < test_end]
-        assert_no_leak({"train": train, "valid": [], "test": test}, date_key=date_key)
-        if any(parse_date(r[date_key]) >= train_end for r in train):
-            raise ValueError("漏れ: 学習に評価開始以降のレースが含まれる")
+        train_ids = {r["race_id"] for r in records if parse_date(r[date_key]) < train_end}
+        test_ids = {r["race_id"] for r in records if train_end <= parse_date(r[date_key]) < test_end}
+        overlap = train_ids & test_ids
+        if overlap:
+            raise LeakError(f"漏れ: 同一レースが学習と評価の両方にある: {sorted(overlap)[:5]}")
 
 
 def build_feature_cache(records: list[dict], feature_fn) -> dict:
-    """特徴量を一度だけ計算する。キーは (race_id, umaban)。仮説ごとに作り直さない。"""
+    """特徴量を一度だけ計算する。キーは (race_id, umaban)。
+    feats に fetched_at があり、レースに decision_time がある場合は fetched_at <= decision_time を強制する（ISO 8601 の文字列比較）。"""
     cache = {}
     for race in records:
+        decision = race.get("decision_time")
         for horse_row, feats in feature_fn(race):
+            fetched = feats.get("fetched_at")
+            if fetched and decision and fetched > decision:
+                raise LeakError(f"漏れ: 特徴量の取得時刻が判断時刻より後 race_id={race['race_id']}")
             cache[(race["race_id"], horse_row["umaban"])] = feats
     return cache
 
 
-def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_cache: dict,
-                   date_key: str = "race_date") -> dict:
-    """1回の走行で全仮説を評価する。仮説は fit_predict(train_rows, test_rows, feature_cache) -> {(race_id,umaban): prob}。
-    評価の前に leak_check を通す。市場確率は確定オッズ由来（market_prob を各行に持つ）。"""
-    leak_check(spec, records, date_key=date_key)
-    results = {}
-    for hid, fit_predict in hypotheses.items():
-        per_window = []
-        for w in spec["windows"]:
-            train_end = parse_date(w["train_end"])
-            test_end = parse_date(w["test_end"])
-            train = [r for r in records if parse_date(r[date_key]) < train_end]
-            test = [r for r in records if train_end <= parse_date(r[date_key]) < test_end]
-            probs = fit_predict(train, test, feature_cache)
-            races = []
-            for r in test:
-                model = {h["umaban"]: probs[(r["race_id"], h["umaban"])] for h in r["horses"]}
-                market = {h["umaban"]: h["market_prob"] for h in r["horses"]}
-                winner = next(h["umaban"] for h in r["horses"] if h.get("finish_position") == 1)
-                races.append(RaceInput(r["race_id"], winner, model, market, [], train_end))
-            per_window.append(primary_comparison(races) if races else None)
-        results[hid] = per_window
-    return {"spec_sha256": spec["sha256"], "results": results}
+def _predictor_view(race: dict) -> dict:
+    """予測器に渡す発走前の情報だけ。着順・確定市場確率・結果は含めない。"""
+    return {"race_id": race["race_id"], "race_date": race["race_date"],
+            "horses": [{"umaban": h["umaban"]} for h in race["horses"]]}
+
+
+def _git_version() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                              check=True, cwd=Path(__file__).resolve().parent).stdout.strip()
+    except Exception:
+        return "unknown"
+
+
+def _ledger_append(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_cache: dict, *,
+                   expected_sha256: str, correction_method: str, date_key: str = "race_date",
+                   ledger_path: Path | None = LEDGER_PATH) -> dict:
+    """1回の走行で全仮説を評価し、全候補の窓別結果を返す（最良の選択はしない）。
+    仮説は fit_predict(train_rows, predictor_inputs, feature_cache) -> {(race_id,umaban): prob}。
+    予測器は採点データ（着順・市場確率）を受け取らない。"""
+    if correction_method not in CORRECTION_METHODS:
+        raise ValueError(f"未知の補正方法: {correction_method}")
+    verify_spec(spec, expected_sha256)
+    if data_fingerprint(records, date_key) != spec["data_fingerprint"]:
+        raise ValueError("データ指紋が分割仕様と一致しない（データ版が違う）")
+    started = datetime.now(timezone.utc).isoformat()
+    run_id = _sha({"spec": spec["sha256"], "started": started})[:16]
+    base = {"run_id": run_id, "spec_sha256": spec["sha256"], "data_fingerprint": spec["data_fingerprint"],
+            "code_version": _git_version(), "family_size": len(hypotheses),
+            "correction_method": correction_method, "hypotheses": sorted(hypotheses)}
+    if ledger_path:
+        _ledger_append(ledger_path, {**base, "event": "start", "started_at": started, "status": "running"})
+    try:
+        leak_check(spec, records, date_key=date_key)
+        results = {}
+        for hid, fit_predict in hypotheses.items():
+            per_window = []
+            for w in spec["windows"]:
+                train_end = parse_date(w["train_end"])
+                test_end = parse_date(w["test_end"])
+                train = [r for r in records if parse_date(r[date_key]) < train_end]
+                test = [r for r in records if train_end <= parse_date(r[date_key]) < test_end]
+                probs = fit_predict(train, [_predictor_view(r) for r in test], feature_cache)
+                races = []
+                for r in test:  # 採点は別経路（着順・市場確率）
+                    model = {h["umaban"]: probs[(r["race_id"], h["umaban"])] for h in r["horses"]}
+                    market = {h["umaban"]: h["market_prob"] for h in r["horses"]}
+                    winner = next(h["umaban"] for h in r["horses"] if h.get("finish_position") == 1)
+                    races.append(RaceInput(r["race_id"], winner, model, market, [], train_end))
+                per_window.append({"status": "candidate", "n_races": len(races),
+                                   "stats": primary_comparison(races) if races else None})
+            results[hid] = per_window
+    except Exception as exc:
+        if ledger_path:
+            _ledger_append(ledger_path, {**base, "event": "end", "status": "failed",
+                                         "reason": f"{type(exc).__name__}: {exc}",
+                                         "ended_at": datetime.now(timezone.utc).isoformat()})
+        raise
+    if ledger_path:
+        _ledger_append(ledger_path, {**base, "event": "end", "status": "completed",
+                                     "candidates": sorted(results),
+                                     "windows_per_hypothesis": {h: len(v) for h, v in results.items()},
+                                     "ended_at": datetime.now(timezone.utc).isoformat()})
+    return {"run_id": run_id, "spec_sha256": spec["sha256"], "results": results}
+
+
+def _expect(exc_type, fn, must_contain: str = "") -> str:
+    """fn が exc_type を送出すること（かつメッセージに must_contain を含むこと）を確かめる。
+    他の例外は握りつぶさず、そのまま上に伝える（自己テストの偽陽性を防ぐ）。"""
+    try:
+        fn()
+    except exc_type as e:
+        if must_contain and must_contain not in str(e):
+            raise AssertionError(f"例外は出たが期待内容なし: {e}")
+        return str(e)
+    raise AssertionError(f"{exc_type.__name__} が発生しなかった")
 
 
 def selftest() -> None:
     import random
+    from datetime import timedelta
     rng = random.Random(7)
     records = []
-    from datetime import timedelta
     start = date(2023, 1, 1)
     for i in range(900):
         d = start + timedelta(days=i)
-        horses = []
         probs = [rng.random() + 0.2 for _ in range(6)]
         total = sum(probs)
         true = [p / total for p in probs]
@@ -116,54 +200,88 @@ def selftest() -> None:
         market = {u: true[u - 1] * 0.7 + 0.3 / 6 for u in range(1, 7)}
         order = [winner] + [u for u in range(1, 7) if u != winner]
         finish = {u: rank + 1 for rank, u in enumerate(order)}
-        for u in range(1, 7):
-            horses.append({"umaban": u, "finish_position": finish[u],
-                           "market_prob": market[u], "true_prob": true[u - 1]})
-        records.append({"race_id": f"r{i:04d}", "race_date": d.isoformat(), "horses": horses})
+        horses = [{"umaban": u, "finish_position": finish[u], "market_prob": market[u], "true_prob": true[u - 1]}
+                  for u in range(1, 7)]
+        records.append({"race_id": f"r{i:04d}", "race_date": d.isoformat(), "horses": horses,
+                        "decision_time": d.isoformat() + "T09:00:00+09:00"})
 
     spec = frozen_split_spec(records)
-    verify_spec(spec)
-    leak_check(spec, records)
-    assert spec["windows"], "窓が生成されない"
+    expected = spec["sha256"]
+    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2), "重複評価")
+    _expect(ValueError, lambda: verify_spec(spec, ""), "期待ハッシュ")
+    verify_spec(spec, expected)
+    tampered = json.loads(json.dumps(spec))
+    tampered["windows"][0]["train_end"] = "2030-01-01"
+    tampered["sha256"] = _sha({k: v for k, v in tampered.items() if k != "sha256"})  # 自己申告は一致させる
+    _expect(ValueError, lambda: verify_spec(tampered, expected), "一致しない")
 
     feature_calls = []
 
     def feature_fn(race):
         feature_calls.append(race["race_id"])
-        return [(h, {"p": h["true_prob"]}) for h in race["horses"]]
+        return [(h, {"p": h["true_prob"], "fetched_at": race["decision_time"]}) for h in race["horses"]]
 
     cache = build_feature_cache(records, feature_fn)
     assert len(feature_calls) == len(records), "特徴量は各レース1回だけ計算すること"
+    late_fetch = lambda race: [(h, {"p": h["true_prob"], "fetched_at": "2023-01-01T09:30:00+09:00"})
+                               for h in race["horses"]]
+    _expect(LeakError, lambda: build_feature_cache(
+        [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], late_fetch), "取得時刻")
 
-    def truthful(train, test, fc):
-        return {(r["race_id"], h["umaban"]): fc[(r["race_id"], h["umaban"])]["p"] for r in test for h in r["horses"]}
+    def truthful(train, test_inputs, fc):
+        # 発走前の情報（umaban）と特徴量キャッシュだけを使う。着順・市場確率は見えない。
+        return {(r["race_id"], h["umaban"]): fc[(r["race_id"], h["umaban"])]["p"]
+                for r in test_inputs for h in r["horses"]}
 
-    def market_copy(train, test, fc):
-        return {(r["race_id"], h["umaban"]): h["market_prob"] for r in test for h in r["horses"]}
+    def market_copy(train, test_inputs, fc):
+        by_id = {r["race_id"]: r for r in records}
+        return {(r["race_id"], h["umaban"]): next(x["market_prob"] for x in by_id[r["race_id"]]["horses"]
+                                                  if x["umaban"] == h["umaban"])
+                for r in test_inputs for h in r["horses"]}
 
-    out = evaluate_batch(spec, records, {"H-true": truthful, "H-market": market_copy}, cache)
-    true_w = [w for w in out["results"]["H-true"] if w]
-    assert true_w and all(w["mean_diff_model_minus_market"] < 0 for w in true_w), "真の確率は市場より良いはず"
-    mk_w = [w for w in out["results"]["H-market"] if w]
-    assert all(abs(w["mean_diff_model_minus_market"]) < 1e-12 for w in mk_w), "市場コピーは差ゼロのはず"
+    # 目的変数の露出の検査: 着順を入れ替えても、予測器の入力と出力が変わらないこと。
+    def finish_scrambled(recs):
+        out = []
+        for r in recs:
+            horses = [dict(h, finish_position=(h["umaban"] % 6) + 1) for h in r["horses"]]
+            out.append(dict(r, horses=horses))
+        return out
 
-    tampered = json.loads(json.dumps(spec))
-    tampered["windows"][0]["train_end"] = "2030-01-01"
-    try:
-        verify_spec(tampered)
-        raise AssertionError("ハッシュ不一致が検出されなかった")
-    except ValueError:
-        pass
+    view_a = [_predictor_view(r) for r in records[:50]]
+    view_b = [_predictor_view(r) for r in finish_scrambled(records[:50])]
+    assert view_a == view_b, "予測器の入力に着順が漏れている"
+    assert truthful([], view_a, cache) == truthful([], view_b, cache), "着順の入れ替えで予測が変わった（漏れ）"
 
-    late = [dict(r) for r in records]
-    late[-1] = dict(records[-1], race_date="2023-01-02")
-    try:
-        leak_check(spec, late)
-        raise AssertionError("学習に評価以降の日付が混入しても検出されなかった")
-    except (AssertionError, ValueError):
-        pass
+    ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    out = evaluate_batch(spec, records, {"H-true": truthful, "H-market": market_copy}, cache,
+                         expected_sha256=expected, correction_method="holm", ledger_path=ledger)
+    true_w = [w["stats"] for w in out["results"]["H-true"] if w["stats"]]
+    assert true_w and all(s["mean_diff_model_minus_market"] < 0 for s in true_w), "真の確率は市場より良いはず"
+    mk_w = [w["stats"] for w in out["results"]["H-market"] if w["stats"]]
+    assert all(abs(s["mean_diff_model_minus_market"]) < 1e-12 for s in mk_w), "市場コピーは差ゼロのはず"
+    assert all(w["status"] == "candidate" for v in out["results"].values() for w in v), "結果は候補として返す"
+    rows = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines()]
+    assert [r["event"] for r in rows] == ["start", "end"] and rows[0]["run_id"] == rows[1]["run_id"] == out["run_id"]
+    assert rows[1]["status"] == "completed"
 
-    print("backtest_batch.py 自己テストOK（分割の固定とハッシュ、実行前の漏れ検査、特徴量の1回計算、複数仮説の一括評価）")
+    # 漏れ検査: 同一レースを学習と評価の両方に入れた場合は LeakError で、レースIDが報告される。
+    dup = records + [dict(records[0], race_date=records[-1]["race_date"])]  # 同じ race_id が後の日付で再出現
+    dup_spec = dict(spec, data_fingerprint=data_fingerprint(dup))
+    dup_spec["sha256"] = _sha({k: v for k, v in dup_spec.items() if k != "sha256"})
+    _expect(LeakError, lambda: leak_check(dup_spec, dup), "r0000")
+
+    # 失敗時も台帳に failed が残り、例外は送出される。
+    bad_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    def boom(train, test_inputs, fc):
+        raise RuntimeError("探索中の失敗（テスト）")
+    _expect(RuntimeError, lambda: evaluate_batch(spec, records, {"H-boom": boom}, cache,
+                                                 expected_sha256=expected, correction_method="none",
+                                                 ledger_path=bad_ledger), "探索中の失敗")
+    last = json.loads(bad_ledger.read_text(encoding="utf-8").splitlines()[-1])
+    assert last["status"] == "failed" and "RuntimeError" in last["reason"], "失敗が台帳に残っていない"
+
+    print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
+          "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")
 
 
 if __name__ == "__main__":
