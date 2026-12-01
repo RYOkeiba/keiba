@@ -56,8 +56,10 @@ Three completed zero-survivor batches set DATA_EXHAUSTED; after three batches
 with any survivor, REVIEW_REQUIRED. No re-search of the same family. A changed
 snapshot/config requires manual review/reset, not automatic adaptive testing.
 Prior state is carried via the most recent successful alpha-factory-summary
-artifact (90-day retention); if artifacts expire or are deleted, state cannot
-be guaranteed. Archive summaries externally before expiry for durable history.
+artifact (90-day retention); if the latest prior successful run's artifact is absent or expired, search
+fails closed instead of restarting. Archive summaries externally before expiry
+for durable history. The full PDCA19 selftest is not invoked by this workflow;
+only its small statistical smoke test runs, to respect the synthetic-row cap.
 
 ## Monitor integration contract
 The artifact alpha-factory-summary contains alpha_summary.json, schema 1,
