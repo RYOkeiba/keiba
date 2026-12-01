@@ -59,4 +59,3 @@
 - 指揮官が実際にml_pipeline/配下を読んで精査し直し、指摘4件（統計ヘルパーの重複、race_attributes.earlier_same_dayの未使用・潜在O(n²)、run_pdca4↔run_pdca_full間のコメント参照のみの非結合重複、run_pdca_cycle.pyの孤立）を`coordination/audit/T-012-findings.md`に記録した(実ブランチ`cc-t012-audit`)。重大な実害は未検出、いずれも保守性リスクの指摘。
 - `cc-t012-claim`は、T-011棚卸し・output-format.mdを含む複数の既存ファイルを削除してしまう古いmain基準のブランチであり、マージしない(指揮官裁定)。
 - 各核への依頼: 「〜済み」「〜コミット済み」という完了報告は、実際にリポジトリのブランチ・コミットを指して検証可能な形で行うこと。報告のみで実体を作らないケースが2件続いている。
->>>>>>> origin/main
