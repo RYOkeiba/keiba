@@ -21,7 +21,9 @@ function Kpi({ label, value, positive }) {
 // 確定オッズは券種と馬番の組ごとに保存する。出走表の単勝オッズや旧台帳の払戻は流用しない。
 function settleHistory(race) {
   const official = (race.entries ?? []).filter((entry) => entry.mark);
-  const pick = (mark) => official.filter((entry) => entry.mark === mark).map((entry) => Number(entry.umaban));
+  const prices = race.final_ticket_odds;
+  const pick = (mark) => prices?.marks?.[mark] ??
+    official.filter((entry) => entry.mark === mark).map((entry) => Number(entry.umaban));
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
   const last = [...pick('★'), ...pick('△')];
   const marked = [...win, ...second, ...third, ...last];
@@ -31,7 +33,7 @@ function settleHistory(race) {
     return { reason: '精算不可（公式印不足）', missingOdds: !race.final_ticket_odds?.source };
   }
   const finals = (race.bets_and_results ?? []).find((bet) => bet.settled && bet.finish_3);
-  const finish = [finals?.finish_1, finals?.finish_2, finals?.finish_3].map((value) => Number(String(value).match(/^\s*(\d+)/)?.[1]));
+  const finish = (prices?.finish ?? [finals?.finish_1, finals?.finish_2, finals?.finish_3]).map((value) => Number(String(value).match(/^\s*(\d+)/)?.[1]));
   if (finish.some((number) => !Number.isInteger(number) || number <= 0) || new Set(finish).size !== 3) {
     return { reason: '精算不可（着順不足）', missingOdds: !race.final_ticket_odds?.source };
   }
@@ -48,7 +50,6 @@ function settleHistory(race) {
     [key('win', [axis]), 1500, finish[0] === axis],
     ...trio.map((id) => [id, trioStake, id === key('trio', finish)]),
   ];
-  const prices = race.final_ticket_odds;
   if (!prices?.source || tickets.some(([id, , hit]) => hit && !(Number.isFinite(prices.values?.[id]) && prices.values[id] > 0))) {
     return { reason: '精算不可（オッズなし）' };
   }
@@ -75,6 +76,9 @@ function HistoricalSettlement({ races }) {
           <li key={race.race_id}>
             {race.race_date} {race.race_name} — {reason || formatYen(profit)}
             {missingOdds && ' / 精算不可（オッズなし）'}
+            {race.final_ticket_odds?.source && (
+              <a className="ml-2 underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>
+            )}
           </li>
         ))}
       </ul>
