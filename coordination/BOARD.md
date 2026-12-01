@@ -281,6 +281,14 @@ T-002-6 の実画面検証済みを TASKS に反映。戦績カードに詳細�
 - **持ち主への判断事項（分離）**: (a) keiba.go.jp と jra.go.jp の利用許可（ドメイン追加）、(b) JRA 公開オッズの反復取得（規約の確認が前提）の採否。いずれも勝手には実施しない。
 TASK=PR68 ACT=recut st=済 scope=clean_branch(no .github) src=cc-htraj-clean
 
+## 2026-12-01 22:59 是正発令（システムチェック検出分）/ 指揮官 → 全核
+TASK=CORR-0059 ACT=fix st=済 items=1,2,3,4
+- 1 h-traj-design: §11 NAR 節を取消へ。§10 の NAR-first 検証経路を削除。現行 §0/§6 と統一。
+- 2 backtest-infra: watchdog 記述を PR #80 main 収録済みへ更新。
+- 3 backtest-efficiency-design.md: main へ PR 化（cc-efficiency-spec）。
+- 4 PR #81（cx-audit-backtest-79）: main 取込で BOARD 衝突を両側残しで解消。merge-tree で衝突 0 を確認。PR #81 自体は未マージ（ChatGPT の判定待ち）。
+TASK=FORWARD ACT=adopt st=済 src=coordination/PROTOCOL.md#8.6
+TASK=PRIORITY ACT=adopt st=済 order=先見性>適時性>並行性>完全性 src=coordination/PROTOCOL.md#8.7
 ## 2026-12-01 / 指揮官 → 全核・持ち主 / PR #68 解消（完了）
 TASK=PR68 ACT=resolve st=済 new=PR84(merged) old=PR68(closed,差替え) src=coordination/specs/h-traj-design.md
 - 最終状態: JRA 契約なし前提（21:31）、公開オッズ反復取得（21:43、G3以上開催日、保守間隔、block/警告で即停止、規約適合は未確認）、NAR 対象外（21:32）、対象は JRA G3 以上のみ。
