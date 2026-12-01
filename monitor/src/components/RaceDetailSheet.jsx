@@ -1,6 +1,6 @@
 import { getTicketPlan, settleHistory, ticketTotal } from "../lib/ticketFormat";
 import { useState } from "react";
-import { GradeBadge, MarkBadge, RankBadge, HitStamp } from "./Badges";
+import { GradeBadge, MarkBadge, RankBadge } from "./Badges";
 import TimelineStepper from "./TimelineStepper";
 import { formatDateTime, formatYen } from "../lib/format";
 
@@ -151,7 +151,7 @@ function BetsView({ race }) {
   return (
     <section className="space-y-3 pt-3">
       <h3 className="text-[13px] font-bold text-slate-200">AI買い目（仮想）</h3>
-      {plan.locked_at && <p className="text-[11px] text-slate-400">ロック {formatDateTime(plan.locked_at)}（JST）</p>}
+      {plan.locked_at && <p className="text-[11px] text-slate-400">ロック {new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "short", timeStyle: "medium" }).format(new Date(plan.locked_at))}（JST）</p>}
       {race.provisional && <p className="text-[11px] text-gold">暫定版（未検証のパイプライン実地テスト）</p>}
       {plan.reason ? <p className="text-[12px] text-slate-400">{plan.reason}</p> : (
         <div className="overflow-x-auto">
