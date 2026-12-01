@@ -178,6 +178,7 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                    lockbox_start: str, ledger_path: Path | None = LEDGER_PATH) -> dict:
     """1回の走行で全仮説を評価し、全候補の窓別結果を返す（最良の選択はしない）。
     仮説は fit_predict(train_rows, predictor_inputs, feature_cache) -> {(race_id,umaban): prob}。
+    predictor_inputs は常に1レース分（時点分離のため、レースごとに呼ばれる）。feature_cache は学習期間とそのレースのキーだけ。
     予測器は採点データ（着順・市場確率）を受け取らない。
     事前照合（期待ハッシュ・データ指紋・Lockbox 境界）の失敗も台帳に failed として残す。"""
     started = datetime.now(timezone.utc).isoformat()
@@ -212,9 +213,16 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 test_end = parse_date(w["test_end"])
                 train = [r for r in records if parse_date(r[date_key]) < train_end]
                 test = [r for r in records if train_end <= parse_date(r[date_key]) < test_end]
-                visible = {r["race_id"] for r in train} | {r["race_id"] for r in test}
-                window_cache = {k: v for k, v in feature_cache.items() if k[0] in visible}  # 窓外のキーは見せない
-                probs = fit_predict(train, [_predictor_view(r) for r in test], window_cache)
+                # 時点分離: 評価窓内のレースを判断時刻順に、1レースずつ予測する。
+                # 各予測で見せる cache は「学習期間のレース」と「そのレース自身」だけ。
+                # 同じ窓の他の評価レース（特に後のレース）の特徴量は見せない。
+                train_ids = {r["race_id"] for r in train}
+                train_cache = {k: v for k, v in feature_cache.items() if k[0] in train_ids}
+                probs = {}
+                for r in sorted(test, key=lambda x: (_utc(x["decision_time"]), x["race_id"])):
+                    race_cache = dict(train_cache)
+                    race_cache.update({k: v for k, v in feature_cache.items() if k[0] == r["race_id"]})
+                    probs.update(fit_predict(train, [_predictor_view(r)], race_cache))
                 races = []
                 for r in test:  # 採点は別経路（着順・市場確率）
                     model = {h["umaban"]: probs[(r["race_id"], h["umaban"])] for h in r["horses"]}
@@ -429,6 +437,20 @@ def selftest() -> None:
     r = subprocess.run([sys.executable, "-O", str(Path(__file__).resolve()), "--selftest"],
                        capture_output=True, text=True)
     assert r.returncode != 0 and "-O" in (r.stderr + r.stdout), "-O で selftest が止まらない"
+
+
+    # 時点分離: 各予測で見える cache のレースは「学習期間 + そのレース自身」に限る（窓内の後のレースは見えない）
+    calls = []
+    def iso_probe(train, test_inputs, fc):
+        assert len(test_inputs) == 1, "1レースずつ呼ばれていない"
+        cur = test_inputs[0]["race_id"]
+        train_ids = {r["race_id"] for r in train}
+        seen_ids = {k[0] for k in fc}
+        calls.append((cur, seen_ids - train_ids))
+        return {(cur, h["umaban"]): 1 / 6 for h in test_inputs[0]["horses"]}
+    evaluate_batch(spec, records, {"iso": iso_probe}, cache, expected_sha256=expected,
+                   correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    assert calls and all(extra_ids == {cur} for cur, extra_ids in calls), "窓内の他レースの cache が見えた"
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")
