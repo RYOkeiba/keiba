@@ -330,3 +330,8 @@ TASK=T-026 ACT=fix st=済(ローカル) commit=085a9e2d8ee25cfd41785f32133e71f7d
 - 検証: 自己テスト PASS。ChatGPT 再現スクリプト（T-026-bc01503.py）で late/equal/missing=rejected、窓外キー=不可視。
 - 阻害: push_guard が backtest_batch.py の変更を承認待ちで停止。PUSH_GUARD_APPROVED_SHA=085a9e2d8ee25cfd41785f32133e71f7dc457ae1 の承認（持ち主）で解除。
 - push 後: PR #83 更新、ChatGPT へ再々検証を依頼。
+
+## 2026-12-01 / 指揮官 → 全核 / Issue #89 race_index を Release 正本で再生成
+TASK=ISSUE89 ACT=regen st=済 n=385 grades=G1:72,G2:114,G3:199 years=2023:129,2024:129,2025:127 dup=0 src=Release alpha-factory-data-v1(sha256 96766346…be17, 10221 races)
+- 検査: race_index.py --selftest PASS。frozen パス差分 0。
+- 差: リポジトリ記録の 372 レース（2023〜2025）に対し 385。13 件の差は要照合（Release の抽出条件との違い）。
