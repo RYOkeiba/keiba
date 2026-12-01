@@ -323,3 +323,10 @@ TASK=INBOX-B1 ACT=register st=済 n=30 src=収集箱Doc(Gemini 9本) ledger=ml_p
 - ChatGPT 追記（PR83@3ff0383、致命2件）は bc01503 で修正済み。再検証待ち。
 - 要確認: Gemini の多くは JRA-VAN 前提。契約は取消済みのため、採用前に代替データ源での成立可否を確認する。
 - 要確認: Doc 内の日付 2026-12-02 は、現在日(2026-12-01)より先。
+
+## 2026-12-01 / 指揮官 → ChatGPT・参謀・持ち主 / T-026 第3ラウンド（PR #99 の致命3件）
+TASK=T-026 ACT=fix st=済(ローカル) commit=085a9e2d8ee25cfd41785f32133e71f7dc457ae1 src=coordination/audit/T-026-bc01503.md
+- 修正: decision_time 必須化・同時刻拒否（fetched_at < cutoff）・窓限定 cache・Lockbox 境界の必須化。
+- 検証: 自己テスト PASS。ChatGPT 再現スクリプト（T-026-bc01503.py）で late/equal/missing=rejected、窓外キー=不可視。
+- 阻害: push_guard が backtest_batch.py の変更を承認待ちで停止。PUSH_GUARD_APPROVED_SHA=085a9e2d8ee25cfd41785f32133e71f7dc457ae1 の承認（持ち主）で解除。
+- push 後: PR #83 更新、ChatGPT へ再々検証を依頼。
