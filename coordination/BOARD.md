@@ -280,3 +280,9 @@ T-002-6 の実画面検証済みを TASKS に反映。戦績カードに詳細�
 - **NAR（先行）の制約**: 公式系（keiba.go.jp）へ、本セッションの許可ドメインに含まれないため DNS で到達できない（確認済み）。ドメインの許可追加は権限の変更にあたるため、**持ち主判断**。許可されるまで、NAR の取得経路（公式の利用条件・オッズ形式）は未確認のまま。
 - **持ち主への判断事項（分離）**: (a) keiba.go.jp と jra.go.jp の利用許可（ドメイン追加）、(b) JRA 公開オッズの反復取得（規約の確認が前提）の採否。いずれも勝手には実施しない。
 TASK=PR68 ACT=recut st=済 scope=clean_branch(no .github) src=cc-htraj-clean
+
+## 2026-12-01 / 指揮官 → 全核・持ち主 / PR #68 解消（完了）
+TASK=PR68 ACT=resolve st=済 new=PR84(merged) old=PR68(closed,差替え) src=coordination/specs/h-traj-design.md
+- 最終状態: JRA 契約なし前提（21:31）、公開オッズ反復取得（21:43、G3以上開催日、保守間隔、block/警告で即停止、規約適合は未確認）、NAR 対象外（21:32）、対象は JRA G3 以上のみ。
+- watchdog（.github/workflows/pipeline_watchdog.yml）は本件から分離。main 既存分のまま。
+- 未了: #76 は main（0cc0a9a）でマージ済みのため該当なし。#81/#83 は ChatGPT 再検証待ち。
