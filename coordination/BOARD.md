@@ -299,3 +299,13 @@ TASK=BENCH-EXPERT ACT=define st=済 src=coordination/specs/benchmark-expert-tips
 - 主判定=対数損失<市場（従来どおり）。補助=公開プロ予想と同一レース集合で対数損失・回収率の両方で上回る（比較不能は不能と記録）。
 - 新システム実測値: 未測定（0件）。completion-criteria は変更なし。
 - 未確認: 公開プロ予想の情報源と利用条件。確認まで使用しない。
+## 2026-12-01 22:53 持ち主指示 / 学習方針=守破離 / 指揮官 → 全核
+TASK=SHUHA ACT=adopt st=済 src=coordination/specs/learning-policy-shuha.md
+- 守=市場理論・較正・事前登録。破=証拠ある定石外し（事前登録し未使用データで判定）。離=独自統合。不変条件は対象外。
+- Gemini 全角度学習の成果は仮説として受理→台帳登録→batch 組込。採否は未使用将来データで判定。
+- 台帳スキーマ拡張（Muse 依頼中）は受理の前提条件。
+TASK=SHUHA ACT=expand st=済 rule=angle_unbounded tag=new_on_register src=coordination/specs/learning-policy-shuha.md
+TASK=VIRAL ACT=adopt st=済 src=coordination/PROTOCOL.md#8.5 scope=cycle+learning_program
+- 変異×選別×伝播。選別は実数（対数損失・検知率・事故率）。残ったもののみ正本化、全核へ定常伝播。
+- 変異させない: リーク禁止・事前固定・最終検証の規律・本番採用（持ち主判断）・凍結パス差分0。
+TASK=KEIGO ACT=adopt st=済 src=coordination/PROTOCOL.md#8.8 scope=全員・持ち主宛含む
