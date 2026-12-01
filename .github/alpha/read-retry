@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# For idempotent reads only. Buffer stdout so failed partial pages never leak.
+set -eu
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+for delay in 4 16 0; do
+  if "$@" >"$work/out" 2>"$work/err"; then
+    cat "$work/out"
+    exit 0
+  else
+    rc=$?
+  fi
+  cat "$work/err" >&2
+  # GitHub rate limits may last an hour; don't retry early without reset headers.
+  if [ "$delay" = 0 ] || ! grep -Eiq 'HTTP (500|502|503|504)|connection (reset|refused)|TLS handshake timeout|i/o timeout|temporary failure|unexpected EOF' "$work/err"; then
+    exit "$rc"
+  fi
+  sleep "$delay"
+done

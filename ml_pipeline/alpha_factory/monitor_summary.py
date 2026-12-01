@@ -132,6 +132,9 @@ def attach(dashboard):
     if not isinstance(data, dict):
         raise ValueError("invalid dashboard")
     data["alpha_factory"] = from_environment()
+    build_status = os.getenv("ALPHA_BUILD_STATUS")
+    if build_status in {"queued", "in_progress", "success", "failure", "cancelled", "timed_out", "action_required"}:
+        data["alpha_factory"]["build_status"] = build_status
     tmp = p.with_name(p.name+".alpha.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
     os.replace(tmp, p)

@@ -31,7 +31,7 @@ on:
       - "data/stats/**"
       - ".github/workflows/deploy_monitor.yml"
   workflow_run:
-    workflows: ["ml_pipeline collection dispatcher", "alpha factory research"]
+    workflows: ["ml_pipeline collection dispatcher", "alpha factory research", "build alpha historical data"]
     types: [completed]
     branches: [main]
 
@@ -69,6 +69,8 @@ jobs:
           if [ "$EVENT" = "workflow_run" ]; then
             if [ "$RUN_BRANCH" != "main" ]; then
               go=false
+            elif [ "$RUN_NAME" = "build alpha historical data" ]; then
+              if [ "$RUN_CONCLUSION" = success ]; then go=false; fi
             elif [ "$RUN_NAME" = "alpha factory research" ]; then
               # Alpha events bypass collection throttling; failures display last attempt.
               go=true
@@ -148,6 +150,9 @@ jobs:
                 export ALPHA_SUMMARY_PATH="$work/alpha_summary.json"
               fi
             fi
+          fi
+          if build=$(gh run list --workflow build_alpha_data.yml --branch main --event workflow_dispatch --limit 1 --json status,conclusion --jq '.[0] | .conclusion // .status // empty'); then
+            export ALPHA_BUILD_STATUS="$build"
           fi
           # No execution of artifact contents; schema-check and attach after fallback.
           python -m ml_pipeline.alpha_factory.monitor_summary --dashboard monitor/public/dashboard_data.json

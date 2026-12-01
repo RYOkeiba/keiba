@@ -1,10 +1,4 @@
-const STATUS = {
-  UNAVAILABLE: "未取得",
-  INVALID_SUMMARY: "データ形式エラー",
-  SKIPPED_NO_CACHE: "履歴データ待ち",
-  SKIPPED_COMPLETED_FAMILY: "探索完了・再実行なし",
-  COMPLETE: "バッチ完了",
-};
+import STATUS from "./alpha-labels.json";
 const STATES = {
   BATCH_COMPLETE: "次バッチ待ち",
   DATA_EXHAUSTED: "DATA_EXHAUSTED — 探索停止",
@@ -30,6 +24,10 @@ export default function AlphaFactoryCard({ summary }) {
           {STATUS[a.execution] || STATUS.UNAVAILABLE}
         </span>
       </div>
+      {a.build_status && <p className="text-xs text-slate-300">直近の履歴構築ジョブ：{{
+        success: "成功", in_progress: "構築中", queued: "待機中", failure: "異常停止",
+        cancelled: "キャンセル", timed_out: "時間切れ", action_required: "対応待ち",
+      }[a.build_status]}</p>}
       <p className="text-xs text-slate-400">{STATES[a.state] || "探索サマリー待ち"}{Number.isInteger(a.batch) ? " / バッチ "+a.batch+" / 3" : ""}</p>
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
@@ -45,8 +43,9 @@ export default function AlphaFactoryCard({ summary }) {
       </div>
       <p className="text-xs text-slate-400">連続生存ゼロ: {count(a.zero_streak)} / 3</p>
       <p className="text-xs text-slate-400">最終実行 (JST): {fmtDate(a.last_run_at)}</p>
+      {a.last_conclusion === "success" && <p className="text-xs text-slate-300">最新の探索実行は成功</p>}
       {a.last_conclusion && a.last_conclusion !== "success" && (
-        <p className="text-xs text-coral">最新実行: {a.last_conclusion}（表示データは以前の成功分の場合があります）</p>
+        <p className="text-xs text-coral">最新の探索は停止 — {a.last_conclusion}（表示データは以前の成功分の場合があります）</p>
       )}
       {a.summary_run_at && <p className="text-[11px] text-slate-500">サマリー取得元: {fmtDate(a.summary_run_at)} JST</p>}
       <div className="space-y-2">

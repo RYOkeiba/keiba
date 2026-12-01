@@ -67,13 +67,18 @@ jobs:
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/source"
-          if ! gh release download alpha-factory-data-v1 \
-            --repo "$GITHUB_REPOSITORY" --pattern 'historical_races.json.gz' \
-            --pattern 'historical_races.json.gz.sha256' --dir "$RUNNER_TEMP/source"; then
+          reader=.github/alpha/read-retry
+          if ! bash "$reader" gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name' > "$RUNNER_TEMP/tags"; then
+            echo "Could not query snapshot releases" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if ! grep -Fxq alpha-factory-data-v1 "$RUNNER_TEMP/tags"; then
             echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo 'Historical snapshot absent/unavailable; safe skip.'
             exit 0
           fi
+          bash "$reader" gh release download alpha-factory-data-v1 --clobber \
+            --repo "$GITHUB_REPOSITORY" --pattern 'historical_races.json.gz' \
+            --pattern 'historical_races.json.gz.sha256' --dir "$RUNNER_TEMP/source"
           cd "$RUNNER_TEMP/source"
           sha256sum -c historical_races.json.gz.sha256
           gzip -dc historical_races.json.gz > historical_races.json
@@ -112,14 +117,14 @@ jobs:
         run: |
           set -eu
           mkdir -p previous output
-          gh run list --repo "$GITHUB_REPOSITORY" --workflow alpha_factory.yml \
+          bash .github/alpha/read-retry gh run list --repo "$GITHUB_REPOSITORY" --workflow alpha_factory.yml \
             --branch main --status success --limit 20 --json databaseId,event \
             --jq '.[] | select(.event != "pull_request") | .databaseId' > "$RUNNER_TEMP/runs"
           # Do not silently roll back to older state if the newest artifact is
           # missing or expired: that would repeat already evaluated hypotheses.
           run=$(grep -vx "$GITHUB_RUN_ID" "$RUNNER_TEMP/runs" | head -n 1 || true)
           if [ -n "$run" ]; then
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+            bash .github/alpha/read-retry gh run download "$run" --repo "$GITHUB_REPOSITORY" \
               -n alpha-factory-summary --dir previous
             test -s previous/alpha_summary.json
           fi
@@ -168,3 +173,13 @@ jobs:
           path: output/alpha_summary.json
           retention-days: 90
           if-no-files-found: error
+  report:
+    needs: [selftest, prepare, search]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "- " + .key + " = " + .value.result' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Review failed step]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$GITHUB_STEP_SUMMARY"
