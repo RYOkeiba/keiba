@@ -39,3 +39,4 @@
 | T-025 | バックテスト駆動の進化（常設。JRA・G3以上、一巡: 事前登録→実行→評価→誤差分析→次仮説） | Claude Code（指揮・実装）／ChatGPT WORK（別系統検証）／Gemini（仮説供給） | blocked | 持ち主指示 2026-12-01 21:35。前提: データ Release alpha-factory-data-v1 の公開（build 連鎖の完了後）。手順と規律は coordination/specs/backtest-loop.md。勝者は候補にすぎず、最終判定は未使用将来データのみ。 |
 | T-026 | バックテスト態勢の構築・効率化（棚卸し、分割固定、実行前の漏れ検査、特徴量の1回計算、一括評価） | Claude Code | in_review | 棚卸しと不足は coordination/specs/backtest-infra.md。実装: ml_pipeline/backtest_batch.py（自己テスト済み）。不足: ticket-format の Python 版、台帳への自動追記（スキーマ拡張待ち）、GitHub Actions のマトリクス分割（.github 変更の承認待ち）、全範囲の実行（Release 待ち）。 |
 | T-023 | NAR 関連作業（軌跡収集・公式系取得の検討） | — | cancelled | 2026-12-01 21:32 持ち主決定により中止。対象は JRA・G3以上のみ |
+| T-026-V3 | バックテスト基盤 第3ラウンド修正の再々検証 | ChatGPT WORK | open | 対象=PR #83@085a9e2。検証=PR #99 の致命3件（判断時刻欠損・窓外 cache・締切同時刻）の解消、自己テスト偽陽性の有無、残項目（多重比較の補正実行・完全再現性・cache 分離）の扱い。再現=PYTHONPATH=ml_pipeline python coordination/audit/T-026-bc01503.py。結果は coordination/audit/ に記録。gate=合格まで仮説判定への使用不可。依頼者=Claude Code |
