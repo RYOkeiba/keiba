@@ -170,6 +170,20 @@ def advance(state, discover, fetch_result, checkpoint, seed=None, budget=150,
             "COMPLETE" if done else "PARTIAL", "error": error}
 
 
+def fetch_day_list(fetch, url, sleep=time.sleep):
+    """日付の開催一覧を取得する。netkeibaは開催の無い日に404を返すため、2回連続の404のみ「開催なし」(None)とする。
+    一時的な404で実在する開催を取りこぼさないよう1回目は再確認する。他のHTTPエラーは従来どおり失敗させる。"""
+    for attempt in range(2):
+        try:
+            return fetch(url)
+        except HTTPError as exc:
+            if exc.code != 404:
+                raise
+            if attempt == 0:
+                sleep(4)
+    return None
+
+
 def adapters():
     # Reuse protected parsers and common >=2-second interval without modifying them.
     from ml_pipeline import fetch_historical_results as historical
@@ -177,7 +191,9 @@ def adapters():
 
     def discover(day):
         compact = day.replace("-", "")
-        html = historical.netkeiba_fetch(historical.DAY_LIST_URL.format(yyyymmdd=compact))
+        html = fetch_day_list(historical.netkeiba_fetch, historical.DAY_LIST_URL.format(yyyymmdd=compact))
+        if html is None:
+            return []
         soup = BeautifulSoup(html, "html.parser")
         title = soup.title.get_text(" ", strip=True) if soup.title else ""
         # Fail closed for login/anti-bot/error pages and unexpected calendar structure.
@@ -278,6 +294,25 @@ def selftest():
             if len(calls_400) == 1:
                 raise HTTPError("fixture", 400, "bad request", {}, None)
             return []
+        def always_404(url):
+            raise HTTPError(url, 404, "not found", {}, None)
+        calls_404 = []
+        def missing_once(url):
+            calls_404.append(url)
+            if len(calls_404) == 1:
+                raise HTTPError(url, 404, "not found", {}, None)
+            return "<title>2025年6月2日のレース情報</title>"
+        waits_404 = []
+        assert fetch_day_list(always_404, "u", sleep=waits_404.append) is None and waits_404 == [4]
+        assert fetch_day_list(missing_once, "u", sleep=lambda _: None) == "<title>2025年6月2日のレース情報</title>"
+        assert len(calls_404) == 2, "一時的な404は再確認で救済する"
+        def server_error(url):
+            raise HTTPError(url, 500, "boom", {}, None)
+        try:
+            fetch_day_list(server_error, "u", sleep=lambda _: None)
+            raise AssertionError("500は失敗させるべき")
+        except HTTPError as exc:
+            assert exc.code == 500
         retried_400 = advance(new_state(month), flaky_400, race, save, budget=2, sleep=delays_400.append)
         assert retried_400["status"] == "PARTIAL" and retried_400["error"] is None, retried_400
         assert delays_400 == [4] and len(calls_400) == 2, "400は1回リトライして復帰するはず"
