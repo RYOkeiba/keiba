@@ -309,3 +309,9 @@ TASK=VIRAL ACT=adopt st=済 src=coordination/PROTOCOL.md#8.5 scope=cycle+learnin
 - 変異×選別×伝播。選別は実数（対数損失・検知率・事故率）。残ったもののみ正本化、全核へ定常伝播。
 - 変異させない: リーク禁止・事前固定・最終検証の規律・本番採用（持ち主判断）・凍結パス差分0。
 TASK=KEIGO ACT=adopt st=済 src=coordination/PROTOCOL.md#8.8 scope=全員・持ち主宛含む
+
+## 2026-12-01 23:35 持ち主決定 / 収集箱 Inbox の新設 / 指揮官 → 全核
+TASK=INBOX ACT=adopt st=済 url=https://docs.google.com/document/d/1grbxE1cInsndAgSTgJk5gkCo21G5WHeOFk8MvLG9Gj0/edit
+- 流れ: 各AIが生の成果を Doc へ追記 → 参謀が定期整理 → GitHub 台帳・BOARD へ反映。
+- 正本は GitHub のまま。Doc は収集箱であり、正本ではない。
+- 整理済みバッチは参謀から TASKS 経由で渡す。受領後、その都度 PR で台帳へ反映する。
