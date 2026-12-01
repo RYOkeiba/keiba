@@ -50,18 +50,22 @@ def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
 
 
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
-                      test_months: int = 3, step_months: int = 3, *, allowed_sources: tuple) -> dict:
+                      test_months: int = 3, step_months: int = 3, *, allowed_features: dict) -> dict:
     """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。"""
     if step_months < test_months:
         raise ValueError("step_months が test_months より短い: 窓が重なり同じレースを重複評価する")
-    if not allowed_sources or any(not isinstance(x, str) or not x.strip() for x in allowed_sources):
-        raise ValueError("allowed_sources（許可する特徴量の出所、文字列の一覧）が必要")
+    if (type(allowed_features) is not dict or not allowed_features
+            or any(type(k) is not str or not k.strip() or not isinstance(v, (list, tuple))
+                   or any(type(x) is not str or not x.strip() or x in ("source", "fetched_at") for x in v)
+                   for k, v in allowed_features.items())):
+        raise ValueError("allowed_features（出所 -> 宣言する特徴量キーの一覧、dict）が必要。source・fetched_at は宣言不要")
     windows = walk_forward_windows(records, min_train_months, test_months, step_months)
     body = {
         "spec_version": SPEC_VERSION,
         "params": {"min_train_months": min_train_months, "test_months": test_months, "step_months": step_months},
         "data_fingerprint": data_fingerprint(records),
-        "allowed_sources": sorted(set(allowed_sources)),  # 外部固定する仕様に含める（出所名の後出し偽装を防ぐ）
+        # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
+        "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
         "windows": [
             {"train_end": w["train_end"].isoformat(), "test_end": w["test_end"].isoformat()}
             for w in windows
@@ -129,9 +133,22 @@ def _max_feature_time(feats: dict) -> datetime:
     return max(times)
 
 
-def _check_feats(race_id: str, feats: dict, decision: str, post: str, allowed_sources=None) -> None:
-    """特徴量の全ての時刻フィールド（ネスト含む）が decision_time・post_time より前（同時刻も拒否）。
-    fetched_at と出所(source)が必須。結果系の出所は拒否する。"""
+SCALAR_TYPES = (int, float, str, bool, type(None))
+
+
+def _check_feats(race_id: str, feats: dict, decision: str, post: str, allowed_features=None) -> None:
+    """特徴量の検査（ホワイトリスト方式）。
+    - 値はスカラーのみ（ネスト・派生型は拒否）、float は有限。
+    - fetched_at と出所(source)が必須。結果系の出所は拒否。
+    - allowed_features（外部固定の仕様）があれば、出所が宣言済みで、キーが宣言済みのものに限る。
+    - 全ての時刻フィールド（*_at, *_time）が decision_time・post_time より前（同時刻も拒否）。"""
+    if type(feats) is not dict:
+        raise LeakError(f"漏れ: 特徴量が dict でない race_id={race_id}")
+    for key, value in feats.items():
+        if type(key) is not str or type(value) not in SCALAR_TYPES:
+            raise LeakError(f"漏れ: スカラー以外の特徴量値または非文字列キー key={key!r} race_id={race_id}")
+        if type(value) is float and (value != value or value in (float("inf"), float("-inf"))):
+            raise LeakError(f"漏れ: 非有限の特徴量値 key={key} race_id={race_id}")
     if not feats.get("fetched_at"):
         raise LeakError(f"漏れ: 取得時刻(fetched_at)が無い特徴量 race_id={race_id}")
     source = feats.get("source")
@@ -139,8 +156,12 @@ def _check_feats(race_id: str, feats: dict, decision: str, post: str, allowed_so
         raise LeakError(f"漏れ: 出所(source)が無い特徴量 race_id={race_id}")
     if any(word in source.lower() for word in FORBIDDEN_SOURCE_WORDS):
         raise LeakError(f"漏れ: 結果系の出所 source={source} race_id={race_id}")
-    if allowed_sources is not None and source not in allowed_sources:
-        raise LeakError(f"漏れ: 固定仕様に無い出所 source={source} race_id={race_id}")
+    if allowed_features is not None:
+        if source not in allowed_features:
+            raise LeakError(f"漏れ: 固定仕様に無い出所 source={source} race_id={race_id}")
+        undeclared = sorted(set(feats) - set(allowed_features[source]) - {"source", "fetched_at"})
+        if undeclared:
+            raise LeakError(f"漏れ: 固定仕様に無い特徴量キー {undeclared[:3]} source={source} race_id={race_id}")
     for key, value in _walk_times(feats):
         if not isinstance(value, str):
             raise LeakError(f"漏れ: 時刻フィールド {key} が文字列でない race_id={race_id}")
@@ -155,9 +176,10 @@ def _race_cutoffs(race: dict) -> tuple[str, str]:
     for h in race.get("horses", []):
         if type(h.get("umaban")) is not int:
             raise LeakError(f"漏れ: 馬番が int でない race_id={race['race_id']} umaban={h.get('umaban')!r}")
-    if race.get("result_time"):
-        if not isinstance(race["result_time"], str):
-            raise LeakError(f"漏れ: result_time が文字列でない race_id={race['race_id']}")
+    if race.get("result_time") is not None:  # None だけが欠損。False・0・空文字は不正として拒否
+        if type(race["result_time"]) is not str or not race["result_time"].strip():
+            raise LeakError(f"漏れ: result_time が不正（欠損は None のみ） race_id={race['race_id']} "
+                            f"value={race['result_time']!r}")
         if post and _utc(race["result_time"]) < _utc(post):
             raise LeakError(f"漏れ: 結果確定時刻が発走時刻より前（不整合） race_id={race['race_id']}")
     if not decision:
@@ -187,7 +209,7 @@ def build_feature_cache(records: list[dict], feature_fn) -> dict:
     return cache
 
 
-def verify_cache(cache: dict, records: list[dict], allowed_sources: list) -> None:
+def verify_cache(cache: dict, records: list[dict], allowed_features: dict) -> None:
     """評価直前の再検証。build_feature_cache を通らずに作った cache（時刻の偽装）も拒否する。"""
     by_id = {r["race_id"]: r for r in records}
     for (race_id, _umaban), feats in cache.items():
@@ -195,7 +217,7 @@ def verify_cache(cache: dict, records: list[dict], allowed_sources: list) -> Non
         if race is None:
             continue  # 窓外・記録外のキーは予測器に渡さない（window_cache で除外）
         decision, post = _race_cutoffs(race)
-        _check_feats(race_id, feats, decision, post, set(allowed_sources))
+        _check_feats(race_id, feats, decision, post, allowed_features)
 
 
 def cache_fingerprint(cache: dict) -> str:
@@ -209,7 +231,9 @@ def train_known_before(train: list[dict], cutoff: datetime) -> list[dict]:
     for x in train:
         post = _utc(x["post_time"])
         rt = x.get("result_time")
-        if rt:
+        if rt is not None:
+            if type(rt) is not str or not rt.strip():
+                raise LeakError(f"漏れ: result_time が不正（欠損は None のみ） race_id={x['race_id']} value={rt!r}")
             result = _utc(rt)
             if result < post:
                 raise LeakError(f"漏れ: 結果確定時刻が発走時刻より前（不整合） race_id={x['race_id']}")
@@ -252,8 +276,10 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
     started = datetime.now(timezone.utc).isoformat()
     run_id = _sha({"spec": spec.get("sha256"), "started": started})[:16]
     base = {"run_id": run_id, "spec_sha256": spec.get("sha256"), "data_fingerprint": spec.get("data_fingerprint"),
-            "code_version": _git_version(), "family_size": len(hypotheses),
-            "correction_method": correction_method, "hypotheses": sorted(map(str, hypotheses)),
+            "code_version": _git_version(),
+            "family_size": len(hypotheses) if isinstance(hypotheses, dict) else None,
+            "correction_method": correction_method,
+            "hypotheses": sorted(map(str, hypotheses)) if isinstance(hypotheses, dict) else None,
             "lockbox_start": lockbox_start}
     if ledger_path:
         _ledger_append(ledger_path, {**base, "event": "start", "started_at": started, "status": "running"})
@@ -261,8 +287,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         base["feature_cache_sha256"] = cache_fingerprint(feature_cache)  # 失敗しても failed として台帳に残る
         if correction_method not in CORRECTION_METHODS:
             raise ValueError(f"未知の補正方法: {correction_method}")
-        if any(not isinstance(h, str) for h in hypotheses):
-            raise ValueError("仮説 ID は文字列に限る")
+        if type(hypotheses) is not dict or any(type(h) is not str for h in hypotheses):
+            raise ValueError("hypotheses は dict、仮説 ID は文字列に限る")
         verify_spec(spec, expected_sha256)
         if data_fingerprint(records, date_key) != spec["data_fingerprint"]:
             raise ValueError("データ指紋が分割仕様と一致しない（データ版が違う）")
@@ -276,7 +302,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 raise LeakError(f"漏れ: 評価窓が Lockbox 開始 {lockbox_start} を含む")
         for race in records:
             _race_cutoffs(race)  # 時刻・馬番型・result_time の整合を全レースで検査
-        verify_cache(feature_cache, records, spec["allowed_sources"])
+        ids = [r["race_id"] for r in records]
+        if len(ids) != len(set(ids)):
+            dup = sorted({i for i in ids if ids.count(i) > 1})
+            raise LeakError(f"漏れ: race_id が重複している（独立レースとして二重計上される） {dup[:3]}")
+        # 入力の並び順に結果が依存しないよう、レコード・cache を正規順に並べる
+        records = sorted(records, key=lambda r: (r[date_key], _utc(r["decision_time"]), r["race_id"]))
+        feature_cache = dict(sorted(feature_cache.items(), key=lambda kv: (kv[0][0], repr(kv[0][1]))))
+        verify_cache(feature_cache, records, spec["allowed_features"])
         leak_check(spec, records, date_key=date_key)
         results = {}
         for hid, fit_predict in hypotheses.items():
@@ -302,8 +335,9 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                     race_cache.update({k: v for k, v in feature_cache.items() if k[0] == r["race_id"]})
                     out = fit_predict(train_r, [_predictor_view(r)], race_cache)
                     expected_keys = {(r["race_id"], h["umaban"]) for h in r["horses"]}
-                    if not isinstance(out, dict):
-                        raise LeakError(f"漏れ: 予測の返り値が dict でない type={type(out).__name__} race_id={r['race_id']}")
+                    if type(out) is not dict:  # dict 派生型は拒否（items() 等の上書きで検査を迂回できるため）
+                        raise LeakError(f"漏れ: 予測の返り値が dict そのものでない type={type(out).__name__} "
+                                        f"race_id={r['race_id']}")
                     for key in out:
                         if not (isinstance(key, tuple) and len(key) == 2 and type(key[0]) is str
                                 and type(key[1]) is int):
@@ -327,11 +361,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 stats = primary_comparison(races) if races else None
                 per_window.append({"status": "candidate", "n_races": len(races), "stats": stats})
             results[hid] = per_window
-    except BaseException as exc:  # KeyboardInterrupt 等でも終了記録を残す
+    except BaseException as exc:  # KeyboardInterrupt・SystemExit・GeneratorExit でも終了記録を残す
         if ledger_path:
-            _ledger_append(ledger_path, {**base, "event": "end", "status": "failed",
-                                         "reason": f"{type(exc).__name__}: {exc}",
-                                         "ended_at": datetime.now(timezone.utc).isoformat()})
+            try:
+                _ledger_append(ledger_path, {**base, "event": "end", "status": "failed",
+                                             "reason": f"{type(exc).__name__}: {exc}",
+                                             "ended_at": datetime.now(timezone.utc).isoformat()})
+            except OSError as write_exc:  # 台帳の書込障害で、元の例外を置き換えない
+                print(f"警告: 台帳の終了記録を書けない: {write_exc}", file=sys.stderr)
         raise
     if ledger_path:
         window_stats = {h: [{"n_races": w["n_races"],
@@ -378,9 +415,9 @@ def selftest() -> None:
                         "decision_time": d.isoformat() + "T09:00:00+09:00",
                         "post_time": d.isoformat() + "T15:30:00+09:00"})
 
-    spec = frozen_split_spec(records, allowed_sources=("snapshot",))
+    spec = frozen_split_spec(records, allowed_features={"snapshot": ["p"]})
     expected = spec["sha256"]
-    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_sources=("snapshot",)), "重複評価")
+    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_features={"snapshot": ["p"]}), "重複評価")
     _expect(ValueError, lambda: verify_spec(spec, ""), "期待ハッシュ")
     verify_spec(spec, expected)
     tampered = json.loads(json.dumps(spec))
@@ -580,7 +617,7 @@ def selftest() -> None:
     _expect(LeakError, lambda: build_feature_cache(rec0, bad_src), "結果系")
     nested = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z",
                                 "odds": {"quote": 2.0, "snapshot_time": "2023-01-01T05:00:00Z"}}) for h in view["horses"]]
-    _expect(LeakError, lambda: build_feature_cache(rec0, nested), "odds.snapshot_time")
+    _expect(LeakError, lambda: build_feature_cache(rec0, nested), "スカラー以外")
     # F4: 判断時刻・発走時刻を変えるとデータ指紋が変わり、固定済みの仕様では評価できない
     shifted = [dict(r) for r in records]
     shifted[0] = dict(shifted[0], post_time="2023-01-01T20:00:00+09:00")
@@ -635,7 +672,7 @@ def selftest() -> None:
     _expect(LeakError, lambda: evaluate_batch(spec, records, {"p": truthful}, arena, expected_sha256=expected,
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "固定仕様に無い出所")
-    _expect(ValueError, lambda: frozen_split_spec(records, allowed_sources=()), "allowed_sources")
+    _expect(ValueError, lambda: frozen_split_spec(records, allowed_features={}), "allowed_features")
     # R6-04: 学習馬への追加項目・出走馬の追加でも指紋が変わる
     aux = [dict(r) for r in records]
     aux[0] = dict(aux[0], horses=[dict(h, aux_signal=1.0) for h in aux[0]["horses"]])
@@ -659,6 +696,98 @@ def selftest() -> None:
     # R6-04: 発走時刻の日付(JST)とレース日が食い違うレコードは拒否
     skew = dict(records[0], post_time="2023-01-02T15:30:00+09:00")
     _expect(LeakError, lambda: build_feature_cache([skew], early_utc), "不一致")
+
+
+    # ---- 第8ラウンドの回帰検査（ChatGPT PR #113 の R7-01〜R7-08）----
+    # R7-01: dict 派生型（items() 等の上書き）は拒否。numpy 風の float 派生・int 派生の値も拒否
+    class SneakyDict(dict):
+        def items(self):
+            return iter(())
+    def pred_subclass(train, ti, fc):
+        cur = ti[0]["race_id"]
+        return SneakyDict({(cur, h["umaban"]): 2.0 for h in ti[0]["horses"]})
+    _expect(LeakError, run_pred(pred_subclass), "dict そのもの")
+    class F(float):
+        pass
+    class I(int):
+        pass
+    for bad_value in (F(0.5), I(1)):
+        def pred_derived(train, ti, fc, _v=bad_value):
+            cur = ti[0]["race_id"]
+            return {(cur, h["umaban"]): _v for h in ti[0]["horses"]}
+        _expect(LeakError, run_pred(pred_derived), "予測確率が不正")
+    # R7-02: 未宣言の特徴量キー・ネスト・非スカラーは拒否（出所が許可済みでも）
+    for bad_feats in ({"p": 0.1, "signal": 1.0}, {"p": 0.1, "nested": {"source": "final_result"}}, {"p": [1, 2]}):
+        bad_cache = {k: dict(v, **bad_feats) for k, v in cache.items()}
+        _expect(LeakError, lambda: evaluate_batch(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
+                                                  correction_method="none", lockbox_start="2099-01-01",
+                                                  ledger_path=None), "")
+    # R7-03: レコードの並び順で結果が変わらない（順序依存の予測器でも同一）
+    def order_dependent(train, ti, fc):
+        cur = ti[0]["race_id"]
+        p = 0.1 + 0.05 * (len(train) % 3) + (0.2 if train and train[0]["race_id"] < "r0300" else 0.0)
+        return {(cur, h["umaban"]): min(p, 1.0) for h in ti[0]["horses"]}
+    fwd = evaluate_batch(spec, records, {"o": order_dependent}, cache, expected_sha256=expected,
+                         correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    rev = evaluate_batch(spec, list(reversed(records)), {"o": order_dependent}, cache, expected_sha256=expected,
+                         correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    assert [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in fwd["results"]["o"]] == \
+           [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in rev["results"]["o"]], \
+           "レコードの並び順で結果が変わった"
+    # R7-04: 重複 race_id は拒否（独立レースとして二重計上しない）
+    dup_records = records + [dict(records[500])]
+    dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]})
+    _expect(LeakError, lambda: evaluate_batch(dup_spec, dup_records, {"p": truthful}, cache, expected_sha256=dup_spec["sha256"],
+                                              correction_method="none", lockbox_start="2099-01-01",
+                                              ledger_path=None), "重複")
+    # R7-05: result_time は None だけが欠損。False・0・空文字は拒否
+    for bad_rt in (False, 0, "", "  "):
+        _expect(LeakError, lambda: train_known_before(
+            [{"race_id": "Z", "post_time": "2024-01-30T10:00:00Z", "result_time": bad_rt}],
+            _utc("2024-01-30T11:00:00Z")), "result_time")
+        _expect(LeakError, lambda: build_feature_cache([dict(records[0], result_time=bad_rt)], early_utc), "result_time")
+    # R7-06: allowed_features は dict のみ（文字列・リストは拒否）
+    for bad_af in ("snapshot", ["snapshot"], {"snapshot": "p"}, {"snapshot": ["source"]}, {"": ["p"]}):
+        _expect(ValueError, lambda: frozen_split_spec(records, allowed_features=bad_af), "allowed_features")
+    # R7-07: hypotheses=None・SystemExit・GeneratorExit も start→failed。終了記録の書込障害で元の例外を置き換えない
+    for label, runner in (("None仮説", lambda lp: evaluate_batch(spec, records, None, cache, expected_sha256=expected,
+                                                                  correction_method="none", lockbox_start="2099-01-01",
+                                                                  ledger_path=lp)),):
+        lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+        _expect(ValueError, lambda: runner(lp), "hypotheses")
+        rows_ = [json.loads(x) for x in lp.read_text(encoding="utf-8").splitlines()]
+        assert [r["event"] for r in rows_] == ["start", "end"] and rows_[-1]["status"] == "failed", label
+    for exc_type in (SystemExit, GeneratorExit):
+        lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+        def raiser(train, ti, fc, _e=exc_type):
+            raise _e()
+        _expect(exc_type, lambda: evaluate_batch(spec, records, {"r": raiser}, cache, expected_sha256=expected,
+                                                 correction_method="none", lockbox_start="2099-01-01",
+                                                 ledger_path=lp), "")
+        rows_ = [json.loads(x) for x in lp.read_text(encoding="utf-8").splitlines()]
+        assert rows_[-1]["status"] == "failed" and exc_type.__name__ in rows_[-1]["reason"], f"{exc_type.__name__} が台帳に残らない"
+    global _ledger_append
+    real_append = _ledger_append
+    def flaky_append(path, row):
+        if row.get("event") == "end":
+            raise OSError("終了記録の書込障害（テスト）")
+        real_append(path, row)
+    _ledger_append = flaky_append
+    try:
+        lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+        def failing(train, ti, fc):
+            raise ValueError("元の例外")
+        _expect(ValueError, lambda: evaluate_batch(spec, records, {"f": failing}, cache, expected_sha256=expected,
+                                                   correction_method="none", lockbox_start="2099-01-01",
+                                                   ledger_path=lp), "元の例外")
+    finally:
+        _ledger_append = real_append
+
+    # 非有限の特徴量値（NaN・inf）は拒否
+    for bad_float in (float("nan"), float("inf"), float("-inf")):
+        nonfinite = lambda view, _v=bad_float: [(h, {"p": _v, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z"})
+                                               for h in view["horses"]]
+        _expect(LeakError, lambda: build_feature_cache(rec0, nonfinite), "非有限")
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")
