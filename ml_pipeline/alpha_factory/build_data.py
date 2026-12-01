@@ -110,7 +110,16 @@ def advance(state, discover, fetch_result, checkpoint, seed=None, budget=150,
             except (HTTPError, URLError, TimeoutError, ConnectionError) as exc:
                 delay = 4 ** (attempt + 1)
                 if isinstance(exc, HTTPError):
-                    if exc.code not in (408, 429, 500, 502, 503, 504):
+                    # 400 included after a 2026-12-01 production incident: netkeiba returned
+                    # HTTP 400 for race.netkeiba.com/result.html?race_id=202408070505 (2024-12
+                    # chunk) from the GitHub Actions runner's IP after ~1.5h of sustained
+                    # requests across many successive monthly chunks; the identical URL/date
+                    # succeeded moments later from a different network, so this was transient
+                    # (anti-bot-style throttling), not a malformed request or a parsing bug.
+                    # "Fail closed" protections for genuinely unexpected pages (login/anti-bot
+                    # HTML, unverified empty calendar) remain in adapters().discover/result,
+                    # which raise ValueError, not HTTPError, and are unaffected by this change.
+                    if exc.code not in (400, 408, 429, 500, 502, 503, 504):
                         raise
                     header = (exc.headers or {}).get("Retry-After")
                     if header:
@@ -260,7 +269,19 @@ def selftest():
             return []
         retried = advance(new_state(month), transient, race, save, budget=2, sleep=delays.append)
         assert delays == [9] and retried["requests"] == 2 and retried["days"] == 1
-        print("build_data selftest PASS: leap day, budget, resume, seed, failure, merge, checksum")
+        # 2026-12-01 fix: a transient HTTP 400 (observed from netkeiba under sustained load)
+        # must be retried like 429/5xx, not raised immediately as a fatal "stop for owner review".
+        delays_400 = []
+        calls_400 = []
+        def flaky_400(d):
+            calls_400.append(d)
+            if len(calls_400) == 1:
+                raise HTTPError("fixture", 400, "bad request", {}, None)
+            return []
+        retried_400 = advance(new_state(month), flaky_400, race, save, budget=2, sleep=delays_400.append)
+        assert retried_400["status"] == "PARTIAL" and retried_400["error"] is None, retried_400
+        assert delays_400 == [4] and len(calls_400) == 2, "400は1回リトライして復帰するはず"
+        print("build_data selftest PASS: leap day, budget, resume, seed, failure, merge, checksum, transient-400-retry")
 
 
 if __name__ == "__main__":
