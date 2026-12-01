@@ -33,6 +33,7 @@
 | T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html)。予想と買い目を同じコミットでロックし monitor へ配信。 |
 | T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | in_review | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
 | T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
+| T-024 | 【運用原則】On-the-Job Training（実務の結果を振り返り、仮説・仕様の改訂へ直結させる） | 全核（指揮官が運用） | open | 持ち主指示 2026-12-01 21:34。週末の暫定予想・過去レースのバックテスト・日々の精算の結果ごとに、誤差分析を ml_pipeline/alpha_factory/LEARNING_LOG.md へ追記する（追記のみ）。Gemini の調査学習は補助とし、実務の失敗と成功を優先して次の実験選択に反映する。事前固定の基準は変更しない。ChatGPT・Gemini へ周知する。 |
 | T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | done | PR #53をMuseが実画面で検証済み。 |
 | T-002-7 | 戦績カードの遡及精算表示と上部の旧方式ラベル | ChatGPT WORK | in_review | 詳細・収支と共通の金額を表示し、上部は旧方式の戦績と明示。 |
 | T-026 | バックテスト態勢の構築・効率化（棚卸し、分割固定、実行前の漏れ検査、特徴量の1回計算、一括評価） | Claude Code | in_review | 棚卸しと不足は coordination/specs/backtest-infra.md。実装: ml_pipeline/backtest_batch.py（自己テスト済み）。不足: ticket-format の Python 版、台帳への自動追記（スキーマ拡張待ち）、GitHub Actions のマトリクス分割（.github 変更の承認待ち）、全範囲の実行（Release 待ち）。 |
