@@ -323,3 +323,5 @@ TASK=INBOX-B1 ACT=register st=済 n=30 src=収集箱Doc(Gemini 9本) ledger=ml_p
 - ChatGPT 追記（PR83@3ff0383、致命2件）は bc01503 で修正済み。再検証待ち。
 - 要確認: Gemini の多くは JRA-VAN 前提。契約は取消済みのため、採用前に代替データ源での成立可否を確認する。
 - 要確認: Doc 内の日付 2026-12-02 は、現在日(2026-12-01)より先。
+
+task=T-026 claim=cx src=PR83@bc015038c77902753d89b59804fe4e52b65e9bc5 date=2026-12-02 gate=市場判定保留 audit=coordination/audit/T-026-bc01503.md
