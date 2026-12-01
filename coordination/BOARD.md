@@ -351,3 +351,5 @@ TASK=INBOX-B2 ACT=register st=済 n=27 ledger=ml_pipeline/alpha_factory/experime
 - 未登録: ChatGPT通常4チャット（季節・データ工学・馬場血統・騎手調教師）は要約のみ。TASKS T-027 で本文の列挙を依頼。
 - リスク: ChatGPT データ工学が「確定オッズのリーク」を水増し要因の上位に挙げる。run1 は確定オッズを発走直前取得と仮定しており、同じリスクを含む。確定オッズを特徴量にする仮説は、取得時刻の裏付けが取れるまで採否に使わない。
 - 事実: Release の G1〜G3 平地は385件（G1:72・G2:114・G3:199、芝340・ダート45）。リポジトリ記録の372件との差13件は未特定（数え方の違いの可能性）。
+
+task=T-026 reviewer=cx result=要修正 gate=維持 src=PR83@9c5b2da task_state=in_review evidence=coordination/audit/T-026-r6.md date=2026-12-02
