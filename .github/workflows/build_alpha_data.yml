@@ -1,0 +1,193 @@
+name: build alpha historical data
+on:
+  workflow_dispatch:
+    inputs:
+      source_authorized:
+        description: '取得・保存・公開再配布の許可を確認済み (必須)'
+        required: true
+        type: boolean
+        default: false
+      auto_continue:
+        description: '成功時に次の月/チャンクを自動起動'
+        type: boolean
+        default: true
+      remaining_runs:
+        description: '連鎖実行の上限 (1-180)'
+        type: number
+        default: 180
+  pull_request:
+    paths:
+      - '.github/workflows/build_alpha_data.yml'
+      - 'ml_pipeline/alpha_factory/build_data.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-data-builder-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m ml_pipeline.alpha_factory.build_data --selftest
+
+  build:
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.source_authorized
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REMAINING: ${{ inputs.remaining_runs }}
+      AUTO_CONTINUE: ${{ inputs.auto_continue }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4==4.13.4
+      - name: Restore optional existing cache (read only)
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ml_pipeline/.cache/historical_races.json
+          key: alpha-historical-seed-v1
+          restore-keys: |
+            alpha-historical-seed-
+            ml-pipeline-historical-
+      - name: Locate immutable release and durable draft checkpoint
+        id: plan
+        run: |
+          set -euo pipefail
+          [[ "$REMAINING" =~ ^[0-9]+$ ]] && [ "$REMAINING" -ge 1 ] && [ "$REMAINING" -le 180 ]
+          mkdir -p "$RUNNER_TEMP/alpha-build"
+          cd "$RUNNER_TEMP/alpha-build"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, .id, .draft] | @tsv' > releases.tsv
+          if grep -q $'^alpha-factory-data-v1\t' releases.tsv; then
+            echo 'Existing final release; no overwrite or further collection.'
+            echo 'mode=already_published' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          checkpoint_id=$(awk -F '\t' '$1=="alpha-factory-data-build-v1" && $3=="true"{print $2}' releases.tsv)
+          if [ -z "$checkpoint_id" ]; then
+            if grep -q $'^alpha-factory-data-build-v1\t' releases.tsv; then
+              echo 'Checkpoint must remain a draft' >&2; exit 1
+            fi
+            checkpoint_id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+              -f tag_name=alpha-factory-data-build-v1 -f target_commitish=main \
+              -f name='Alpha data durable checkpoints (do not publish)' -F draft=true --jq .id)
+          fi
+          [[ "$checkpoint_id" =~ ^[0-9]+$ ]]
+          echo "checkpoint_id=$checkpoint_id" >> "$GITHUB_OUTPUT"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$checkpoint_id/assets?per_page=100" \
+            --jq '.[] | [.name,.id] | @tsv' > assets.tsv
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          months = [f"{y}-{m:02}" for y in range(2023,2026) for m in range(1,13)]
+          assets = {}
+          for line in Path("assets.tsv").read_text().splitlines():
+              name, aid = line.split("\t")
+              match = re.fullmatch(r"month-(\d{4}-\d{2})-(done|partial)-\d+-\d+\.json\.gz", name)
+              if match and match[1] in months:
+                  assets.setdefault(match[1], []).append((match[2], int(aid)))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              for month in months:
+                  entries = assets.get(month, [])
+                  if not any(s == "done" for s, _ in entries):
+                      print("mode=chunk", "month="+month,
+                            "asset="+str(max((i for _,i in entries),default=0)), sep="\n",file=out)
+                      break
+              else:
+                  print("mode=publish",file=out)
+                  Path("done.tsv").write_text("".join(f"{m}\t{max(i for s,i in assets[m] if s=='done')}\n" for m in months))
+          PY
+      - name: Process one bounded monthly chunk
+        if: steps.plan.outputs.mode == 'chunk'
+        id: chunk
+        env:
+          MONTH: ${{ steps.plan.outputs.month }}
+          ASSET: ${{ steps.plan.outputs.asset }}
+          CHECKPOINT_ID: ${{ steps.plan.outputs.checkpoint_id }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/alpha-build"
+          if [ "$ASSET" != 0 ]; then
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET" > "$work/state.json.gz"
+            gzip -t "$work/state.json.gz"
+          fi
+          # Optional seed uploaded by the owner to the draft checkpoint release.
+          seed_id=$(awk -F '\t' '$1=="seed-historical_races.json.gz"{print $2}' "$work/assets.tsv")
+          if [ -n "$seed_id" ]; then
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$seed_id" > "$work/seed.json.gz"
+            gzip -t "$work/seed.json.gz"
+          fi
+          args=()
+          if [ -f "$work/seed.json.gz" ]; then args+=(--seed "$work/seed.json.gz"); fi
+          if [ -f ml_pipeline/.cache/historical_races.json ]; then
+            args+=(--seed ml_pipeline/.cache/historical_races.json)
+          fi
+          python -m ml_pipeline.alpha_factory.build_data --month "$MONTH" \
+            --checkpoint "$work/state.json.gz" --status "$work/status.json" \
+            --budget 150 "${args[@]}"
+          status=$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["status"])' "$work/status.json")
+          kind=partial
+          if [ "$status" = COMPLETE ]; then kind=done; fi
+          name="month-$MONTH-$kind-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json.gz"
+          # Never clobber an older checkpoint. The newest successful upload is authoritative.
+          gh api -X POST -H 'Content-Type: application/gzip' \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$CHECKPOINT_ID/assets?name=$name" \
+            --input "$work/state.json.gz" --jq '.id'
+          cat "$work/status.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Publish complete immutable snapshot
+        if: steps.plan.outputs.mode == 'publish'
+        id: publish
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/alpha-build"
+          mkdir -p "$work/months" "$work/output"
+          while IFS=$'\t' read -r month aid; do
+            gh api -H 'Accept: application/octet-stream' \
+              "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$work/months/$month.json.gz"
+            gzip -t "$work/months/$month.json.gz"
+          done < "$work/done.tsv"
+          python -m ml_pipeline.alpha_factory.build_data \
+            --merge-dir "$work/months" --output "$work/output"
+          (cd "$work/output"; sha256sum -c historical_races.json.gz.sha256)
+          gh release create alpha-factory-data-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title 'Alpha factory historical data v1 (2023–2025)' \
+            --notes 'Frozen structured historical results. Coverage and SHA-256 supplied. Research only.' \
+            "$work/output/historical_races.json.gz" "$work/output/historical_races.json.gz.sha256" "$work/output/coverage.json"
+          cat "$work/output/coverage.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop on source failure
+        if: steps.chunk.outputs.status == 'BLOCKED'
+        run: |
+          echo 'Checkpoint saved. Source or parser failed; inspect status before manual resume.' >&2
+          exit 1
+      - name: Continue bounded chain
+        if: success() && steps.plan.outputs.mode == 'chunk' && (steps.chunk.outputs.status == 'COMPLETE' || steps.chunk.outputs.status == 'PARTIAL')
+        run: |
+          set -euo pipefail
+          if [ "$AUTO_CONTINUE" = true ] && [ "$REMAINING" -gt 1 ]; then
+            gh workflow run build_alpha_data.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              -f source_authorized=true -f auto_continue=true -f remaining_runs="$((REMAINING-1))"
+          else
+            echo 'Checkpoint saved; manual Run workflow resumes.'
+          fi
+      - name: Launch first alpha research run after publication
+        if: success() && steps.plan.outputs.mode == 'publish'
+        run: gh workflow run alpha_factory.yml --repo "$GITHUB_REPOSITORY" --ref main
