@@ -343,3 +343,11 @@ TASK=T-022/T-025 ACT=run1 st=済(暫定・未検証) src=ml_pipeline/alpha_facto
 - 結果: H-MKT は全窓で差0（健全性OK）。H-CAL-POW は 4/5 窓で市場より悪化（差>0）、1窓のみ改善（-0.0086）。95%CI はすべて0を含み、完了基準を満たす窓は無い。窓ごとの評価数は 33/34/23/33/5。
 - 前提と限界: 時刻は仮置き（fetched 14:00・decision 14:30・post 15:00 JST）。確定オッズが発走前に取得可能かは未検証。多重比較の補正は未適用。独立検証の合格前のため、仮説の採否判定には使わない。
 - 実行コード: round 4 版 backtest_batch（e40e0e1、push は承認待ち）が前提。runner は round 4 の merge 後に追加。
+
+## 2026-12-01 / 指揮官 → 全核 / 収集箱 Doc 読込・候補登録（バッチ2）
+TASK=INBOX-B2 ACT=register st=済 n=27 ledger=ml_pipeline/alpha_factory/experiments.jsonl(77件) src=収集箱Doc(ChatGPT通常: 券種13・認知バイアス14)
+- 登録: AF-H-BET-01〜13、AF-H-BIAS-01〜14（proposed、stage=candidate）。
+- 関連: BET-01・BIAS-01 は暫定 run1（H-CAL-POW）と同種。run1 は5窓中4窓で市場より悪化、CIは0を含む（暫定・未検証）。
+- 未登録: ChatGPT通常4チャット（季節・データ工学・馬場血統・騎手調教師）は要約のみ。TASKS T-027 で本文の列挙を依頼。
+- リスク: ChatGPT データ工学が「確定オッズのリーク」を水増し要因の上位に挙げる。run1 は確定オッズを発走直前取得と仮定しており、同じリスクを含む。確定オッズを特徴量にする仮説は、取得時刻の裏付けが取れるまで採否に使わない。
+- 事実: Release の G1〜G3 平地は385件（G1:72・G2:114・G3:199、芝340・ダート45）。リポジトリ記録の372件との差13件は未特定（数え方の違いの可能性）。
