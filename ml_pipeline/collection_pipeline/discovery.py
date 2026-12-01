@@ -96,11 +96,13 @@ def discover(conn, now: datetime, fetch_fn: Callable[[str], str],
 if __name__ == "__main__":
     import tempfile
 
-    html = (Path(__file__).resolve().parent.parent / ".cache" / "_racelist_race_20261206.html").read_text(
+    html = (Path(__file__).resolve().parent / "fixtures" / "_racelist_race_20261206.html").read_text(
         encoding="utf-8", errors="ignore")
     rows = parse_race_list(html, "20261206")
-    assert len(rows) == 1, rows
-    r = rows[0]
+    # 固定fixture(collection_pipeline/fixtures/、2026-12-01取得)の掲載件数。掲載件数は時点で変わるため
+    # 対象G1レースの行は race_id で特定して検証する
+    assert len(rows) == 10, rows
+    r = {x["race_id"]: x for x in rows}["202607040211"]
     assert (r["race_id"], r["grade"], r["post_time"], r["basho"], r["distance_m"], r["surface"]) == (
         "202607040211", "G1", "2026-12-06T15:40:00", "中京", 1800, "ダート"), r
     print(f"parse_race_list: 実HTMLから {r['race_id']} {r['grade']} {r['post_time']} {r['basho']} を抽出")

@@ -329,7 +329,40 @@ def _assemble_timeline(done: dict[str, bool], scheduled: dict[str, str | None]) 
 PRODUCTION_GRADES = {"G1", "G2", "G3"}
 
 
-def sync_from_production(conn: sqlite3.Connection, repo_root: Path, now: datetime) -> dict:
+GRADE_CACHE_PATH = ML_ROOT / ".cache" / "race_grade_cache.json"
+_RESULT_TITLE_GRADE_RE = re.compile(r"\((J?G[1-3])\)")
+
+
+def _load_grade_cache() -> dict:
+    if not GRADE_CACHE_PATH.exists():
+        return {}
+    return json.loads(GRADE_CACHE_PATH.read_text(encoding="utf-8"))
+
+
+def fetch_grade_from_netkeiba(race_id: str) -> str | None:
+    """等級(grade)が収集ファイルから抽出できないレースについて、結果ページのtitle("菊花賞(G1) 結果・払戻 ...")
+    から等級を取得し、.cache/race_grade_cache.jsonへ保存する。1レース1回まで(キャッシュ優先)。
+    結果ページは確定後にしか意味が無いが、等級は確定情報(番組上の格付け)のため発走前後で変わらない。
+    """
+    cache = _load_grade_cache()
+    if race_id in cache:
+        return cache[race_id]
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    from fetch_netkeiba import fetch  # noqa: E402
+
+    html = fetch(f"https://race.netkeiba.com/race/result.html?race_id={race_id}")
+    m = re.search(r"<title>([^<]*)</title>", html)
+    grade = None
+    if m:
+        gm = _RESULT_TITLE_GRADE_RE.search(m.group(1))
+        grade = gm.group(1).replace("JG", "J.G") if gm else None
+    cache[race_id] = grade
+    GRADE_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    GRADE_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
+    return grade
+
+
+def sync_from_production(conn: sqlite3.Connection, repo_root: Path, now: datetime, online: bool = False) -> dict:
     races_dir = repo_root / "data" / "races"
     bets = load_jsonl(repo_root / "data" / "stats" / "bets_ledger.jsonl")
     favorites = load_jsonl(repo_root / "data" / "stats" / "favorite_ledger.jsonl")
@@ -363,6 +396,8 @@ def sync_from_production(conn: sqlite3.Connection, repo_root: Path, now: datetim
         if not race_id or not (is_ledgered or meta["grade"] in PRODUCTION_GRADES):
             skipped_non_production += 1
             continue
+        if meta["grade"] is None and online:
+            meta["grade"] = fetch_grade_from_netkeiba(race_id)
         dir_date_m = re.match(r"(\d{4}-\d{2}-\d{2})_(.+)", race_dir.name)
         race_date = dir_date_m.group(1) if dir_date_m else None
         h1_source = prediction_text or collection_text
@@ -552,7 +587,7 @@ def sync_all(
             except Exception as exc:  # noqa: BLE001 (ネットワーク系は失敗しても他レースを続行)
                 print(f"[race_db] shutuba取得失敗 race_id={rid}: {exc}", file=sys.stderr)
 
-    prod_summary = sync_from_production(conn, repo_root, now)
+    prod_summary = sync_from_production(conn, repo_root, now, online=fetch_future_shutuba)
     cp_summary = sync_from_collection_pipeline(conn, cp_db_path, now)
     return {"production": prod_summary, "collection_pipeline": cp_summary}
 

@@ -36,7 +36,7 @@ export default function RaceDetailSheet({ race, onClose }) {
             </button>
           </div>
           <p className="num mt-1 text-[11px] text-slate-500">
-            {race.basho}{race.race_number}R ・ {formatDateTime(race.post_time)}発走 ・ race_id {race.race_id}
+            {race.basho || "開催地不明"}{race.race_number ? `${race.race_number}R` : ""} ・ {formatDateTime(race.post_time)}発走 ・ race_id {race.race_id ?? "不明"}
           </p>
 
           <div className="scrollbar-none mt-2 flex gap-1.5 overflow-x-auto">

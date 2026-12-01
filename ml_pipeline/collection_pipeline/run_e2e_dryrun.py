@@ -28,7 +28,7 @@ from phase_fetchers import make_fetch_phase_fn  # noqa: E402
 
 def main() -> None:
     cache_dir = Path(__file__).resolve().parent.parent / ".cache"
-    probe_html = (cache_dir / "_shutuba_probe_202608050611.html").read_text(
+    probe_html = (Path(__file__).resolve().parent / "fixtures" / "_shutuba_probe_202608050611.html").read_text(
         encoding="utf-8", errors="ignore"
     )
 
@@ -104,7 +104,7 @@ def run_discovery_e2e(cache_dir: Path, probe_html: str) -> None:
     一覧fixtureは実取得した2026-12-06の一覧(G1チャンピオンC 15:40)。日付は実時刻の翌日へ
     URL側で合わせ、発走時刻はfixtureの15:40のまま(=未来)。"""
     from dispatcher import run_full_cycle
-    list_html = (cache_dir / "_racelist_race_20261206.html").read_text(encoding="utf-8", errors="ignore")
+    list_html = (Path(__file__).resolve().parent / "fixtures" / "_racelist_race_20261206.html").read_text(encoding="utf-8", errors="ignore")
     now = config.now_jst().replace(microsecond=0)
     tomorrow = (now + timedelta(days=1)).strftime("%Y%m%d")
     fetched_urls: list[str] = []
@@ -122,7 +122,7 @@ def run_discovery_e2e(cache_dir: Path, probe_html: str) -> None:
         # [1] discovery: 出走登録済みの直近レースを自動取得してDB登録(race_idはHTML由来のみ)
         s1 = run_full_cycle(conn, now, fetch_phase_fn=fetch_phase_fn, list_fetch_fn=mock_fetch)
         # fixtureのrace_idは2026年固定のため、実時刻が2026年以外だと年一致で弾かれる(実行年依存)
-        assert s1["discovery"]["ran"] and s1["discovery"]["registered"] == ["202607040211"], s1["discovery"]
+        assert s1["discovery"]["ran"] and "202607040211" in s1["discovery"]["registered"], s1["discovery"]
         row = conn.execute("SELECT * FROM races WHERE race_id='202607040211'").fetchone()
         assert row["grade"] == "G1" and row["post_time"].endswith("T15:40:00") and row["basho"] == "中京", dict(row)
         print(f"E2E[discovery]: 直近レースID自動取得 -> {row['race_id']} {row['grade']} {row['post_time']}")
@@ -157,7 +157,8 @@ def run_discovery_e2e(cache_dir: Path, probe_html: str) -> None:
         late_now = datetime.fromisoformat(row["post_time"]) + timedelta(minutes=1)
         late_ymd = late_now.strftime("%Y%m%d")
         d3 = discovery.discover(conn2, late_now, lambda u: list_html if f"kaisai_date={late_ymd}" in u else "", lookahead_days=0)
-        assert d3["registered"] == [] and d3["ignored_past"] == ["202607040211"], d3
+        assert "202607040211" in d3["ignored_past"] and "202607040211" not in d3["registered"], d3
+        # 同じ一覧には発走前の別レースも載るため、登録件数ではなく対象レースIDで判定する
         print("E2E[発走済み]: 発走後の一覧に載るレースは登録されない(ignored_past)ことを確認")
         conn.close(); conn2.close()
 
