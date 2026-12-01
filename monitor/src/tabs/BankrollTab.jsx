@@ -17,15 +17,85 @@ function Kpi({ label, value, positive }) {
   );
 }
 
-export default function BankrollTab({ bankroll }) {
-  const [segment, setSegment] = useState("live");
+
+// 確定オッズは券種と馬番の組ごとに保存する。出走表の単勝オッズや旧台帳の払戻は流用しない。
+function settleHistory(race) {
+  const official = (race.entries ?? []).filter((entry) => entry.mark);
+  const prices = race.final_ticket_odds;
+  const pick = (mark) => prices?.marks?.[mark] ??
+    official.filter((entry) => entry.mark === mark).map((entry) => Number(entry.umaban));
+  const [win, second, third] = ['◎', '○', '▲'].map(pick);
+  const last = [...pick('★'), ...pick('△')];
+  const marked = [...win, ...second, ...third, ...last];
+  const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).join('-');
+  if ([win, second, third].some((picks) => picks.length !== 1) || last.length === 0 ||
+      marked.some((number) => !Number.isInteger(number) || number <= 0) || new Set(marked).size !== marked.length) {
+    return { reason: '精算不可（公式印不足）', missingOdds: !race.final_ticket_odds?.source };
+  }
+  const finals = (race.bets_and_results ?? []).find((bet) => bet.settled && bet.finish_3);
+  const finish = (prices?.finish ?? [finals?.finish_1, finals?.finish_2, finals?.finish_3]).map((value) => Number(String(value).match(/^\s*(\d+)/)?.[1]));
+  if (finish.some((number) => !Number.isInteger(number) || number <= 0) || new Set(finish).size !== 3) {
+    return { reason: '精算不可（着順不足）', missingOdds: !race.final_ticket_odds?.source };
+  }
+  const axis = win[0];
+  const partners = [second[0], third[0]];
+  const trio = [...new Set(partners.flatMap((partner) =>
+    [...partners, ...last].filter((other) => other !== partner).map((other) => key('trio', [axis, partner, other]))
+  ))];
+  const trioStake = Math.floor(2500 / trio.length / 100) * 100;
+  if (trioStake < 100) return { reason: "精算不可（3連複の点数超過）" };
+  const tickets = [
+    [key('wide', [axis, second[0]]), 4000, finish.includes(axis) && finish.includes(second[0])],
+    [key('wide', [axis, third[0]]), 2000, finish.includes(axis) && finish.includes(third[0])],
+    [key('win', [axis]), 1500, finish[0] === axis],
+    ...trio.map((id) => [id, trioStake, id === key('trio', finish)]),
+  ];
+  if (!prices?.source || tickets.some(([id, , hit]) => hit && !(Number.isFinite(prices.values?.[id]) && prices.values[id] > 0))) {
+    return { reason: '精算不可（オッズなし）' };
+  }
+  const stake = tickets.reduce((sum, [, amount]) => sum + amount, 0);
+  const payout = tickets.reduce((sum, [id, amount, hit]) => sum + (hit ? Math.round(amount * prices.values[id]) : 0), 0);
+  return { stake, payout, profit: payout - stake };
+}
+
+function HistoricalSettlement({ races }) {
+  const rows = [...races].sort((a, b) => b.race_date.localeCompare(a.race_date))
+    .map((race) => ({ race, ...settleHistory(race) }));
+  const settled = rows.filter((row) => !row.reason);
+  const stake = settled.reduce((sum, row) => sum + row.stake, 0);
+  const payout = settled.reduce((sum, row) => sum + row.payout, 0);
+  return (
+    <section className="rounded-xl border border-white/10 bg-surface p-3">
+      <h2 className="text-[13px] font-bold text-gold">新フォーマット遡及精算（仮想戦績）</h2>
+      <p className="mt-1 text-[11px] text-slate-400">精算済み {settled.length} / {rows.length} レース</p>
+      {settled.length > 0 && (
+        <p className="mt-1 text-[12px] text-slate-200">投資 {formatYen(stake)} / 払戻 {formatYen(payout)} / 純損益 {formatYen(payout - stake)}</p>
+      )}
+      <ul className="mt-2 space-y-1 text-[12px] text-slate-200">
+        {rows.map(({ race, reason, missingOdds, profit }) => (
+          <li key={race.race_id}>
+            {race.race_date} {race.race_name} — {reason || formatYen(profit)}
+            {missingOdds && ' / 精算不可（オッズなし）'}
+            {race.final_ticket_odds?.source && (
+              <a className="ml-2 underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function BankrollTab({ bankroll, races = [] }) {
+  const [segment, setSegment] = useState("historical");
   if (!bankroll) return null;
 
   return (
     <div className="space-y-4 px-4 py-4">
       <div className="flex rounded-lg border border-white/10 bg-surface p-1">
         {[
-          { key: "live", label: "実戦成績" },
+          { key: "historical", label: "遡及精算" },
+          { key: "live", label: "旧方式の戦績" },
           { key: "backtest", label: "バックテスト検証値" },
         ].map((s) => (
           <button
@@ -42,7 +112,7 @@ export default function BankrollTab({ bankroll }) {
         ))}
       </div>
 
-      {segment === "live" ? (
+      {segment === "historical" ? <HistoricalSettlement races={races} /> : segment === "live" ? (
         <>
           <p className="text-[11px] text-slate-500">{bankroll.status}(data/stats/bets_ledger.jsonl 実データ集計)</p>
           <div className="grid grid-cols-2 gap-2">

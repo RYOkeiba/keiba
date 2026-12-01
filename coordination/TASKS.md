@@ -22,3 +22,7 @@
 | T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | in_review | 2026-12-01訂正: 従前の記載（`cc-t012-audit`/`2a52fea`）はブランチ・コミットとも実在せず、指摘内容も未作成だった（phantom記録、BOARD参照）。指揮官が実際に精査し直し、指摘4件を`coordination/audit/T-012-findings.md`へ記録（`cc-t012-audit`実ブランチ、PR #39でmain反映済み）。claim重複の`cc-t012-claim`は複数の既存ファイルを削除する古いmain基準のブランチであり不採用・マージしない。検証はcxまたはMuseが実施してからdoneにする |
 | T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | in_review | Issue #35。coordination/audit/T-013-independent-review.md を提出(PR #37)。指揮官・Museの確認待ち |
 | T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | done | 仕様は coordination/specs/output-format.md で確定済み（◎○▲★△、序列◎＞○＞▲＞★＞△、PR #38でmain反映済み）。実装はT-001-4で行う |
+
+| T-002-4 | モニター履歴・新フォーマット遡及精算の引き継ぎ | ChatGPT WORK | claimed | 持ち主発令。T-002-3の反映を確認し、公式印・確定オッズで過去戦績を再精算。20:31 JSTに引き継ぎ。 |
+
+| T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html) |

@@ -7,11 +7,14 @@ function mergeHistoricalSupplement(data, supplement) {
   if (!supplement || !Array.isArray(supplement.races)) return data;
   const existingIds = new Set((data.timeline?.races || []).map((r) => r.race_id));
   const extra = supplement.races.filter((r) => !existingIds.has(r.race_id));
-  if (extra.length === 0) return data;
+  const settlements = supplement.retrospective_settlement ?? {};
   return {
     ...data,
     timeline: { ...data.timeline, races: [...(data.timeline?.races || []), ...extra] },
-    results: [...(data.results || []), ...extra],
+    results: [...(data.results || []), ...extra].map((race) => ({
+      ...race,
+      final_ticket_odds: settlements[race.race_id] ?? race.final_ticket_odds,
+    })),
   };
 }
 
