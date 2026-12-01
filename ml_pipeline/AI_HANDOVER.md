@@ -392,3 +392,9 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 2. PDCA#16 の払戻キャッシュ評価（事前登録済み、ticket_builder の券種別ROI vs 人気基準）。
 3. H-TRAJ（オッズ軌跡）の事前登録ドラフト — スナップショットが数百レースに達したら実施。
 4. 収集 dispatcher（5分間隔）の扱いは持ち主の判断待ち（精査 Issue #19 の高重要度所見）。
+
+
+## T-013 独立検証（2026-12-01 / ChatGPT WORK）
+
+- T-013 の監査証跡は [coordination/audit/T-013-independent-review.md](../coordination/audit/T-013-independent-review.md)。構築 #67 の HTTP 400 停止と定期収集 #3 の成功を確認。公開Release・初回探索は未確認。
+- 合成検査で連鎖上限とモニター状態の食い違いを再現。停止範囲は Issue #19 で裁定待ち。T-013 はレビュー依頼中。

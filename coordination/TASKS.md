@@ -13,5 +13,5 @@
 | T-010 | 【epic】全システム・全アプリ精査と最効率化 | Muse（統合） | claimed | 棚卸し→精査→統合レポート→改善タスク化。各核は配下サブエージェント併用 |
 | T-011 | 全コンポーネント棚卸し（リポジトリ＋定常ジョブ） | Muse | done | coordination/audit/T-011-inventory.md（v1） |
 | T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | in_review | 指摘4件（coordination/audit/T-012-findings.md は cc-t012-audit / 2a52fea にコミット済み、push とマージは指揮官 cc が実施）。claim 重複（cc-t012-claim）の調整を含む |
-| T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | claimed | Issue #35。実行証跡・合成検証・公開表示を照合する |
+| T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | in_review | Issue #35。coordination/audit/T-013-independent-review.md を提出。指揮官・Museの確認待ち |
 | T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | open | 仕様は coordination/specs/output-format.md で確定済み（◎○▲△△、モデル確率順）。T-001 の出力層として実装する |
