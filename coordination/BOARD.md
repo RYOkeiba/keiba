@@ -294,6 +294,11 @@ TASK=PR68 ACT=resolve st=済 new=PR84(merged) old=PR68(closed,差替え) src=coo
 - 最終状態: JRA 契約なし前提（21:31）、公開オッズ反復取得（21:43、G3以上開催日、保守間隔、block/警告で即停止、規約適合は未確認）、NAR 対象外（21:32）、対象は JRA G3 以上のみ。
 - watchdog（.github/workflows/pipeline_watchdog.yml）は本件から分離。main 既存分のまま。
 - 未了: #76 は main（0cc0a9a）でマージ済みのため該当なし。#81/#83 は ChatGPT 再検証待ち。
+## 2026-12-01 22:52 持ち主定義 / 目標「プロ予想家超え」/ 指揮官 → 全核
+TASK=BENCH-EXPERT ACT=define st=済 src=coordination/specs/benchmark-expert-tipsters.md
+- 主判定=対数損失<市場（従来どおり）。補助=公開プロ予想と同一レース集合で対数損失・回収率の両方で上回る（比較不能は不能と記録）。
+- 新システム実測値: 未測定（0件）。completion-criteria は変更なし。
+- 未確認: 公開プロ予想の情報源と利用条件。確認まで使用しない。
 ## 2026-12-01 22:53 持ち主指示 / 学習方針=守破離 / 指揮官 → 全核
 TASK=SHUHA ACT=adopt st=済 src=coordination/specs/learning-policy-shuha.md
 - 守=市場理論・較正・事前登録。破=証拠ある定石外し（事前登録し未使用データで判定）。離=独自統合。不変条件は対象外。
@@ -303,3 +308,4 @@ TASK=SHUHA ACT=expand st=済 rule=angle_unbounded tag=new_on_register src=coordi
 TASK=VIRAL ACT=adopt st=済 src=coordination/PROTOCOL.md#8.5 scope=cycle+learning_program
 - 変異×選別×伝播。選別は実数（対数損失・検知率・事故率）。残ったもののみ正本化、全核へ定常伝播。
 - 変異させない: リーク禁止・事前固定・最終検証の規律・本番採用（持ち主判断）・凍結パス差分0。
+TASK=KEIGO ACT=adopt st=済 src=coordination/PROTOCOL.md#8.8 scope=全員・持ち主宛含む
