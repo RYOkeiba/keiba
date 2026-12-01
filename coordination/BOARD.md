@@ -280,3 +280,5 @@ T-002-6 の実画面検証済みを TASKS に反映。戦績カードに詳細�
 - **NAR（先行）の制約**: 公式系（keiba.go.jp）へ、本セッションの許可ドメインに含まれないため DNS で到達できない（確認済み）。ドメインの許可追加は権限の変更にあたるため、**持ち主判断**。許可されるまで、NAR の取得経路（公式の利用条件・オッズ形式）は未確認のまま。
 - **持ち主への判断事項（分離）**: (a) keiba.go.jp と jra.go.jp の利用許可（ドメイン追加）、(b) JRA 公開オッズの反復取得（規約の確認が前提）の採否。いずれも勝手には実施しない。
 TASK=PR68 ACT=recut st=済 scope=clean_branch(no .github) src=cc-htraj-clean
+
+task=T-026 reviewer=cx src=PR83@3ff03835061e5ab5c0c13abc29dbe9900bf81b6f result=要修正 owner=cc verify=cx audit=coordination/audit/T-026-pr83-recheck.md
