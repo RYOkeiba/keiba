@@ -67,3 +67,8 @@ python3 scripts/methodology_version.py                 # 予想時に記録す�
 - 「量を優先する」指示でも、対象レースを事前に一覧化してから処理する（処理漏れが過去に発生）。
 - 手法変更は1・4・7・10月のみ、最大2箇所、結果10レース以上そろってから
   （methodology/README.mdの改訂ルール）。
+
+## 同時編集プロトコル（2026-12-01追加）
+このリポジトリは ChatGPT / Claude Code / Muse が同時並行で編集する。
+作業前に必ず [AGENTS.md](AGENTS.md) を読み、その開始プロトコル（最新main取得・open PR/Issue確認・範囲宣言・担当プレフィックス）に従うこと。
+「最新」の正は main のみ。状態ファイル（PDCA_LOG・AI_HANDOVER・LEARNING_LOG・experiments.jsonl）は末尾追記のみ。
