@@ -288,3 +288,4 @@ TASK=CORR-0059 ACT=fix st=済 items=1,2,3,4
 - 3 backtest-efficiency-design.md: main へ PR 化（cc-efficiency-spec）。
 - 4 PR #81（cx-audit-backtest-79）: main 取込で BOARD 衝突を両側残しで解消。merge-tree で衝突 0 を確認。PR #81 自体は未マージ（ChatGPT の判定待ち）。
 TASK=FORWARD ACT=adopt st=済 src=coordination/PROTOCOL.md#8.6
+TASK=PRIORITY ACT=adopt st=済 order=先見性>適時性>並行性>完全性 src=coordination/PROTOCOL.md#8.7
