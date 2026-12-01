@@ -1,34 +1,125 @@
 name: deploy monitor to GitHub Pages
 
-# monitor/（モバイル監視UI）の静的ビルド(dist/)をGitHub Pagesへ公開する。
-# 起動条件: 手動実行(workflow_dispatch)、または monitor/ 配下が main 以外の
-# 対象ブランチへ push された時。ml_pipeline/ や本番系(methodology/・data/races/・scripts/)
-# は対象外。秘密情報(secrets)は使わない（Pagesは公開リポジトリ前提の静的配信）。
-# 前提: リポジトリ設定 Settings > Pages > Source を「GitHub Actions」にしておくこと。
+# monitor/（モバイル監視UI）を、最新データで再生成したうえでGitHub Pagesへ自動公開する。
+# `main` を唯一の公開基準とする。起動条件（いずれも main のみ）:
+#   1. main への push（PRマージ含む）: monitor/・PDCA_LOG.md・AI_HANDOVER.md・ダッシュボード生成/DBコード・
+#      実戦データ(data/races, data/stats)・本ワークフロー自身が変わった時
+#   2. 「ml_pipeline collection dispatcher」が main で正常完了した時(workflow_run)。5分おきに動くため、
+#      直近の成功デプロイから THROTTLE_MIN 分未満なら公開をスキップする(Pagesデプロイの乱発防止)
+#   3. 手動実行(workflow_dispatch。常に実行)
+# データ受け渡し: ビルド前に ml_pipeline/export_monitor_data.py(オフライン)で monitor/public/dashboard_data.json を
+#   再生成する。収集側の状態(pipeline_state.db)は collection ワークフローが actions/cache に保存したものを
+#   読み取り専用で復元して使う。復元できない/再生成が失敗・不正な場合は、リポジトリにコミット済みの
+#   dashboard_data.json へ自動で戻して公開を続行する(ml_pipeline/ci_deploy_guard.py)。
+# 秘密情報(secrets)は使わない。馬券は買わない(ドライラン専用)。
+# 前提: Settings > Pages > Source=「GitHub Actions」、環境 github-pages の許可ブランチは main のみ。
 
 on:
   workflow_dispatch: {}
   push:
     branches:
       - "main"
-      - "claude/pdca15-mobile-monitor-dashboard-nla2z0"
     paths:
       - "monitor/**"
+      - "ml_pipeline/PDCA_LOG.md"
+      - "ml_pipeline/AI_HANDOVER.md"
+      - "ml_pipeline/export_monitor_data.py"
+      - "ml_pipeline/race_db.py"
+      - "ml_pipeline/ci_deploy_guard.py"
+      - "data/races/**"
+      - "data/stats/**"
       - ".github/workflows/deploy_monitor.yml"
+  workflow_run:
+    workflows: ["ml_pipeline collection dispatcher"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
 
+# 同時実行を防ぐ。進行中のデプロイは止めない(Pagesの中途半端な公開を避ける)。待機は最新1件に畳まれる。
 concurrency:
   group: pages-monitor
   cancel-in-progress: false
 
+env:
+  THROTTLE_MIN: "15"
+
 jobs:
-  build:
+  gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      go: ${{ steps.decide.outputs.go }}
+    steps:
+      - name: Decide whether to deploy
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          go=true
+          if [ "$EVENT" = "workflow_run" ]; then
+            if [ "$RUN_CONCLUSION" != "success" ] || [ "$RUN_BRANCH" != "main" ]; then
+              echo "収集が成功(main)ではないためスキップ: $RUN_CONCLUSION / $RUN_BRANCH"; go=false
+            else
+              last=$(gh api -X GET "repos/${{ github.repository }}/actions/workflows/deploy_monitor.yml/runs" \
+                -f status=success -f per_page=1 --jq '.workflow_runs[0].updated_at // empty' || true)
+              if [ -n "$last" ]; then
+                age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 60 ))
+                if [ "$age" -lt "$THROTTLE_MIN" ]; then
+                  echo "直近の成功デプロイから ${age} 分(<${THROTTLE_MIN}分)のためスキップ"; go=false
+                fi
+              fi
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # 収集側の状態(SQLite)。キャッシュが無い・取れなくても失敗にしない(その場合は未来レース欄が空のまま生成される)。
+      - name: Restore collection state (read-only)
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ml_pipeline/.cache/collection
+          key: ml-pipeline-collection-state-deploy-${{ github.run_id }}
+          restore-keys: |
+            ml-pipeline-collection-state-
+
+      - name: Back up committed dashboard data (fallback)
+        run: python3 ml_pipeline/ci_deploy_guard.py backup monitor/public/dashboard_data.json "$RUNNER_TEMP/dashboard_fallback.json"
+
+      - name: Regenerate dashboard data (offline)
+        continue-on-error: true
+        run: python3 ml_pipeline/export_monitor_data.py
+
+      - name: Validate (fall back to committed data on failure)
+        run: python3 ml_pipeline/ci_deploy_guard.py validate monitor/public/dashboard_data.json "$RUNNER_TEMP/dashboard_fallback.json"
+
+      - name: Update pipeline health (best effort)
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 ml_pipeline/ci_deploy_guard.py health monitor/public/dashboard_data.json
 
       - uses: actions/setup-node@v4
         with:

@@ -371,3 +371,9 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 5. **承認が必要な例外（push前に必ず持ち主に確認、hookがブロック）**: テストファイルの変更（期待値の書き換えの恐れ）、`.github/`（CI）・`.claude/`（hook/設定）・CLAUDE.md の変更、既存の記録（PDCA_LOG.md・feedback_log.md）の削除・書き換え。
    - 例外に該当する変更は、コミットは可だがpushは保留し、持ち主へ例外内容を報告する。
 6. **禁止**: 手法・判定基準・テスト期待値を結果を見てから変更すること、過去の記録の結論を後から書き換えること。
+
+## モニター自動公開(2026-12-01追記)
+- PR #3(収集dispatcher)・PR #6(モニター)はマージ済み。`ml_pipeline collection dispatcher` は main で5分おきに稼働中。
+- `deploy_monitor.yml` は、①main への push(モニター/PDCA_LOG/AI_HANDOVER/ダッシュボード生成コード/実戦データ)、②collection dispatcher の main での正常完了(`workflow_run`、直近15分以内に成功デプロイ済みならスキップ)、③手動実行、のいずれかで、`export_monitor_data.py`(オフライン)→ビルド→Pages公開まで自動で完走する。
+- データ受け渡し: 収集側の `pipeline_state.db` は actions/cache から読み取り専用で復元。無い・再生成失敗・JSON不正のときは、コミット済みの `monitor/public/dashboard_data.json` へ自動で戻して公開を続ける(`ml_pipeline/ci_deploy_guard.py`)。`concurrency: pages-monitor` で重複実行を防止。
+- 前提設定(持ち主): Settings > Pages > Source=GitHub Actions、環境 `github-pages` の許可ブランチは main のみ。
