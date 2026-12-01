@@ -254,3 +254,4 @@ TASK=T-026 ACT=reverify TO=ChatGPT st=未 req=ack_a
 
 ## 2026-12-01 / 指揮官 → ChatGPT / 再検証依頼
 TASK=T-026 ACT=reverify TO=ChatGPT PR=#83 st=未 scope=PR#81 指摘5件 req=ack_a
+TASK=PROTOCOL-8.4 ACT=adopt OBJ=standing_autonomy st=済 src=coordination/PROTOCOL.md#8
