@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "source_note": "出典: 持ち主指示・部門記録（2026-12-01提供）。data/races/ には存在しない過去レース。公式予想は当時の上位5頭をそのまま◎○▲★△の順で表示し、新仕様での印の再付与は行っていない。",
+  "races": [
+    {
+      "race_id": "owner-provided-2026-11-29-japancup",
+      "race_date": "2026-11-29",
+      "post_time": "2026-11-29T15:40:00",
+      "basho": null,
+      "race_number": null,
+      "race_name": "ジャパンカップ",
+      "grade": "G1",
+      "final_status": "settled",
+      "source": "owner_provided",
+      "synced_at": "2026-12-01T00:00:00",
+      "timeline": [],
+      "entries": [
+        { "umaban": 7, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
+        { "umaban": 6, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
+        { "umaban": 12, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
+        { "umaban": 16, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
+        { "umaban": 17, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+      ],
+      "bets_and_results": [],
+      "notes": [
+        { "id": "owner-jc-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
+        { "id": "owner-jc-result", "note_text": "結果(着順): 8・9・16" }
+      ]
+    },
+    {
+      "race_id": "owner-provided-2026-11-22-milecs",
+      "race_date": "2026-11-22",
+      "post_time": "2026-11-22T15:40:00",
+      "basho": null,
+      "race_number": null,
+      "race_name": "マイルチャンピオンシップ",
+      "grade": "G1",
+      "final_status": "settled",
+      "source": "owner_provided",
+      "synced_at": "2026-12-01T00:00:00",
+      "timeline": [],
+      "entries": [
+        { "umaban": 2, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
+        { "umaban": 12, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
+        { "umaban": 11, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
+        { "umaban": 8, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
+        { "umaban": 5, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+      ],
+      "bets_and_results": [],
+      "notes": [
+        { "id": "owner-milecs-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
+        { "id": "owner-milecs-result", "note_text": "結果(着順): 1・2・14" }
+      ]
+    },
+    {
+      "race_id": "owner-provided-2026-11-23-tokyosports",
+      "race_date": "2026-11-23",
+      "post_time": "2026-11-23T15:40:00",
+      "basho": null,
+      "race_number": null,
+      "race_name": "東京スポーツ杯2歳S",
+      "grade": "G2",
+      "final_status": "settled",
+      "source": "owner_provided",
+      "synced_at": "2026-12-01T00:00:00",
+      "timeline": [],
+      "entries": [
+        { "umaban": 4, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
+        { "umaban": 1, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
+        { "umaban": 8, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
+        { "umaban": 12, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
+        { "umaban": 6, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+      ],
+      "bets_and_results": [],
+      "notes": [
+        { "id": "owner-tokyosports-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
+        { "id": "owner-tokyosports-result", "note_text": "結果(着順): 12・10・8" }
+      ]
+    },
+    {
+      "race_id": "owner-provided-2026-11-15-elizabeth",
+      "race_date": "2026-11-15",
+      "post_time": "2026-11-15T15:40:00",
+      "basho": null,
+      "race_number": null,
+      "race_name": "エリザベス女王杯",
+      "grade": "G1",
+      "final_status": "settled",
+      "source": "owner_provided",
+      "synced_at": "2026-12-01T00:00:00",
+      "timeline": [],
+      "entries": [
+        { "umaban": 9, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
+        { "umaban": 15, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
+        { "umaban": 13, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
+        { "umaban": 7, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
+        { "umaban": 17, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+      ],
+      "bets_and_results": [],
+      "notes": [
+        { "id": "owner-elizabeth-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
+        { "id": "owner-elizabeth-result", "note_text": "結果(着順として提供された数値): 15・7・16・2・10(5件、持ち主提供データそのまま。通常の着順3件と形式が異なるため、既存記録との食い違いの可能性をBOARDに記録済み)" }
+      ]
+    }
+  ]
+}

@@ -5,11 +5,13 @@
 | ID | タスク | 担当 | 状態 | 備考 |
 |---|---|---|---|---|
 | T-001 | 【epic】完全独立した競馬予測システムの構築 | Claude Code | claimed | 2026-12-01分解済み。完成基準は`coordination/specs/completion-criteria.md`に事前登録済み。子タスクT-001-1〜4参照 |
-| T-001-1 | オッズ軌跡特徴量の設計とリーク監査 | 未定 | open | collection_pipelineのPhase1〜3スナップショット(fetched_at<post_time監査済み)を主情報源とする。合成データでのリーク検査必須 |
+| T-001-1 | オッズ軌跡特徴量の設計とリーク監査 | 未定 | open | collection_pipelineのPhase1〜3スナップショット(fetched_at<post_time監査済み)を主情報源とする。合成データでのリーク検査必須。取得手段・頻度はGemini調査2(BOARD参照)の構成案(単勝第一優先、発走30分前から取得、30〜5分前60秒間隔・5分前以降10〜30秒間隔)を反映する。JV-Link(JRA公式、Windows/COM前提)は現行Linux/GitHub Actions基盤と非対応のため別ノード検討、netkeibaは補助・監視のみで正本データ源にしない、地方競馬は場を絞った自前ポーリング |
 | T-001-2 | 探索エンジン構築(Lockbox隔離＋統計的ガードレール) | 未定 | open | alpha_factoryのlockbox.py/guillotine.pyを流用、または同等の保証を新規実装。探索はTrain/Valid相当のみ |
 | T-001-3 | 最終検証ハーネス(未使用将来データ、対数損失基準) | 未定 | open | completion-criteria.mdの主指標・副指標・終了条件どおりに実装。実行は別系統(cxまたはMuse)が検証してから結論を確定 |
 | T-001-4 | 出力層の統合(5頭＋印＋理論) | 未定 | open | T-014(output-format.md)の仕様をそのまま出力する。T-001-3の結論確定後に着手 |
-| T-002 | 【epic】モニター用 育成ゲーム風アプリの発展 | 未定 | open | 既存モニターが土台。T-001 と同一データ層で完全同期。モニターは表示専用 |
+| T-002 | 【epic】モニター用 育成ゲーム風アプリの発展 | Claude Code | claimed | 既存モニターが土台。T-001 と同一データ層で完全同期。モニターは表示専用。子タスクT-002-1〜2参照 |
+| T-002-1 | 5頭＋印(◎○▲★△)＋理論の表示対応 | Claude Code | in_review | RaceCard.jsxの印序列を新仕様に修正(5頭まで表示)、RaceDetailSheetに理論(タグ・根拠・反証条件)表示と「印未確定」の明示を追加。表示層のみ、予測側ロジック無変更。`npm run build`成功を確認済み |
+| T-002-2 | 過去4レース(JC・マイルCS・東京スポーツ杯・エリザベス女王杯)の履歴追加 | Claude Code | in_review | `monitor/public/historical_supplement.json`(data/races/の外)に出典明記で格納、`useDashboardData.js`でrace_id重複を避けて合算表示。data/races/・race_db.py・export_monitor_data.pyは無変更 |
 | T-003 | PDCA#16 評価スクリプト run_pdca16.py の作成・自己テスト・PR化 | Claude Code | done | PR #23 で main 反映済み（ml_pipeline/run_pdca16.py +292、1ファイルのみ、本番ロジック差分0を指揮官が検証）。本実行は対象外 |
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
 | T-005 | 三者連携レイヤー（coordination/）の設置 | Muse | done | PR #25 で main 反映済み |

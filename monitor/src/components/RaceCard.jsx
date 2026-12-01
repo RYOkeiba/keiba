@@ -2,10 +2,11 @@ import { GradeBadge, MarkBadge, HitStamp } from "./Badges";
 import { formatDateTime, formatCountdown } from "../lib/format";
 
 export default function RaceCard({ race, onOpen, now }) {
+  // 印の序列は coordination/specs/output-format.md が正本(◎＞○＞▲＞★＞△)。
   const marks = (race.entries || [])
     .filter((e) => e.mark)
-    .sort((a, b) => "◎○▲△☆".indexOf(a.mark) - "◎○▲△☆".indexOf(b.mark))
-    .slice(0, 4);
+    .sort((a, b) => "◎○▲★△".indexOf(a.mark) - "◎○▲★△".indexOf(b.mark))
+    .slice(0, 5);
 
   const settled = race.final_status === "settled";
   const productionBet = (race.bets_and_results || []).find((b) => b.source === "production");
@@ -23,6 +24,11 @@ export default function RaceCard({ race, onOpen, now }) {
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
           <GradeBadge grade={race.grade} />
           <span className="num">{race.basho || "開催地不明"}{race.race_number ? `${race.race_number}R` : ""}</span>
+          {race.source === "owner_provided" && (
+            <span className="rounded border border-amber-400/40 bg-amber-400/10 px-1 py-0.5 text-[9px] font-bold text-amber-300">
+              部門記録
+            </span>
+          )}
         </div>
         {settled ? (
           <HitStamp hit={productionBet ? !!productionBet.hit : null} />
