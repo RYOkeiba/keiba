@@ -398,3 +398,5 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 
 - T-013 の監査証跡は [coordination/audit/T-013-independent-review.md](../coordination/audit/T-013-independent-review.md)。構築 #67 の HTTP 400 停止と定期収集 #3 の成功を確認。公開Release・初回探索は未確認。
 - 合成検査で連鎖上限とモニター状態の食い違いを再現。停止範囲は Issue #19 で裁定待ち。T-013 はレビュー依頼中。
+
+- task=T-026 reviewer=cx result=要修正 gate=仮説採否・市場優位判定は保留 date=2026-12-02T07:53+0900 src=coordination/audit/T-026-r5.md

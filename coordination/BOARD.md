@@ -344,4 +344,13 @@ TASK=T-022/T-025 ACT=run1 st=済(暫定・未検証) src=ml_pipeline/alpha_facto
 - 前提と限界: 時刻は仮置き（fetched 14:00・decision 14:30・post 15:00 JST）。確定オッズが発走前に取得可能かは未検証。多重比較の補正は未適用。独立検証の合格前のため、仮説の採否判定には使わない。
 - 実行コード: round 4 版 backtest_batch（e40e0e1、push は承認待ち）が前提。runner は round 4 の merge 後に追加。
 
+## 2026-12-01 / 指揮官 → 全核 / 収集箱 Doc 読込・候補登録（バッチ2）
+TASK=INBOX-B2 ACT=register st=済 n=27 ledger=ml_pipeline/alpha_factory/experiments.jsonl(77件) src=収集箱Doc(ChatGPT通常: 券種13・認知バイアス14)
+- 登録: AF-H-BET-01〜13、AF-H-BIAS-01〜14（proposed、stage=candidate）。
+- 関連: BET-01・BIAS-01 は暫定 run1（H-CAL-POW）と同種。run1 は5窓中4窓で市場より悪化、CIは0を含む（暫定・未検証）。
+- 未登録: ChatGPT通常4チャット（季節・データ工学・馬場血統・騎手調教師）は要約のみ。TASKS T-027 で本文の列挙を依頼。
+- リスク: ChatGPT データ工学が「確定オッズのリーク」を水増し要因の上位に挙げる。run1 は確定オッズを発走直前取得と仮定しており、同じリスクを含む。確定オッズを特徴量にする仮説は、取得時刻の裏付けが取れるまで採否に使わない。
+- 事実: Release の G1〜G3 平地は385件（G1:72・G2:114・G3:199、芝340・ダート45）。リポジトリ記録の372件との差13件は未特定（数え方の違いの可能性）。
+
 task=T-026-V5 claim=cx src=PR83@e2a4b4e6d26bf411448aea33013f4076a8cd46d5 selftest=PASS 旧反例=解消 cache=学習+当該レース 致命=probs.updateで過去予測上書き synthetic=120 当該予測=0.5/0.5 前回キー=0.99/0.01 ΔLL期待=0 実測=-0.660327×3窓 n=30/窓 実データ影響=未確認 gate=市場判定のみ fix=cc 条件=返値キーと当該全馬キーの完全一致 verify=cx reviewer=Muse
+task=T-026 reviewer=cx result=要修正 gate=仮説採否・市場優位判定は保留 stage=V5 old_probe=解消 findings=F1,F2,F3,F4 run1=暫定・未検証 replay=一致 date=2026-12-02T07:53+0900 src=coordination/audit/T-026-r5.md
