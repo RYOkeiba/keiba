@@ -12,6 +12,7 @@
 | T-002 | 【epic】モニター用 育成ゲーム風アプリの発展 | Claude Code | claimed | 既存モニターが土台。T-001 と同一データ層で完全同期。モニターは表示専用。子タスクT-002-1〜2参照 |
 | T-002-1 | 5頭＋印(◎○▲★△)＋理論の表示対応 | Claude Code | in_review | RaceCard.jsxの印序列を新仕様に修正(5頭まで表示)、RaceDetailSheetに理論(タグ・根拠・反証条件)表示と「印未確定」の明示を追加。表示層のみ、予測側ロジック無変更。`npm run build`成功を確認済み |
 | T-002-2 | 過去4レース(JC・マイルCS・東京スポーツ杯・エリザベス女王杯)の履歴追加 | Claude Code | in_review | `monitor/public/historical_supplement.json`(data/races/の外)に出典明記で格納、`useDashboardData.js`でrace_id重複を避けて合算表示。data/races/・race_db.py・export_monitor_data.pyは無変更 |
+| T-002-3 | 過去4レースの欠落補完(結果/HIT・MISS・馬名・開催場・距離) | Claude Code | in_review | 参謀の実画面検証(19:20)で指摘。結果データ未格納(着順・HIT/MISS表示)・馬名全頭未取得(開催場・距離も)。netkeiba等の公開結果で補完、補完不能分は推測で埋めずBOARDに理由記録。完了報告は実画面での結果表示確認をもって行う |
 | T-003 | PDCA#16 評価スクリプト run_pdca16.py の作成・自己テスト・PR化 | Claude Code | done | PR #23 で main 反映済み（ml_pipeline/run_pdca16.py +292、1ファイルのみ、本番ロジック差分0を指揮官が検証）。本実行は対象外 |
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
 | T-005 | 三者連携レイヤー（coordination/）の設置 | Muse | done | PR #25 で main 反映済み |
