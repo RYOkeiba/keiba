@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const provisionalFiles = ['provisional-2026-12-05.json', 'provisional-2026-12-06.json'];
+const forecasts = Object.values(import.meta.glob('../provisional-*.json', { eager: true, import: 'default' }));
 
 function mergeMonitorData(data, supplement, forecasts) {
   const timeline = data.timeline?.races ?? [];
@@ -47,9 +47,8 @@ export function useDashboardData() {
         return response.json();
       }),
       optionalJson('historical_supplement.json'),
-      ...provisionalFiles.map(optionalJson),
     ])
-      .then(([base, supplement, ...forecasts]) => setData(mergeMonitorData(base, supplement, forecasts)))
+      .then(([base, supplement]) => setData(mergeMonitorData(base, supplement, forecasts)))
       .catch((err) => setError(err.message));
   }, []);
   return { data, error };
