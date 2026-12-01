@@ -111,12 +111,167 @@
         { "umaban": 17, "horse_name": "ケリフレッドアスク", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果10着" } }
       ],
       "bets_and_results": [
-        { "id": "owner-elizabeth-1", "race_id": "owner-provided-2026-11-15-elizabeth", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑨ クイーンズウォーク", "stake": null, "payout": null, "hit": false, "finish_1": "15番ラフターラインズ", "finish_2": "7番カムニャック", "finish_3": "16番アクアヴァーナル", "settled": 1, "source": "owner_provided" }
+        { "id": "owner-elizabeth-1", "race_id": "owner-provided-2026-11-15-elizabeth", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑨ クイーンズウォーク", "stake": null, "payout": null, "hit": false, "finish_1": "15番ラフターラインズ", "finish_2": "7番カムニャック", "finish_3": "16番アクアヴァーナル", "finish_4": "2番レイクラシック", "finish_5": "10番セキトバイースト", "settled": 1, "source": "owner_provided" }
       ],
       "notes": [
         { "id": "owner-elizabeth-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
         { "id": "owner-elizabeth-result", "note_text": "着順1-5着: ⑮ラフターラインズ・⑦カムニャック・⑯アクアヴァーナル・②レイクラシック・⑩セキトバイースト(netkeiba race_id=202608050411で確認、2026-12-01取得)。持ち主提供値(15・7・16・2・10)と完全一致(5件とも)。当初BOARDに記録した「着順3件との形式差異」の懸念は、実際には1-5着まで渡されていたと判明したため解消。" }
       ]
     }
-  ]
+  ],
+  "retrospective_settlement": {
+    "202608040911": { "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0108202604091120261025/F5" },
+    "owner-provided-2026-11-29-japancup": {
+      "source": "https://jra.jp/datafile/seiseki/g1/jc/result/jc2026.html",
+      "finish": [
+        8,
+        9,
+        16
+      ],
+      "values": {
+        "win:8": 4,
+        "wide:8-9": 3.4,
+        "wide:8-16": 3.8,
+        "wide:9-16": 2.7,
+        "trio:8-9-16": 10.2
+      }
+    },
+    "owner-provided-2026-11-22-milecs": {
+      "source": "https://www.jra.go.jp/datafile/seiseki/g1/mile/result/mile2026.html",
+      "finish": [
+        1,
+        2,
+        14
+      ],
+      "values": {
+        "win:1": 7.4,
+        "wide:1-2": 13.4,
+        "wide:1-14": 8.9,
+        "wide:2-14": 6.4,
+        "trio:1-2-14": 47.3
+      }
+    },
+    "owner-provided-2026-11-23-tokyosports": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0105202605061120261123/F0",
+      "finish": [
+        12,
+        10,
+        8
+      ],
+      "values": {
+        "win:12": 17.4,
+        "wide:10-12": 9.9,
+        "wide:8-12": 16.4,
+        "wide:8-10": 4.1,
+        "trio:8-10-12": 44.7
+      }
+    },
+    "owner-provided-2026-11-15-elizabeth": {
+      "source": "https://www.jra.go.jp/datafile/seiseki/g1/eliza/result/eliza2026.html",
+      "finish": [
+        15,
+        7,
+        16
+      ],
+      "values": {
+        "win:15": 12.6,
+        "wide:7-15": 14.2,
+        "wide:15-16": 15.5,
+        "wide:7-16": 6.3,
+        "trio:7-15-16": 57.1
+      }
+    },
+    "202605050211": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1005202605021120261108/00",
+      "finish": [
+        6,
+        15,
+        12
+      ],
+      "values": {
+        "win:6": 74.2,
+        "wide:6-15": 297.2,
+        "wide:6-12": 354.7,
+        "wide:12-15": 174.5,
+        "trio:6-12-15": 16351.7
+      },
+      "marks": {
+        "◎": [
+          4
+        ],
+        "○": [
+          7
+        ],
+        "▲": [
+          5
+        ],
+        "△": [
+          9,
+          17,
+          11
+        ]
+      }
+    },
+    "202608050211": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1008202605021120261108/DE",
+      "finish": [
+        11,
+        8,
+        3
+      ],
+      "values": {
+        "win:11": 4.5,
+        "wide:8-11": 5.7,
+        "wide:3-11": 93,
+        "wide:3-8": 107.1,
+        "trio:3-8-11": 683.4
+      }
+    },
+    "202605050311": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0105202605031120261114/FA",
+      "finish": [
+        15,
+        1,
+        13
+      ],
+      "values": {
+        "win:15": 9.7,
+        "wide:1-15": 35.8,
+        "wide:13-15": 27.1,
+        "wide:1-13": 58.8,
+        "trio:1-13-15": 764.6
+      }
+    },
+    "202608050311": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0108202605031120261114/D8",
+      "finish": [
+        5,
+        11,
+        7
+      ],
+      "values": {
+        "win:5": 5.2,
+        "wide:5-11": 5,
+        "wide:5-7": 34.6,
+        "wide:7-11": 20.8,
+        "trio:5-7-11": 168.3
+      },
+      "marks": {
+        "◎": [
+          8
+        ],
+        "○": [
+          5
+        ],
+        "▲": [
+          7
+        ],
+        "△": [
+          11,
+          2,
+          13
+        ]
+      }
+    }
+  }
 }
