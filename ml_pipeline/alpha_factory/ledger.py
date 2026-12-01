@@ -77,6 +77,9 @@ def signature_of(record) -> str:
         "filters": sorted(sig.get("filters", [])),
         "rules": sorted(sig.get("rules", [])),
         "thresholds": sorted(float(t) for t in sig.get("thresholds", [])),
+        # 候補段階の記録は filters/rules が空でも区別できるよう、候補IDと説明文も署名に含める。
+        "candidate": sig.get("candidate", ""),
+        "text": sig.get("text", ""),
     })).hexdigest()
 
 
@@ -260,6 +263,11 @@ def selftest():
             assert msg in str(e), f"wrong error for {msg}: {e}"
         else:
             raise AssertionError(f"accepted invalid candidate/evaluable record: {msg}")
+    # 署名の衝突: filters/rules が空でも、候補ID・説明が違えば別の署名になる。
+    a = _sample("AF-SIG-A", signature={"candidate": "AF-SIG-A", "text": "alpha"})
+    b = _sample("AF-SIG-B", signature={"candidate": "AF-SIG-B", "text": "beta"})
+    assert signature_of(a) != signature_of(b), "空の署名同士が衝突した"
+    validate_record(b, [a])
     print("ledger selftest PASS")
 
 
