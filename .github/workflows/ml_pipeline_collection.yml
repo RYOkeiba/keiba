@@ -11,9 +11,9 @@ name: ml_pipeline collection dispatcher
 # artifactとして保存する(キャッシュは7日で破棄され得るため)。ブランチへの自動コミットは行わない。
 # 秘密情報(secrets)は一切使わない。
 
+# 2026-12-01 持ち主承認により定期実行を停止（Issue #19 で裁定）。手動実行のみ残す。
+# 再開する場合は持ち主の承認を得てから schedule を復活させること。
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 permissions:
