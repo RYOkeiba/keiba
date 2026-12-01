@@ -343,3 +343,5 @@ TASK=T-022/T-025 ACT=run1 st=済(暫定・未検証) src=ml_pipeline/alpha_facto
 - 結果: H-MKT は全窓で差0（健全性OK）。H-CAL-POW は 4/5 窓で市場より悪化（差>0）、1窓のみ改善（-0.0086）。95%CI はすべて0を含み、完了基準を満たす窓は無い。窓ごとの評価数は 33/34/23/33/5。
 - 前提と限界: 時刻は仮置き（fetched 14:00・decision 14:30・post 15:00 JST）。確定オッズが発走前に取得可能かは未検証。多重比較の補正は未適用。独立検証の合格前のため、仮説の採否判定には使わない。
 - 実行コード: round 4 版 backtest_batch（e40e0e1、push は承認待ち）が前提。runner は round 4 の merge 後に追加。
+
+task=T-026-V5 claim=cx src=PR83@e2a4b4e6d26bf411448aea33013f4076a8cd46d5 selftest=PASS 旧反例=解消 cache=学習+当該レース 致命=probs.updateで過去予測上書き synthetic=120 当該予測=0.5/0.5 前回キー=0.99/0.01 ΔLL期待=0 実測=-0.660327×3窓 n=30/窓 実データ影響=未確認 gate=市場判定のみ fix=cc 条件=返値キーと当該全馬キーの完全一致 verify=cx reviewer=Muse
