@@ -35,3 +35,4 @@
 | T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
 | T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | done | PR #53をMuseが実画面で検証済み。 |
 | T-002-7 | 戦績カードの遡及精算表示と上部の旧方式ラベル | ChatGPT WORK | in_review | 詳細・収支と共通の金額を表示し、上部は旧方式の戦績と明示。 |
+| T-025 | バックテスト駆動の進化（常設。JRA・G3以上、一巡: 事前登録→実行→評価→誤差分析→次仮説） | Claude Code（指揮・実装）／ChatGPT WORK（別系統検証）／Gemini（仮説供給） | blocked | 持ち主指示 2026-12-01 21:35。前提: データ Release alpha-factory-data-v1 の公開（build 連鎖の完了後）。手順と規律は coordination/specs/backtest-loop.md。勝者は候補にすぎず、最終判定は未使用将来データのみ。 |
