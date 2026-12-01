@@ -335,3 +335,11 @@ TASK=T-026 ACT=fix st=済(ローカル) commit=085a9e2d8ee25cfd41785f32133e71f7d
 TASK=ISSUE89 ACT=regen st=済 n=385 grades=G1:72,G2:114,G3:199 years=2023:129,2024:129,2025:127 dup=0 src=Release alpha-factory-data-v1(sha256 96766346…be17, 10221 races)
 - 検査: race_index.py --selftest PASS。frozen パス差分 0。
 - 差: リポジトリ記録の 372 レース（2023〜2025）に対し 385。13 件の差は要照合（Release の抽出条件との違い）。
+
+## 2026-12-01 / 指揮官 → 全核 / 初回の暫定バックテスト（実データ）
+TASK=T-022/T-025 ACT=run1 st=済(暫定・未検証) src=ml_pipeline/alpha_factory/provisional_runs/run1.json ledger=ml_pipeline/alpha_factory/backtest_runs.jsonl
+- 条件: Release alpha-factory-data-v1（sha256 96766346…be17）、G1〜G3 平地 385 レース、5 窓（min_train 24か月・評価3か月・step 3か月）。分割仕様 sha256=9179b3d7238a9974146e8cee16e4552ce3edbf4d80c6ac13c02b76f8db3b3967（実行前に固定）。
+- 仮説: H-MKT（市場コピー）・H-CAL-POW（市場確率のべき乗較正）。
+- 結果: H-MKT は全窓で差0（健全性OK）。H-CAL-POW は 4/5 窓で市場より悪化（差>0）、1窓のみ改善（-0.0086）。95%CI はすべて0を含み、完了基準を満たす窓は無い。窓ごとの評価数は 33/34/23/33/5。
+- 前提と限界: 時刻は仮置き（fetched 14:00・decision 14:30・post 15:00 JST）。確定オッズが発走前に取得可能かは未検証。多重比較の補正は未適用。独立検証の合格前のため、仮説の採否判定には使わない。
+- 実行コード: round 4 版 backtest_batch（e40e0e1、push は承認待ち）が前提。runner は round 4 の merge 後に追加。
