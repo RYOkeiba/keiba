@@ -286,3 +286,4 @@ TASK=SHUHA ACT=adopt st=済 src=coordination/specs/learning-policy-shuha.md
 - 守=市場理論・較正・事前登録。破=証拠ある定石外し（事前登録し未使用データで判定）。離=独自統合。不変条件は対象外。
 - Gemini 全角度学習の成果は仮説として受理→台帳登録→batch 組込。採否は未使用将来データで判定。
 - 台帳スキーマ拡張（Muse 依頼中）は受理の前提条件。
+TASK=SHUHA ACT=expand st=済 rule=angle_unbounded tag=new_on_register src=coordination/specs/learning-policy-shuha.md
