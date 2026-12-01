@@ -345,3 +345,5 @@ TASK=T-022/T-025 ACT=run1 st=済(暫定・未検証) src=ml_pipeline/alpha_facto
 - 実行コード: round 4 版 backtest_batch（e40e0e1、push は承認待ち）が前提。runner は round 4 の merge 後に追加。
 
 date=2026-12-02 task=T-026 claim=cx src=PR83@e40e0e1652554801f621236657f1a45a6ae89789 gate=評価窓内未来特徴 audit=coordination/audit/T-026-r4.md
+
+task=T-026 claim=cx date=2026-12-02 run=9216330cb1e4a5ae src=ml_pipeline/alpha_factory/backtest_runs.jsonl@blob:821f65ec9e37dfaf2728f5903098c21f15f2f09c start/end_ID一致=true 対象=窓別台帳の照合 n=128 窓数=5 ΔLL加重平均=0.00814345 市場コピーΔLL=0 全窓CI=台帳のみで復元不可 gate=市場判定保留 severity=軽微(探索記録) reviewer=Muse
