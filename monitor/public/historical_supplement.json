@@ -24,7 +24,7 @@
         { "umaban": 17, "horse_name": "ゴリアット", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果6着" } }
       ],
       "bets_and_results": [
-        { "id": "owner-jc-1", "race_id": "owner-provided-2026-11-29-japancup", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑦ ファイアンクランツ", "stake": null, "payout": null, "hit": false, "finish_1": 8, "finish_2": 9, "finish_3": 16, "settled": 1, "source": "owner_provided" }
+        { "id": "owner-jc-1", "race_id": "owner-provided-2026-11-29-japancup", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑦ ファイアンクランツ", "stake": null, "payout": null, "hit": false, "finish_1": "8番オンブズマン", "finish_2": "9番カランダガン", "finish_3": "16番ダノンデサイル", "settled": 1, "source": "owner_provided" }
       ],
       "notes": [
         { "id": "owner-jc-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
@@ -53,7 +53,7 @@
         { "umaban": 5, "horse_name": "アドマイヤズーム", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果16着" } }
       ],
       "bets_and_results": [
-        { "id": "owner-milecs-1", "race_id": "owner-provided-2026-11-22-milecs", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎② エンブロイダリー", "stake": null, "payout": null, "hit": false, "finish_1": 1, "finish_2": 2, "finish_3": 14, "settled": 1, "source": "owner_provided" }
+        { "id": "owner-milecs-1", "race_id": "owner-provided-2026-11-22-milecs", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎② エンブロイダリー", "stake": null, "payout": null, "hit": false, "finish_1": "1番エルデナリ", "finish_2": "2番エンブロイダリー", "finish_3": "14番スターアニス", "settled": 1, "source": "owner_provided" }
       ],
       "notes": [
         { "id": "owner-milecs-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
@@ -82,7 +82,7 @@
         { "umaban": 6, "horse_name": "ティフォシ", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果9着" } }
       ],
       "bets_and_results": [
-        { "id": "owner-tokyosports-1", "race_id": "owner-provided-2026-11-23-tokyosports", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎④ キングリア", "stake": null, "payout": null, "hit": false, "finish_1": 12, "finish_2": 10, "finish_3": 8, "settled": 1, "source": "owner_provided" }
+        { "id": "owner-tokyosports-1", "race_id": "owner-provided-2026-11-23-tokyosports", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎④ キングリア", "stake": null, "payout": null, "hit": false, "finish_1": "12番オンユアマークス", "finish_2": "10番ショウナンガレオン", "finish_3": "8番コラリオン", "settled": 1, "source": "owner_provided" }
       ],
       "notes": [
         { "id": "owner-tokyosports-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
@@ -111,7 +111,7 @@
         { "umaban": 17, "horse_name": "ケリフレッドアスク", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果10着" } }
       ],
       "bets_and_results": [
-        { "id": "owner-elizabeth-1", "race_id": "owner-provided-2026-11-15-elizabeth", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑨ クイーンズウォーク", "stake": null, "payout": null, "hit": false, "finish_1": 15, "finish_2": 7, "finish_3": 16, "settled": 1, "source": "owner_provided" }
+        { "id": "owner-elizabeth-1", "race_id": "owner-provided-2026-11-15-elizabeth", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑨ クイーンズウォーク", "stake": null, "payout": null, "hit": false, "finish_1": "15番ラフターラインズ", "finish_2": "7番カムニャック", "finish_3": "16番アクアヴァーナル", "settled": 1, "source": "owner_provided" }
       ],
       "notes": [
         { "id": "owner-elizabeth-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
