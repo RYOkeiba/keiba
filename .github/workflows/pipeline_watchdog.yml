@@ -1,0 +1,74 @@
+name: pipeline watchdog
+
+# 持ち主決定 2026-12-01 21:12: 決定論的処理の無人運用（LLM API は使わない）。
+# 役割: build_alpha_data の失敗を検知し、規則内でのみ自動再実行する。判断を要する失敗は再実行せず、運用ログに残す。
+# 分数予算: 1回あたり約1分 × 1日8回 ≈ 240分/月（設計書 coordination/specs/actions-pipeline.md §4）。
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: pipeline-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      MAX_RETRIES_PER_DAY: "3"
+      # 自動再実行を許す失敗の種類（一時的な通信・サーバー側の障害のみ）。
+      # 検証の拒否（fail closed）・仕様の不一致・404 のレース結果ページは含めない。
+      RETRYABLE: "HTTP 408|HTTP 429|HTTP 500|HTTP 502|HTTP 503|HTTP 504"
+    steps:
+      - name: Decide and act on the latest build run
+        run: |
+          set -euo pipefail
+          LAST=$(gh run list --repo "$REPO" --workflow=build_alpha_data.yml --branch main --limit 1 --json databaseId,status,conclusion,createdAt --jq '.[0]')
+          if [ -z "$LAST" ] || [ "$LAST" = "null" ]; then
+            echo "build_alpha_data の実行履歴なし"; exit 0
+          fi
+          STATUS=$(echo "$LAST" | python3 -c 'import json,sys;print(json.load(sys.stdin)["status"])')
+          CONCL=$(echo "$LAST" | python3 -c 'import json,sys;print(json.load(sys.stdin)["conclusion"])')
+          RUN_ID=$(echo "$LAST" | python3 -c 'import json,sys;print(json.load(sys.stdin)["databaseId"])')
+          if [ "$STATUS" != "completed" ]; then
+            echo "実行中のため何もしない（run $RUN_ID）"; exit 0
+          fi
+          if [ "$CONCL" = "success" ]; then
+            echo "最新の build は成功（run $RUN_ID）"; exit 0
+          fi
+
+          # 失敗理由を取得（BLOCKED の error 行のみ）
+          REASON=$(gh run view "$RUN_ID" --repo "$REPO" --log 2>/dev/null | grep -o '"error": "[^"]*"' | tail -1 || true)
+          echo "失敗理由: ${REASON:-不明}"
+
+          if ! echo "$REASON" | grep -Eq "$RETRYABLE"; then
+            MSG="build_alpha_data が失敗（run $RUN_ID）。理由: ${REASON:-不明}。自動再実行の対象外（判断が必要）。"
+            echo "$MSG"
+            echo "- $MSG" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # 規則: 24時間以内の自動再実行は MAX_RETRIES_PER_DAY まで
+          SINCE=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          RETRIES=$(gh run list --repo "$REPO" --workflow=build_alpha_data.yml --branch main --limit 50 --json createdAt,event --jq "[.[] | select(.event==\"workflow_dispatch\" and .createdAt > \"$SINCE\")] | length")
+          if [ "$RETRIES" -ge "$MAX_RETRIES_PER_DAY" ]; then
+            MSG="build_alpha_data が一時障害で失敗（run $RUN_ID, $REASON）。24時間の自動再実行上限 $MAX_RETRIES_PER_DAY 回に到達のため停止。要確認。"
+            echo "$MSG"
+            echo "- $MSG" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          gh api -X POST "repos/$REPO/actions/workflows/build_alpha_data.yml/dispatches" \
+            -f ref=main -F "inputs[source_authorized]=true" -F "inputs[auto_continue]=true" -F "inputs[remaining_runs]=119"
+          MSG="build_alpha_data の一時障害（$REASON）を検知し、規則内で自動再実行した（前回 run $RUN_ID、24時間の再実行 $((RETRIES+1))/$MAX_RETRIES_PER_DAY）。"
+          echo "$MSG"
+          echo "- $MSG" >> "$GITHUB_STEP_SUMMARY"

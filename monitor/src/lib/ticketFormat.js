@@ -60,3 +60,15 @@ export function settleHistory(race, plan = getTicketPlan(race)) {
   const payout = winning.reduce((sum, { type, numbers, amount }) => sum + Math.round(amount * prices.values[key(type, numbers)]), 0);
   return { stake, payout, profit: payout - stake };
 }
+
+// 表示用: 確定着順の上位3頭（馬番）。精算の計算には使わない。取得できなければ null。
+export function finishOf(race) {
+  const prices = race.final_ticket_odds;
+  const finals = (race.bets_and_results ?? []).find((bet) => bet.settled && bet.finish_3);
+  const raw = prices?.finish ?? [finals?.finish_1, finals?.finish_2, finals?.finish_3];
+  const finish = raw.map(number);
+  if (finish.length < 3 || finish.some((value) => !Number.isInteger(value) || value <= 0) || new Set(finish).size !== 3) {
+    return null;
+  }
+  return finish;
+}
