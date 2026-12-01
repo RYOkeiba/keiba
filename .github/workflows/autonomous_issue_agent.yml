@@ -15,7 +15,6 @@ jobs:
       contents: write
       pull-requests: write
     env:
-      GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
       ACTOR: ${{ github.actor }}
     steps:
@@ -24,6 +23,8 @@ jobs:
           ref: main
           persist-credentials: false
       - name: Require a maintainer to apply the label
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .permission)
           [[ "$role" == admin || "$role" == write || "$role" == maintain ]]
@@ -55,6 +56,8 @@ jobs:
           node e2e/alpha_monitor.cjs
           node e2e/e2e_monitor.cjs
       - name: Publish reviewed scope to issue branch and open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           branch="auto/alpha-issue-$ISSUE"
           gh auth setup-git

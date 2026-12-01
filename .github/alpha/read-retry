@@ -11,8 +11,21 @@ for delay in 4 16 0; do
     rc=$?
   fi
   cat "$work/err" >&2
-  # GitHub rate limits may last an hour; don't retry early without reset headers.
-  if [ "$delay" = 0 ] || ! grep -Eiq 'HTTP (500|502|503|504)|connection (reset|refused)|TLS handshake timeout|i/o timeout|temporary failure|unexpected EOF' "$work/err"; then
+  if [ "$delay" = 0 ]; then exit "$rc"; fi
+  if grep -Eiq 'HTTP 429|API rate limit exceeded|secondary rate limit' "$work/err"; then
+    # gh hides Retry-After on command errors. Check primary quota and wait
+    # at least a minute for secondary limits; don't overrun the job timeout.
+    quota=$(gh api rate_limit --jq '.resources.core | [.remaining,.reset] | @tsv') || exit "$rc"
+    read -r remaining reset <<< "$quota"
+    [[ "$remaining" =~ ^[0-9]+$ && "$reset" =~ ^[0-9]+$ ]] || exit "$rc"
+    if [ "$delay" = 4 ]; then delay=60; else delay=120; fi
+    until_reset=$((reset - $(date +%s) + 1))
+    if [ "$remaining" = 0 ] && [ "$until_reset" -gt "$delay" ]; then delay=$until_reset; fi
+    if [ "$delay" -gt 120 ]; then
+      echo "Rate limit reset exceeds retry window (wait ${delay}s)." >&2
+      exit "$rc"
+    fi
+  elif ! grep -Eiq 'HTTP (500|502|503|504)|connection (reset|refused)|TLS handshake timeout|i/o timeout|temporary failure|unexpected EOF' "$work/err"; then
     exit "$rc"
   fi
   sleep "$delay"
