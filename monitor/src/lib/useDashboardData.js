@@ -5,6 +5,7 @@ const forecasts = Object.values(import.meta.glob('../provisional-*.json', { eage
 function mergeMonitorData(data, supplement, forecasts) {
   const timeline = data.timeline?.races ?? [];
   const results = data.results ?? [];
+  const recordedResults = new Map(results.map((race) => [race.race_id, race]));
   const settlements = supplement?.retrospective_settlement ?? {};
   const history = supplement?.races ?? [];
   const locked = new Map(forecasts.flatMap((file) => file?.races ?? []).map((race) => [race.race_id, race]));
@@ -13,10 +14,12 @@ function mergeMonitorData(data, supplement, forecasts) {
     for (const race of extra) if (!byId.has(race.race_id)) byId.set(race.race_id, race);
     return Array.from(byId.values(), (race) => {
       const forecast = locked.get(race.race_id);
+      const result = recordedResults.get(race.race_id);
       return {
         ...race,
+        ...(result && { entries: result.entries, bets_and_results: result.bets_and_results }),
         ...(forecast && { entries: forecast.entries, provisional: true, ticket_plan: forecast.ticket_plan }),
-        final_ticket_odds: settlements[race.race_id] ?? race.final_ticket_odds,
+        final_ticket_odds: settlements[race.race_id] ?? result?.final_ticket_odds ?? race.final_ticket_odds,
       };
     });
   };
