@@ -15,7 +15,7 @@
 | `monitor/src/lib/ticketFormat.js` | ticket-format の精算（JS のみ） | 既存。Python 版なし |
 | `coordination/specs/backtest-loop.md` (T-025) | 一巡の手順と規律 | 既存 |
 | `coordination/specs/backtest-dashboard.md` | 結果のダッシュボード反映（経路の設計） | 既存（設計のみ） |
-| `.github/workflows/alpha_factory.yml`, `build_alpha_data.yml`, `pipeline_watchdog.yml` | 定期実行とビルド | watchdog は未 push |
+| `.github/workflows/alpha_factory.yml`, `build_alpha_data.yml`, `pipeline_watchdog.yml` | 定期実行とビルド | watchdog は PR #80 で main 収録済み（2026-12-01） |
 
 ## 2. 本日の実装（`ml_pipeline/backtest_batch.py`）
 
