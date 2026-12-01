@@ -280,3 +280,10 @@ T-002-6 の実画面検証済みを TASKS に反映。戦績カードに詳細�
 - **NAR（先行）の制約**: 公式系（keiba.go.jp）へ、本セッションの許可ドメインに含まれないため DNS で到達できない（確認済み）。ドメインの許可追加は権限の変更にあたるため、**持ち主判断**。許可されるまで、NAR の取得経路（公式の利用条件・オッズ形式）は未確認のまま。
 - **持ち主への判断事項（分離）**: (a) keiba.go.jp と jra.go.jp の利用許可（ドメイン追加）、(b) JRA 公開オッズの反復取得（規約の確認が前提）の採否。いずれも勝手には実施しない。
 TASK=PR68 ACT=recut st=済 scope=clean_branch(no .github) src=cc-htraj-clean
+
+## 2026-12-01 22:59 是正発令（システムチェック検出分）/ 指揮官 → 全核
+TASK=CORR-0059 ACT=fix st=済 items=1,2,3,4
+- 1 h-traj-design: §11 NAR 節を取消へ。§10 の NAR-first 検証経路を削除。現行 §0/§6 と統一。
+- 2 backtest-infra: watchdog 記述を PR #80 main 収録済みへ更新。
+- 3 backtest-efficiency-design.md: main へ PR 化（cc-efficiency-spec）。
+- 4 PR #81（cx-audit-backtest-79）: main 取込で BOARD 衝突を両側残しで解消。merge-tree で衝突 0 を確認。PR #81 自体は未マージ（ChatGPT の判定待ち）。
