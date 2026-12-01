@@ -9,7 +9,8 @@ export default function RaceCard({ race, onOpen, now }) {
     .slice(0, 5);
 
   const settled = race.final_status === "settled";
-  const productionBet = (race.bets_and_results || []).find((b) => b.source === "production");
+  // owner_provided(過去レースの部門記録補完)もHIT/MISS表示の対象にする。
+  const productionBet = (race.bets_and_results || []).find((b) => b.source === "production" || b.source === "owner_provided");
   const countdownSec = race.post_time && now ? Math.round((new Date(race.post_time) - now) / 1000) : null;
 
   const cur = (race.timeline || []).find((s) => s.status !== "done") || race.timeline?.[race.timeline.length - 1];

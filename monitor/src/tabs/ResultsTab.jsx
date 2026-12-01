@@ -24,7 +24,7 @@ export default function ResultsTab({ races, onOpenRace, now }) {
     return results.filter((r) => {
       if (filter === "grade" && !r.grade) return false;
       if (filter === "hit") {
-        const bet = r.bets_and_results.find((b) => b.source === "production");
+        const bet = r.bets_and_results.find((b) => b.source === "production" || b.source === "owner_provided");
         if (!bet || !bet.hit) return false;
       }
       if (filter === "second_fix" && !r.entries.some((e) => e.is_second_fix)) return false;

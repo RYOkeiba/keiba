@@ -1,105 +1,121 @@
 {
   "schema": 1,
-  "source_note": "出典: 持ち主指示・部門記録（2026-12-01提供）。data/races/ には存在しない過去レース。公式予想は当時の上位5頭をそのまま◎○▲★△の順で表示し、新仕様での印の再付与は行っていない。",
+  "source_note": "出典: 持ち主指示・部門記録（2026-12-01提供、公式予想の順位と着順）。data/races/ には存在しない過去レース。公式予想は当時の上位5頭をそのまま◎○▲★△の順で表示し、新仕様での印の再付与は行っていない。馬名・開催場・距離・曲(距離)・全着順はnetkeiba公開結果ページ(race.netkeiba.com)から2026-12-01に取得し補完した(race_id・取得手順はBOARD参照)。",
   "races": [
     {
       "race_id": "owner-provided-2026-11-29-japancup",
       "race_date": "2026-11-29",
       "post_time": "2026-11-29T15:40:00",
-      "basho": null,
-      "race_number": null,
+      "basho": "東京",
+      "race_number": 12,
       "race_name": "ジャパンカップ",
       "grade": "G1",
+      "surface": "turf",
+      "distance_m": 2400,
       "final_status": "settled",
       "source": "owner_provided",
       "synced_at": "2026-12-01T00:00:00",
       "timeline": [],
       "entries": [
-        { "umaban": 7, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
-        { "umaban": 6, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
-        { "umaban": 12, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
-        { "umaban": 16, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
-        { "umaban": 17, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+        { "umaban": 7, "horse_name": "ファイアンクランツ", "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)。結果12着" } },
+        { "umaban": 6, "horse_name": "マスカレードボール", "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)。結果4着" } },
+        { "umaban": 12, "horse_name": "テアオ", "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)。結果10着" } },
+        { "umaban": 16, "horse_name": "ダノンデサイル", "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)。結果3着" } },
+        { "umaban": 17, "horse_name": "ゴリアット", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果6着" } }
       ],
-      "bets_and_results": [],
+      "bets_and_results": [
+        { "id": "owner-jc-1", "race_id": "owner-provided-2026-11-29-japancup", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑦ ファイアンクランツ", "stake": null, "payout": null, "hit": false, "finish_1": 8, "finish_2": 9, "finish_3": 16, "settled": 1, "source": "owner_provided" }
+      ],
       "notes": [
         { "id": "owner-jc-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
-        { "id": "owner-jc-result", "note_text": "結果(着順): 8・9・16" }
+        { "id": "owner-jc-result", "note_text": "着順1-3着: ⑧オンブズマン・⑨カランダガン・⑯ダノンデサイル(netkeiba race_id=202605050812で確認、2026-12-01取得)" }
       ]
     },
     {
       "race_id": "owner-provided-2026-11-22-milecs",
       "race_date": "2026-11-22",
       "post_time": "2026-11-22T15:40:00",
-      "basho": null,
-      "race_number": null,
+      "basho": "京都",
+      "race_number": 11,
       "race_name": "マイルチャンピオンシップ",
       "grade": "G1",
+      "surface": "turf",
+      "distance_m": 1600,
       "final_status": "settled",
       "source": "owner_provided",
       "synced_at": "2026-12-01T00:00:00",
       "timeline": [],
       "entries": [
-        { "umaban": 2, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
-        { "umaban": 12, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
-        { "umaban": 11, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
-        { "umaban": 8, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
-        { "umaban": 5, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+        { "umaban": 2, "horse_name": "エンブロイダリー", "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)。結果2着" } },
+        { "umaban": 12, "horse_name": "ワールズエンド", "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)。結果15着" } },
+        { "umaban": 11, "horse_name": "ガイアフォース", "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)。結果6着" } },
+        { "umaban": 8, "horse_name": "ロデオドライブ", "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)。結果7着" } },
+        { "umaban": 5, "horse_name": "アドマイヤズーム", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果16着" } }
       ],
-      "bets_and_results": [],
+      "bets_and_results": [
+        { "id": "owner-milecs-1", "race_id": "owner-provided-2026-11-22-milecs", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎② エンブロイダリー", "stake": null, "payout": null, "hit": false, "finish_1": 1, "finish_2": 2, "finish_3": 14, "settled": 1, "source": "owner_provided" }
+      ],
       "notes": [
         { "id": "owner-milecs-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
-        { "id": "owner-milecs-result", "note_text": "結果(着順): 1・2・14" }
+        { "id": "owner-milecs-result", "note_text": "着順1-3着: ①エルデナリ・②エンブロイダリー・⑭スターアニス(netkeiba race_id=202608050611で確認、2026-12-01取得)" }
       ]
     },
     {
       "race_id": "owner-provided-2026-11-23-tokyosports",
       "race_date": "2026-11-23",
       "post_time": "2026-11-23T15:40:00",
-      "basho": null,
-      "race_number": null,
+      "basho": "東京",
+      "race_number": 11,
       "race_name": "東京スポーツ杯2歳S",
       "grade": "G2",
+      "surface": "turf",
+      "distance_m": 1800,
       "final_status": "settled",
       "source": "owner_provided",
       "synced_at": "2026-12-01T00:00:00",
       "timeline": [],
       "entries": [
-        { "umaban": 4, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
-        { "umaban": 1, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
-        { "umaban": 8, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
-        { "umaban": 12, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
-        { "umaban": 6, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+        { "umaban": 4, "horse_name": "キングリア", "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)。結果7着" } },
+        { "umaban": 1, "horse_name": "ダノンダックス", "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)。結果10着" } },
+        { "umaban": 8, "horse_name": "コラリオン", "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)。結果3着" } },
+        { "umaban": 12, "horse_name": "オンユアマークス", "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)。結果1着" } },
+        { "umaban": 6, "horse_name": "ティフォシ", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果9着" } }
       ],
-      "bets_and_results": [],
+      "bets_and_results": [
+        { "id": "owner-tokyosports-1", "race_id": "owner-provided-2026-11-23-tokyosports", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎④ キングリア", "stake": null, "payout": null, "hit": false, "finish_1": 12, "finish_2": 10, "finish_3": 8, "settled": 1, "source": "owner_provided" }
+      ],
       "notes": [
         { "id": "owner-tokyosports-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
-        { "id": "owner-tokyosports-result", "note_text": "結果(着順): 12・10・8" }
+        { "id": "owner-tokyosports-result", "note_text": "着順1-3着: ⑫オンユアマークス・⑩ショウナンガレオン・⑧コラリオン(netkeiba race_id=202605050611で確認、2026-12-01取得)" }
       ]
     },
     {
       "race_id": "owner-provided-2026-11-15-elizabeth",
       "race_date": "2026-11-15",
       "post_time": "2026-11-15T15:40:00",
-      "basho": null,
-      "race_number": null,
+      "basho": "京都",
+      "race_number": 11,
       "race_name": "エリザベス女王杯",
       "grade": "G1",
+      "surface": "turf",
+      "distance_m": 2200,
       "final_status": "settled",
       "source": "owner_provided",
       "synced_at": "2026-12-01T00:00:00",
       "timeline": [],
       "entries": [
-        { "umaban": 9, "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)" } },
-        { "umaban": 15, "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)" } },
-        { "umaban": 13, "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)" } },
-        { "umaban": 7, "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)" } },
-        { "umaban": 17, "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)" } }
+        { "umaban": 9, "horse_name": "クイーンズウォーク", "mark": "◎", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式本命(1番目)。結果8着" } },
+        { "umaban": 15, "horse_name": "ラフターラインズ", "mark": "○", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式対抗(2番目)。結果1着" } },
+        { "umaban": 13, "horse_name": "ジョスラン", "mark": "▲", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式単穴(3番目)。結果7着" } },
+        { "umaban": 7, "horse_name": "カムニャック", "mark": "★", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式4番目(新仕様の★位置に表示)。結果2着" } },
+        { "umaban": 17, "horse_name": "ケリフレッドアスク", "mark": "△", "theory": { "tag": "出典: 持ち主指示・部門記録(2026-12-01提供)", "evidence": "当時の部門記録による公式5番目(連下)。結果10着" } }
       ],
-      "bets_and_results": [],
+      "bets_and_results": [
+        { "id": "owner-elizabeth-1", "race_id": "owner-provided-2026-11-15-elizabeth", "bet_type": "参考(◎想定・単勝)", "picks_summary": "◎⑨ クイーンズウォーク", "stake": null, "payout": null, "hit": false, "finish_1": 15, "finish_2": 7, "finish_3": 16, "settled": 1, "source": "owner_provided" }
+      ],
       "notes": [
         { "id": "owner-elizabeth-src", "note_text": "出典: 持ち主指示・部門記録(2026-12-01提供)。data/races/には記録なし。" },
-        { "id": "owner-elizabeth-result", "note_text": "結果(着順として提供された数値): 15・7・16・2・10(5件、持ち主提供データそのまま。通常の着順3件と形式が異なるため、既存記録との食い違いの可能性をBOARDに記録済み)" }
+        { "id": "owner-elizabeth-result", "note_text": "着順1-5着: ⑮ラフターラインズ・⑦カムニャック・⑯アクアヴァーナル・②レイクラシック・⑩セキトバイースト(netkeiba race_id=202608050411で確認、2026-12-01取得)。持ち主提供値(15・7・16・2・10)と完全一致(5件とも)。当初BOARDに記録した「着順3件との形式差異」の懸念は、実際には1-5着まで渡されていたと判明したため解消。" }
       ]
     }
   ]

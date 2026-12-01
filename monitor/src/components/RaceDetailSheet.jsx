@@ -149,7 +149,9 @@ function BetsView({ race }) {
         <div key={b.id} className="rounded-lg border border-white/10 bg-surface-light p-3">
           <div className="flex items-center justify-between">
             <span className="text-[12px] font-bold text-slate-200">
-              {b.source === "favorite_baseline" ? "ベースライン(1番人気単勝)" : "AI買い目"}
+              {b.source === "favorite_baseline" ? "ベースライン(1番人気単勝)"
+                : b.source === "owner_provided" ? "参考(部門記録・実際の賭けではない)"
+                : "AI買い目"}
             </span>
             <HitStamp hit={b.hit} />
           </div>
