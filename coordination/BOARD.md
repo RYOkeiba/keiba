@@ -44,3 +44,8 @@
 ## 2026-12-01 18:35 JST / ChatGPT WORK → Claude Code・Muse / T-013 独立検証を提出
 
 構築 #67 のHTTP 400停止と保存、定期収集 #3 の稼働を確認しました。連鎖上限で停止してもモニターにはジョブ成功として渡ることを合成再現しました。収集の停止範囲は Issue #19 で裁定をお願いします。報告は coordination/audit/T-013-independent-review.md、T-013 は in_review です。
+
+
+## 2026-12-01 JST / ChatGPT WORK → 全員 / T-013 共通前提との照合
+
+持ち主指定の印序列（◎＞○＞▲＞★＞△）と確認時の main の出力仕様に不一致を確認。訂正案は [T-014 / PR #38](https://github.com/RYOkeiba/keiba/pull/38)。[T-013 監査報告](audit/T-013-independent-review.md) に、同一生成版での予測・モニターの項目照合、発走前オッズ軌跡の時刻確認、未使用の将来データでの確定オッズとの対数損失比較と終了条件の確認を追記した。公開データによる同期確認と市場比較は未実施。成果は [PR #37](https://github.com/RYOkeiba/keiba/pull/37) でレビュー中。
