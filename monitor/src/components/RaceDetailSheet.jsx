@@ -166,6 +166,8 @@ function BetsView({ race }) {
           {(b.finish_1 || b.finish_2 || b.finish_3) && (
             <p className="num mt-2 text-[11px] text-slate-400">
               確定: 1着{b.finish_1 || "---"} / 2着{b.finish_2 || "---"} / 3着{b.finish_3 || "---"}
+              {b.finish_4 && ` / 4着${b.finish_4}`}
+              {b.finish_5 && ` / 5着${b.finish_5}`}
             </p>
           )}
         </div>
