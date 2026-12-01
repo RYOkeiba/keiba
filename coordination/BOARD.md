@@ -287,3 +287,6 @@ TASK=SHUHA ACT=adopt st=済 src=coordination/specs/learning-policy-shuha.md
 - Gemini 全角度学習の成果は仮説として受理→台帳登録→batch 組込。採否は未使用将来データで判定。
 - 台帳スキーマ拡張（Muse 依頼中）は受理の前提条件。
 TASK=SHUHA ACT=expand st=済 rule=angle_unbounded tag=new_on_register src=coordination/specs/learning-policy-shuha.md
+TASK=VIRAL ACT=adopt st=済 src=coordination/PROTOCOL.md#8.5 scope=cycle+learning_program
+- 変異×選別×伝播。選別は実数（対数損失・検知率・事故率）。残ったもののみ正本化、全核へ定常伝播。
+- 変異させない: リーク禁止・事前固定・最終検証の規律・本番採用（持ち主判断）・凍結パス差分0。
