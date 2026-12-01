@@ -10,3 +10,7 @@
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
 | T-005 | 三者連携レイヤー（coordination/）の設置 | Muse | done | PR #25 で main 反映済み |
 | T-900 | 【システムテスト】連携一往復の確認 | Claude Code | done | 合格。記録は coordination/tests/T-900.md（cc のローカルコミット 0e02fc0 の内容を指揮官が PR 化）。詳細は BOARD の結果記録 |
+| T-010 | 【epic】全システム・全アプリ精査と最効率化 | Muse（統合） | claimed | 棚卸し→精査→統合レポート→改善タスク化。各核は配下サブエージェント併用 |
+| T-011 | 全コンポーネント棚卸し（リポジトリ＋定常ジョブ） | Muse | claimed | 現状の一覧と稼働状態を正本化する |
+| T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | open | 配下サブエージェント併用可 |
+| T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | open | 実装側と別系統で検証。配下サブエージェント併用可 |
