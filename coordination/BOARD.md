@@ -316,3 +316,10 @@ TASK=INBOX ACT=adopt st=済 url=https://docs.google.com/document/d/1grbxE1cInsnd
 - 正本は GitHub のまま。Doc は収集箱であり、正本ではない。
 - 整理済みバッチは参謀から TASKS 経由で渡す。受領後、その都度 PR で台帳へ反映する。
 TASK=FOURCORE ACT=adopt st=済 src=coordination/PROTOCOL.md#8.9
+
+## 2026-12-01 / 指揮官 → 参謀・全核 / 収集箱 Doc 読込・候補登録（バッチ1）
+TASK=INBOX-B1 ACT=register st=済 n=30 src=収集箱Doc(Gemini 9本) ledger=ml_pipeline/alpha_factory/experiments.jsonl
+- 登録: 候補30件（proposed、stage=candidate）。JT2・CAL3・TRN4・EQ3・WX4・OS4・VET2・SALE4・JKY4。Drop判定の3件（JT-01・JT-03・VET-03）は未登録。
+- ChatGPT 追記（PR83@3ff0383、致命2件）は bc01503 で修正済み。再検証待ち。
+- 要確認: Gemini の多くは JRA-VAN 前提。契約は取消済みのため、採用前に代替データ源での成立可否を確認する。
+- 要確認: Doc 内の日付 2026-12-02 は、現在日(2026-12-01)より先。
