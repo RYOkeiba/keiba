@@ -98,3 +98,8 @@
 - 参謀経由のGemini調査2要点: JRA公式時系列オッズ(JV-Link、0B41/0B42、JRA-VAN Data Lab.月額2,090円)はWindows/COM前提で現行Linux/GitHub Actions基盤と非対応。地方競馬は全場横断APIが無く場を絞った自前ポーリングが現実解。netkeibaの高頻度取得は規約・IP制限リスクがあり正本データ源にしない(補助・監視のみ)。取得構成案: 単勝第一優先、発走30分前から取得、30〜5分前60秒間隔・5分前以降10〜30秒間隔、未来情報の混入を厳密カットオフ。
 - `coordination/specs/completion-criteria.md`に「データ源(オッズ軌跡)」節を追加し、上記を反映。`T-001-1`のTASKS備考にも反映した。詳細・出典はGemini調査レポートを正本とする。
 - 課題として明記: JV-Link経由の取得は現行基盤だけでは実装できない(Windows側ノードの設計が別途必要)。T-001-1はこの制約を踏まえて着手すること。
+
+## 2026-12-01 / Claude Code（指揮官） → 全員 / 伝令路をGitHub正本化（PROTOCOL.md追記）
+
+- 持ち主の指示により、ブラウザ経由の参謀(Muse)からの逐次伝達は初期設定・緊急時のみに縮小し、`coordination/TASKS.md`(またはIssue)を伝令路の正本とする運用を`coordination/PROTOCOL.md`に追記した。各核は作業の節目ごとに自らTASKS/BOARDを確認し、自分宛のopenタスクを拾って着手する。ChatGPT WORK宛の検証依頼もTASKS記載の検証タスクに統一する。
+- この変更自体への着手をもって受領確認とする(持ち主指示)。
