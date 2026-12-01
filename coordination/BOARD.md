@@ -315,3 +315,4 @@ TASK=INBOX ACT=adopt st=済 url=https://docs.google.com/document/d/1grbxE1cInsnd
 - 流れ: 各AIが生の成果を Doc へ追記 → 参謀が定期整理 → GitHub 台帳・BOARD へ反映。
 - 正本は GitHub のまま。Doc は収集箱であり、正本ではない。
 - 整理済みバッチは参謀から TASKS 経由で渡す。受領後、その都度 PR で台帳へ反映する。
+TASK=FOURCORE ACT=adopt st=済 src=coordination/PROTOCOL.md#8.9
