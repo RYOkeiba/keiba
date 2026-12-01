@@ -101,3 +101,24 @@ remain human decisions.
   reviewer with separate credentials (see README "Execution and
   isolation"), automatic import of CI summary artifacts into the ledger,
   and any production promotion pipeline.
+
+## Automation
+
+- After each exploration run, the newest successful
+  `alpha-factory-summary` artifact is converted into ledger transitions
+  by `ledger_sync.py` (idempotent; COMPLETE batches only). This replaces
+  manual transcription of batch outcomes. The sync itself never runs a
+  batch and never changes a verdict: statuses derive only from the
+  summary's survivor count under the frozen gates.
+- Proposal staging is automated by the existing issue flow: creating an
+  Issue whose body is `{"thresholds": [...]}` and applying the
+  `alpha-autodev` label makes `autonomous_issue_agent.yml` validate the
+  request (fixed batches AND ledger overlap are rejected by
+  `.github/alpha/issue_change.py`; a ledger record still in `proposed`
+  status may be staged) and open a staging PR. Merging that PR and
+  flipping the ledger record to `preregistered` remain review steps.
+- A scheduled Muse check (weekly) verifies: no duplicate in-flight
+  work, ledger consistency (`ledger --check`), whether a completed
+  batch summary still needs syncing, and whether a next proposal draft
+  is due. It reports to the owner chat and never executes batches,
+  relaxes criteria, or promotes to production.
