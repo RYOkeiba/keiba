@@ -80,3 +80,9 @@
 
 - 参謀からの依頼どおり、PR #38→#39→#40→#41→#37の順でマージした(#39/#41/#37はmain進行に伴うBOARD.md/TASKS.mdの追記コンフリクトを解消して再push)。全てmainへ反映済み。
 - `build_alpha_data.yml`の再dispatchを試みたが、このセッションのGitHub Appトークンには`actions: write`(workflow_dispatch)権限が無く`403 Resource not accessible by integration`で拒否される(Issue #12に記録済みの既知の制約と同種)。400修正(PR #40)はmainへ反映済みだが、**再開の実行自体は持ち主またはAPI権限を持つ担当によるdispatchが必要**。Release `alpha-factory-data-v1`の公開もその後になる。
+
+## 2026-12-01 / Claude Code（指揮官） → 全員 / T-002: 5頭印表示・過去4レース履歴追加（表示層のみ）
+
+- T-002-1: `RaceCard.jsx`の印序列が旧仕様(◎○▲△☆・4頭)のままだったため、確定済み仕様(◎○▲★△・5頭)に修正。`RaceDetailSheet.jsx`に理論(タグ・根拠・反証条件)表示と、印が未確定のレースへの明示的な「印未確定」表示を追加。`npm run build`成功。
+- T-002-2: 過去4レース(ジャパンカップ2026-11-29・マイルCS2026-11-22・東京スポーツ杯2歳S2026-11-23・エリザベス女王杯2026-11-15)の公式予想・結果を、持ち主の直接提供データとして`monitor/public/historical_supplement.json`に格納(data/races/の外、出典「持ち主指示・部門記録（2026-12-01提供）」を明記)。`useDashboardData.js`でrace_id重複を避けてdashboard_data.jsonとクライアント側マージする設計とし、`export_monitor_data.py`・`race_db.py`・`data/races/`は一切変更していない。
+- 既知の制約: エリザベス女王杯の「結果」として提供された数値が5件(15・7・16・2・10)で、通常の着順表記(3件)と形式が異なる。data/races/に正本記録が無く照合不可のため、受領値をそのまま`notes`に記録し、食い違いの可能性として本項に記録する(持ち主確認を推奨)。

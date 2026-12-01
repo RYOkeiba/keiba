@@ -71,8 +71,14 @@ function EntriesView({ race }) {
   if (entries.length === 0) {
     return <p className="py-6 text-center text-[12px] text-slate-500">出走馬データ未取得(予定/未確定)</p>;
   }
+  const marked = entries.filter((e) => e.mark);
   return (
     <div className="space-y-2 pt-3">
+      {marked.length === 0 && (
+        <p className="rounded-lg border border-white/10 bg-surface-light px-2.5 py-2 text-[11px] text-slate-500">
+          印未確定(予想データ未取得)。無い印は表示しません。
+        </p>
+      )}
       {entries.map((e) => (
         <div key={`${e.race_id}-${e.umaban}`} className="rounded-lg border border-white/10 bg-surface-light p-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -95,6 +101,13 @@ function EntriesView({ race }) {
             <Stat label="人気" value={e.popularity ? `${e.popularity}人気` : "---"} />
             <Stat label="オッズ" value={e.odds ?? "---"} />
           </div>
+          {e.theory && (e.theory.tag || e.theory.evidence || e.theory.falsification) && (
+            <div className="mt-2 rounded-md border border-gold/20 bg-gold/5 p-2 text-[11px]">
+              {e.theory.tag && <p className="font-semibold text-gold">{e.theory.tag}</p>}
+              {e.theory.evidence && <p className="mt-0.5 text-slate-300">根拠: {e.theory.evidence}</p>}
+              {e.theory.falsification && <p className="mt-0.5 text-slate-500">反証条件: {e.theory.falsification}</p>}
+            </div>
+          )}
         </div>
       ))}
     </div>
