@@ -45,7 +45,7 @@ def _sha(obj) -> str:
 
 def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
     # 日付だけでなく着順・市場確率も含める（結果や市場値を後から変えても検知する）。
-    return _sha(sorted((r["race_id"], r[date_key],
+    return _sha(sorted((r["race_id"], r[date_key], r.get("decision_time"), r.get("post_time"), r.get("result_time"),
                         sorted((h["umaban"], h.get("finish_position"), h.get("market_prob"))
                                for h in r["horses"])) for r in records))
 
@@ -101,16 +101,49 @@ def _utc(ts: str) -> datetime:
 TIME_SUFFIXES = ("_at", "_time")  # 時刻とみなすキー末尾（fetched_at, final_odds_fetched_at, snapshot_time 等）
 
 
+FORBIDDEN_SOURCE_WORDS = ("result", "finish", "label", "outcome", "payout", "winner")
+
+
+def _walk_times(obj, path: str = ""):
+    """ネストした dict/list も含め、末尾が *_at / *_time のキーとその値を列挙する。"""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if isinstance(key, str) and key.endswith(TIME_SUFFIXES) and value:
+                yield path + key, value
+            yield from _walk_times(value, f"{path}{key}.")
+    elif isinstance(obj, (list, tuple)):
+        for i, value in enumerate(obj):
+            yield from _walk_times(value, f"{path}{i}.")
+
+
+def _max_feature_time(feats: dict) -> datetime:
+    times = []
+    for key, value in _walk_times(feats):
+        if not isinstance(value, str):
+            raise LeakError(f"漏れ: 時刻フィールド {key} が文字列でない")
+        times.append(_utc(value))
+    if not times:
+        raise LeakError("漏れ: 時刻フィールドが無い特徴量")
+    return max(times)
+
+
 def _check_feats(race_id: str, feats: dict, decision: str, post: str) -> None:
-    """1特徴量の全ての時刻フィールドが decision_time より前（同時刻も拒否）で、decision_time <= post_time であること。"""
+    """特徴量の全ての時刻フィールド（ネスト含む）が decision_time・post_time より前（同時刻も拒否）。
+    fetched_at と出所(source)が必須。結果系の出所は拒否する。"""
     if not feats.get("fetched_at"):
         raise LeakError(f"漏れ: 取得時刻(fetched_at)が無い特徴量 race_id={race_id}")
-    for key, value in feats.items():
-        if key.endswith(TIME_SUFFIXES) and value:
-            if _utc(value) >= _utc(decision):  # 規律: 取得時刻 < cutoff（同時刻も拒否）
-                raise LeakError(f"漏れ: 特徴量の時刻 {key} が判断時刻以降 race_id={race_id}")
-            if _utc(value) >= _utc(post):
-                raise LeakError(f"漏れ: 特徴量の時刻 {key} が発走時刻以降 race_id={race_id}")
+    source = feats.get("source")
+    if not isinstance(source, str) or not source.strip():
+        raise LeakError(f"漏れ: 出所(source)が無い特徴量 race_id={race_id}")
+    if any(word in source.lower() for word in FORBIDDEN_SOURCE_WORDS):
+        raise LeakError(f"漏れ: 結果系の出所 source={source} race_id={race_id}")
+    for key, value in _walk_times(feats):
+        if not isinstance(value, str):
+            raise LeakError(f"漏れ: 時刻フィールド {key} が文字列でない race_id={race_id}")
+        if _utc(value) >= _utc(decision):  # 規律: 取得時刻 < cutoff（同時刻も拒否）
+            raise LeakError(f"漏れ: 特徴量の時刻 {key} が判断時刻以降 race_id={race_id}")
+        if _utc(value) >= _utc(post):
+            raise LeakError(f"漏れ: 特徴量の時刻 {key} が発走時刻以降 race_id={race_id}")
 
 
 def _race_cutoffs(race: dict) -> tuple[str, str]:
@@ -153,6 +186,12 @@ def cache_fingerprint(cache: dict) -> str:
     return _sha(sorted([list(k), sorted(v.items())] for k, v in cache.items()))
 
 
+def train_known_before(train: list[dict], cutoff: datetime) -> list[dict]:
+    """予測の判断時刻 cutoff より前に結果が確定した学習レースだけ。
+    結果確定時刻 result_time、無ければ発走時刻 post_time で代用（確定は発走後のため、保守側の下限）。日付ではなく実時刻で判定する。"""
+    return [x for x in train if _utc(x.get("result_time") or x["post_time"]) < cutoff]
+
+
 def _predictor_view(race: dict) -> dict:
     """予測器に渡す発走前の情報だけ。着順・確定市場確率・結果は含めない。"""
     return {"race_id": race["race_id"], "race_date": race["race_date"],
@@ -186,10 +225,11 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
     base = {"run_id": run_id, "spec_sha256": spec.get("sha256"), "data_fingerprint": spec.get("data_fingerprint"),
             "code_version": _git_version(), "family_size": len(hypotheses),
             "correction_method": correction_method, "hypotheses": sorted(hypotheses),
-            "feature_cache_sha256": cache_fingerprint(feature_cache), "lockbox_start": lockbox_start}
+            "lockbox_start": lockbox_start}
     if ledger_path:
         _ledger_append(ledger_path, {**base, "event": "start", "started_at": started, "status": "running"})
     try:
+        base["feature_cache_sha256"] = cache_fingerprint(feature_cache)  # 失敗しても failed として台帳に残る
         if correction_method not in CORRECTION_METHODS:
             raise ValueError(f"未知の補正方法: {correction_method}")
         verify_spec(spec, expected_sha256)
@@ -216,13 +256,27 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 # 時点分離: 評価窓内のレースを判断時刻順に、1レースずつ予測する。
                 # 各予測で見せる cache は「学習期間のレース」と「そのレース自身」だけ。
                 # 同じ窓の他の評価レース（特に後のレース）の特徴量は見せない。
-                train_ids = {r["race_id"] for r in train}
-                train_cache = {k: v for k, v in feature_cache.items() if k[0] in train_ids}
+                cache_time = {k: _max_feature_time(v) for k, v in feature_cache.items()}
                 probs = {}
                 for r in sorted(test, key=lambda x: (_utc(x["decision_time"]), x["race_id"])):
-                    race_cache = dict(train_cache)
+                    cutoff = _utc(r["decision_time"])
+                    # 学習に使えるのは、この予測の判断時刻より前に「結果が確定」したレースだけ
+                    # （結果確定時刻 result_time、無ければ発走時刻 post_time で代用）。日付ではなく実時刻で判定する。
+                    train_r = train_known_before(train, cutoff)
+                    train_ids = {x["race_id"] for x in train_r}
+                    race_cache = {k: v for k, v in feature_cache.items()
+                                  if k[0] in train_ids and cache_time[k] < cutoff}
                     race_cache.update({k: v for k, v in feature_cache.items() if k[0] == r["race_id"]})
-                    probs.update(fit_predict(train, [_predictor_view(r)], race_cache))
+                    out = fit_predict(train_r, [_predictor_view(r)], race_cache)
+                    expected_keys = {(r["race_id"], h["umaban"]) for h in r["horses"]}
+                    if set(out) != expected_keys:
+                        extra, missing = sorted(set(out) - expected_keys), sorted(expected_keys - set(out))
+                        raise LeakError(f"漏れ: 予測の返り値のキーが当該レースの出走馬と一致しない "
+                                        f"race_id={r['race_id']} 余剰={extra[:3]} 欠落={missing[:3]}")
+                    for key, value in out.items():
+                        if not isinstance(value, (int, float)) or not (0 < value <= 1) or value != value:
+                            raise LeakError(f"漏れ: 予測確率が不正 key={key} value={value}")
+                    probs.update(out)
                 races = []
                 for r in test:  # 採点は別経路（着順・市場確率）
                     model = {h["umaban"]: probs[(r["race_id"], h["umaban"])] for h in r["horses"]}
@@ -301,13 +355,13 @@ def selftest() -> None:
 
     def feature_fn(view):
         feature_calls.append(view["race_id"])
-        return [(h, {"p": truth[(view["race_id"], h["umaban"])], "fetched_at": (_utc(decision_of[view["race_id"]]) - timedelta(minutes=1)).isoformat()})
+        return [(h, {"p": truth[(view["race_id"], h["umaban"])], "source": "snapshot", "fetched_at": (_utc(decision_of[view["race_id"]]) - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
     cache = build_feature_cache(records, feature_fn)
     assert len(feature_calls) == len(records), "特徴量は各レース1回だけ計算すること"
     late_fetch = lambda view: [(h, {"p": truth[(view["race_id"], h["umaban"])],
-                                    "fetched_at": "2023-01-01T09:30:00+09:00"}) for h in view["horses"]]
+                                    "source": "snapshot", "fetched_at": "2023-01-01T09:30:00+09:00"}) for h in view["horses"]]
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], late_fetch), "判断時刻以降")
 
@@ -369,14 +423,14 @@ def selftest() -> None:
     no_fetch = lambda view: [(h, {"p": 0.1}) for h in view["horses"]]
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], no_fetch), "取得時刻")
-    early_utc = lambda view: [(h, {"p": 0.1, "fetched_at": "2022-12-31T23:59:00Z"}) for h in view["horses"]]
+    early_utc = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z"}) for h in view["horses"]]
     build_feature_cache([dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], early_utc)  # 1分前は許可
-    equal_utc = lambda view: [(h, {"p": 0.1, "fetched_at": "2023-01-01T00:00:00Z"}) for h in view["horses"]]
+    equal_utc = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2023-01-01T00:00:00Z"}) for h in view["horses"]]
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], equal_utc), "判断時刻以降")  # 同時刻は拒否
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time=None)], early_utc), "decision_time")  # 判断時刻欠損は拒否
-    zone_late = lambda view: [(h, {"p": 0.1, "fetched_at": "2023-01-01T00:30:00Z"}) for h in view["horses"]]
+    zone_late = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2023-01-01T00:30:00Z"}) for h in view["horses"]]
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], zone_late), "判断時刻以降")
     _expect(ValueError, lambda: _utc("2023-01-01T09:00:00"), "タイムゾーン")
@@ -395,7 +449,7 @@ def selftest() -> None:
 
     rows2 = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines()]
     end_ok = [r for r in rows2 if r["event"] == "end" and r["status"] == "completed"][-1]
-    assert "window_stats" in end_ok and "feature_cache_sha256" in rows2[0], "窓別統計/特徴量指紋が台帳に無い"
+    assert "window_stats" in end_ok and "feature_cache_sha256" in end_ok, "窓別統計/特徴量指紋が終了記録に無い"
 
 
     # 窓外 cache キーは予測器に見えない（将来のキーを混ぜても probe に届かない）
@@ -403,7 +457,7 @@ def selftest() -> None:
     def probe(train, test_inputs, fc):
         seen["keys"] = set(fc)
         return {(r["race_id"], h["umaban"]): 1 / 6 for r in test_inputs for h in r["horses"]}
-    cache_plus = dict(cache); cache_plus[("FUTURE-RACE", 1)] = {"p": 0.9, "fetched_at": "2000-01-01T00:00:00Z"}
+    cache_plus = dict(cache); cache_plus[("FUTURE-RACE", 1)] = {"p": 0.9, "source": "snapshot", "fetched_at": "2000-01-01T00:00:00Z"}
     evaluate_batch(spec, records, {"probe": probe}, cache_plus, expected_sha256=expected,
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     assert ("FUTURE-RACE", 1) not in seen["keys"], "窓外の cache キーが予測器に見えた"
@@ -421,7 +475,7 @@ def selftest() -> None:
     _expect(LeakError, lambda: build_feature_cache(bad_post, early_utc), "発走時刻より後")
     _expect(LeakError, lambda: build_feature_cache([dict(records[0], post_time=None)], early_utc), "post_time")
     # N3: fetched_at 以外の時刻フィールド（*_at, *_time）も検査する
-    sneaky = lambda view: [(h, {"p": 0.1, "fetched_at": "2022-12-31T23:59:00Z",
+    sneaky = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z",
                                 "final_odds_fetched_at": "2023-01-01T05:00:00Z"}) for h in view["horses"]]
     _expect(LeakError, lambda: build_feature_cache(
         [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")], sneaky), "final_odds_fetched_at")
@@ -451,6 +505,59 @@ def selftest() -> None:
     evaluate_batch(spec, records, {"iso": iso_probe}, cache, expected_sha256=expected,
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     assert calls and all(extra_ids == {cur} for cur, extra_ids in calls), "窓内の他レースの cache が見えた"
+
+
+    # ---- 第6ラウンドの回帰検査（ChatGPT PR #109 の F1〜F4・M1・M2）----
+    # F1: 日付が前でも、予測の判断時刻より後に結果が確定する学習レースは使えない
+    tr = [{"race_id": "T1", "post_time": "2024-01-30T10:00:00Z"}, {"race_id": "T2", "post_time": "2024-01-30T06:00:00Z"}]
+    kept = train_known_before(tr, _utc("2024-01-30T07:00:00Z"))
+    assert [x["race_id"] for x in kept] == ["T2"], "判断時刻後に確定する学習レースが残った"
+    tr2 = [{"race_id": "T3", "post_time": "2024-01-30T06:00:00Z", "result_time": "2024-01-30T08:00:00Z"}]
+    assert train_known_before(tr2, _utc("2024-01-30T07:00:00Z")) == [], "result_time が cutoff より後なのに残った"
+    # F2: 返り値のキーは当該レースの出走馬と完全一致。余剰（前レースのキー）・欠落・不正確率は拒否
+    def run_pred(pred):
+        return lambda: evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=expected,
+                                      correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    def pred_extra(train, ti, fc):
+        cur = ti[0]["race_id"]
+        out = {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}; out[("r0000", 1)] = 0.5
+        return out
+    def pred_missing(train, ti, fc):
+        cur = ti[0]["race_id"]
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"][1:]}
+    def pred_bad(train, ti, fc):
+        cur = ti[0]["race_id"]
+        return {(cur, h["umaban"]): 1.5 for h in ti[0]["horses"]}
+    _expect(LeakError, run_pred(pred_extra), "余剰")
+    _expect(LeakError, run_pred(pred_missing), "欠落")
+    _expect(LeakError, run_pred(pred_bad), "予測確率が不正")
+    # F3: 出所必須・結果系の出所は拒否・ネストした時刻も検査
+    rec0 = [dict(records[0], decision_time="2023-01-01T09:00:00+09:00")]
+    no_src = lambda view: [(h, {"p": 0.1, "fetched_at": "2022-12-31T23:59:00Z"}) for h in view["horses"]]
+    _expect(LeakError, lambda: build_feature_cache(rec0, no_src), "出所")
+    bad_src = lambda view: [(h, {"p": 0.1, "source": "final_result", "fetched_at": "2022-12-31T23:59:00Z"}) for h in view["horses"]]
+    _expect(LeakError, lambda: build_feature_cache(rec0, bad_src), "結果系")
+    nested = lambda view: [(h, {"p": 0.1, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z",
+                                "odds": {"quote": 2.0, "snapshot_time": "2023-01-01T05:00:00Z"}}) for h in view["horses"]]
+    _expect(LeakError, lambda: build_feature_cache(rec0, nested), "odds.snapshot_time")
+    # F4: 判断時刻・発走時刻を変えるとデータ指紋が変わり、固定済みの仕様では評価できない
+    shifted = [dict(r) for r in records]
+    shifted[0] = dict(shifted[0], post_time="2023-01-01T20:00:00+09:00")
+    assert data_fingerprint(shifted) != data_fingerprint(records), "発走時刻の変更が指紋に出ない"
+    shifted2 = [dict(r) for r in records]
+    shifted2[0] = dict(shifted2[0], decision_time="2023-01-01T08:00:00+09:00")
+    assert data_fingerprint(shifted2) != data_fingerprint(records), "判断時刻の変更が指紋に出ない"
+    _expect(ValueError, lambda: evaluate_batch(spec, shifted, {"p": truthful}, cache, expected_sha256=expected,
+                                               correction_method="none", lockbox_start="2099-01-01",
+                                               ledger_path=None), "データ指紋")
+    # M1: cache 指紋の計算失敗（直列化できない値）も、開始・失敗として台帳に残る
+    m1_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    bad_cache = dict(cache); bad_cache[("X", 1)] = {"p": object(), "fetched_at": "2000-01-01T00:00:00Z", "source": "snapshot"}
+    _expect(TypeError, lambda: evaluate_batch(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
+                                              correction_method="none", lockbox_start="2099-01-01",
+                                              ledger_path=m1_ledger), "")
+    m1_rows = [json.loads(x) for x in m1_ledger.read_text(encoding="utf-8").splitlines()]
+    assert [r["event"] for r in m1_rows] == ["start", "end"] and m1_rows[-1]["status"] == "failed", "M1: 失敗が台帳に残らない"
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")
