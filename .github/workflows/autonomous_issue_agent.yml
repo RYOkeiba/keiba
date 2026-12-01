@@ -1,0 +1,77 @@
+name: Prepare alpha issue PR
+on:
+  issues:
+    types: [labeled]
+permissions: {}
+concurrency:
+  group: alpha-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  propose:
+    if: github.event.label.name == 'alpha-autodev' && github.event.issue.state == 'open'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      ACTOR: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Require a maintainer to apply the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          role=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .permission)
+          [[ "$role" == admin || "$role" == write || "$role" == maintain ]]
+      - name: Render validated issue data
+        id: change
+        run: python3 .github/alpha/issue_change.py
+      - name: Check allowed path and run synthetic tests
+        env:
+          TARGET: ${{ steps.change.outputs.path }}
+        run: |
+          [[ "$TARGET" == monitor/src/components/alpha-labels.json || "$TARGET" == "ml_pipeline/alpha_factory/proposals/issue-$ISSUE.json" ]]
+          git add -- "$TARGET"
+          test "$(git diff --cached --name-only)" = "$TARGET"
+          python3 -m json.tool "$TARGET" >/dev/null
+          python3 -m ml_pipeline.alpha_factory.build_data --selftest
+          python3 -m ml_pipeline.alpha_factory.monitor_summary --selftest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test mobile dashboard
+        working-directory: monitor
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          npm run build
+          npm run preview -- --port 4173 &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://localhost:4173/ >/dev/null
+          node e2e/alpha_monitor.cjs
+          node e2e/e2e_monitor.cjs
+      - name: Publish reviewed scope to issue branch and open PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="auto/alpha-issue-$ISSUE"
+          gh auth setup-git
+          git switch -c "$branch"
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Implement alpha issue #$ISSUE"
+          # Resume after an interrupted PR creation only for the identical tree.
+          if git ls-remote --exit-code --heads origin "$branch"; then
+            git fetch origin "refs/heads/$branch"
+            test "$(git rev-parse HEAD^{tree})" = "$(git rev-parse FETCH_HEAD^{tree})"
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          url=$(gh pr list --head "$branch" --base main --json url --jq '.[0].url // empty')
+          if [ -z "$url" ]; then
+            url=$(gh pr create --base main --head "$branch" --title "Alpha change from issue #$ISSUE" --body "Closes #$ISSUE. Synthetic tests and mobile E2E passed in the issue workflow.")
+          fi
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"

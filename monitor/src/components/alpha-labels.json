@@ -1,0 +1,7 @@
+{
+  "UNAVAILABLE": "未取得",
+  "INVALID_SUMMARY": "データ形式エラー",
+  "SKIPPED_NO_CACHE": "履歴データ待ち",
+  "SKIPPED_COMPLETED_FAMILY": "探索完了・再実行なし",
+  "COMPLETE": "バッチ完了"
+}

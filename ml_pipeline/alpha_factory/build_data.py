@@ -11,7 +11,8 @@ import tempfile
 import time
 from datetime import date
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from email.utils import parsedate_to_datetime
 
 from .lockbox import encode
 
@@ -87,9 +88,9 @@ def complete(state):
 
 
 def advance(state, discover, fetch_result, checkpoint, seed=None, budget=150,
-            deadline=None):
+            deadline=None, sleep=time.sleep):
     """Single serial request stream. All successful responses checkpointed atomically.
-    A malformed page or HTTP failure halts; no retry/bypass of access controls.
+    Retries share the same request budget and wall-clock deadline.
     """
     month = state["month"]
     validate(state, month)
@@ -100,13 +101,33 @@ def advance(state, discover, fetch_result, checkpoint, seed=None, budget=150,
     def allowed():
         return used < budget and (deadline is None or time.monotonic() < deadline)
 
+    def request(fn, key):
+        nonlocal used
+        for attempt in range(3):
+            used += 1
+            try:
+                return fn(key)
+            except (HTTPError, URLError, TimeoutError, ConnectionError) as exc:
+                delay = 4 ** (attempt + 1)
+                if isinstance(exc, HTTPError):
+                    if exc.code not in (408, 429, 500, 502, 503, 504):
+                        raise
+                    header = (exc.headers or {}).get("Retry-After")
+                    if header:
+                        wait = int(header) if header.isdigit() else parsedate_to_datetime(header).timestamp() - time.time()
+                        delay = max(delay, wait)
+                elif isinstance(exc, URLError) and not isinstance(exc.reason, OSError):
+                    raise
+                if attempt == 2 or not allowed() or delay > 120 or (deadline and time.monotonic() + delay >= deadline):
+                    raise
+                sleep(delay)
+
     try:
         for day in dates(month):
             if day not in state["days"]:
                 if not allowed():
                     break
-                used += 1
-                ids = sorted(set(discover(day)))
+                ids = sorted(set(request(discover, day)))
                 if not all(good_id(rid, day) for rid in ids):
                     raise ValueError("invalid discovery response")
                 previous_ids = {rid for values in state["days"].values() for rid in values}
@@ -121,8 +142,7 @@ def advance(state, discover, fetch_result, checkpoint, seed=None, budget=150,
                 if not good_race(rid, day, race):
                     if not allowed():
                         break
-                    used += 1
-                    race = fetch_result(rid)
+                    race = request(fetch_result, rid)
                     if not good_race(rid, day, race):
                         raise ValueError("invalid result page: "+rid)
                 # Keep only factual structured fields; no HTML or source credentials.
@@ -233,6 +253,13 @@ def selftest():
         assert out["status"] == "BLOCKED" and not other["races"]
         out = advance(other, discover, race, lambda _: None, seed={a: race(a)}, budget=1)
         assert a in other["races"] and b in other["races"]
+        delays = []
+        def transient(day):
+            if not delays:
+                raise HTTPError("fixture", 429, "wait", {"Retry-After": "9"}, None)
+            return []
+        retried = advance(new_state(month), transient, race, save, budget=2, sleep=delays.append)
+        assert delays == [9] and retried["requests"] == 2 and retried["days"] == 1
         print("build_data selftest PASS: leap day, budget, resume, seed, failure, merge, checksum")
 
 

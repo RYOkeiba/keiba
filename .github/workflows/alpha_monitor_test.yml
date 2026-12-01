@@ -5,6 +5,8 @@ on:
       - 'ml_pipeline/alpha_factory/monitor_summary.py'
       - 'ml_pipeline/export_monitor_data.py'
       - 'monitor/**'
+      - '.github/alpha/**'
+      - '.github/workflows/autonomous_issue_agent.yml'
       - '.github/workflows/deploy_monitor.yml'
       - '.github/workflows/alpha_monitor_test.yml'
   workflow_dispatch: {}
@@ -21,6 +23,8 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m ml_pipeline.alpha_factory.monitor_summary --selftest
+          python .github/alpha/test_issue_change.py
+          bash -n .github/alpha/read-retry
           python ml_pipeline/export_monitor_data.py --selftest
       - uses: actions/setup-node@v4
         with:

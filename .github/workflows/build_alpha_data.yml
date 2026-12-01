@@ -72,7 +72,7 @@ jobs:
           [[ "$REMAINING" =~ ^[0-9]+$ ]] && [ "$REMAINING" -ge 1 ] && [ "$REMAINING" -le 180 ]
           mkdir -p "$RUNNER_TEMP/alpha-build"
           cd "$RUNNER_TEMP/alpha-build"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+          bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq '.[] | [.tag_name, .id, .draft] | @tsv' > releases.tsv
           final_id=$(awk -F '\t' '$1=="alpha-factory-data-v1" && $3=="false"{print $2}' releases.tsv)
           if [ -n "$final_id" ]; then
@@ -93,7 +93,7 @@ jobs:
           fi
           [[ "$checkpoint_id" =~ ^[0-9]+$ ]]
           echo "checkpoint_id=$checkpoint_id" >> "$GITHUB_OUTPUT"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$checkpoint_id/assets?per_page=100" \
+          bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$checkpoint_id/assets?per_page=100" \
             --jq '.[] | [.name,.id] | @tsv' > assets.tsv
           python - <<'PY'
           import os, re
@@ -127,14 +127,14 @@ jobs:
           set -euo pipefail
           work="$RUNNER_TEMP/alpha-build"
           if [ "$ASSET" != 0 ]; then
-            gh api -H 'Accept: application/octet-stream' \
+            bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api -H 'Accept: application/octet-stream' \
               "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET" > "$work/state.json.gz"
             gzip -t "$work/state.json.gz"
           fi
           # Optional seed uploaded by the owner to the draft checkpoint release.
           seed_id=$(awk -F '\t' '$1=="seed-historical_races.json.gz"{print $2}' "$work/assets.tsv")
           if [ -n "$seed_id" ]; then
-            gh api -H 'Accept: application/octet-stream' \
+            bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api -H 'Accept: application/octet-stream' \
               "repos/$GITHUB_REPOSITORY/releases/assets/$seed_id" > "$work/seed.json.gz"
             gzip -t "$work/seed.json.gz"
           fi
@@ -166,7 +166,7 @@ jobs:
           work="$RUNNER_TEMP/alpha-build"
           mkdir -p "$work/months" "$work/output"
           while IFS=$'\t' read -r month aid; do
-            gh api -H 'Accept: application/octet-stream' \
+            bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api -H 'Accept: application/octet-stream' \
               "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$work/months/$month.json.gz"
             gzip -t "$work/months/$month.json.gz"
           done < "$work/done.tsv"
@@ -183,12 +183,12 @@ jobs:
               -F draft=true --jq .id)
           fi
           [[ "$draft_id" =~ ^[0-9]+$ ]]
-          gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$draft_id/assets?per_page=100" \
+          bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$draft_id/assets?per_page=100" \
             --jq '.[] | [.name,.id] | @tsv' > "$work/final-assets.tsv"
           for name in historical_races.json.gz historical_races.json.gz.sha256 coverage.json; do
             aid=$(awk -F '\t' -v n="$name" '$1==n{print $2}' "$work/final-assets.tsv")
             if [ -n "$aid" ]; then
-              gh api -H 'Accept: application/octet-stream' \
+              bash "$GITHUB_WORKSPACE/.github/alpha/read-retry" gh api -H 'Accept: application/octet-stream' \
                 "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$work/existing-$name"
               cmp "$work/existing-$name" "$work/output/$name"
             else
@@ -212,8 +212,18 @@ jobs:
             gh workflow run build_alpha_data.yml --repo "$GITHUB_REPOSITORY" --ref main \
               -f source_authorized=true -f auto_continue=true -f remaining_runs="$((REMAINING-1))"
           else
-            echo 'Checkpoint saved; manual Run workflow resumes.'
+            echo 'Checkpoint saved; automatic chain disabled or limit reached. Run workflow on main to resume.' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Launch first alpha research run after publication
-        if: success() && steps.plan.outputs.mode == 'publish'
-        run: gh workflow run alpha_factory.yml --repo "$GITHUB_REPOSITORY" --ref main
+        if: success() && (steps.plan.outputs.mode == 'publish' || steps.plan.outputs.mode == 'already_published')
+        run: |
+          set -euo pipefail
+          reader=.github/alpha/read-retry
+          published=$(bash "$reader" gh api "repos/$GITHUB_REPOSITORY/releases/tags/alpha-factory-data-v1" --jq .published_at)
+          runs=$(bash "$reader" gh run list --workflow alpha_factory.yml --branch main --limit 100 --json event,createdAt,status,conclusion)
+          if ! jq -e --arg since "$published" 'any(.[]; .event != "pull_request" and .createdAt >= $since and (.status != "completed" or .conclusion == "success"))' <<< "$runs" >/dev/null; then
+            gh workflow run alpha_factory.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
+      - name: Record failed stage
+        if: failure()
+        run: echo "Historical build stopped. Review the first failed step and the saved checkpoint before resuming. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)" >> "$GITHUB_STEP_SUMMARY"
