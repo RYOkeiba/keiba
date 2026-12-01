@@ -6,7 +6,8 @@ name: deploy monitor to GitHub Pages
 #      実戦データ(data/races, data/stats)・本ワークフロー自身が変わった時
 #   2. 「ml_pipeline collection dispatcher」が main で正常完了した時(workflow_run)。5分おきに動くため、
 #      直近の成功デプロイから THROTTLE_MIN 分未満なら公開をスキップする(Pagesデプロイの乱発防止)
-#   3. 手動実行(workflow_dispatch。常に実行)
+#   3. alpha factory research の main 実行完了時（収集スロットル対象外）
+#   4. 手動実行(workflow_dispatch。常に実行)
 # データ受け渡し: ビルド前に ml_pipeline/export_monitor_data.py(オフライン)で monitor/public/dashboard_data.json を
 #   再生成する。収集側の状態(pipeline_state.db)は collection ワークフローが actions/cache に保存したものを
 #   読み取り専用で復元して使う。復元できない/再生成が失敗・不正な場合は、リポジトリにコミット済みの
@@ -30,7 +31,7 @@ on:
       - "data/stats/**"
       - ".github/workflows/deploy_monitor.yml"
   workflow_run:
-    workflows: ["ml_pipeline collection dispatcher"]
+    workflows: ["ml_pipeline collection dispatcher", "alpha factory research"]
     types: [completed]
     branches: [main]
 
@@ -62,10 +63,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
         run: |
           go=true
           if [ "$EVENT" = "workflow_run" ]; then
-            if [ "$RUN_CONCLUSION" != "success" ] || [ "$RUN_BRANCH" != "main" ]; then
+            if [ "$RUN_BRANCH" != "main" ]; then
+              go=false
+            elif [ "$RUN_NAME" = "alpha factory research" ]; then
+              # Alpha events bypass collection throttling; failures display last attempt.
+              go=true
+            elif [ "$RUN_CONCLUSION" != "success" ]; then
               echo "収集が成功(main)ではないためスキップ: $RUN_CONCLUSION / $RUN_BRANCH"; go=false
             else
               last=$(gh api -X GET "repos/${{ github.repository }}/actions/workflows/deploy_monitor.yml/runs" \
@@ -120,6 +127,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 ml_pipeline/ci_deploy_guard.py health monitor/public/dashboard_data.json
+
+      - name: Attach latest alpha summary (trusted main workflow, data only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/alpha-monitor"
+          mkdir -p "$work"
+          if gh run list --repo "$GITHUB_REPOSITORY" --workflow alpha_factory.yml \
+              --branch main --limit 30 --json databaseId,event,status,conclusion,updatedAt \
+              > "$work/runs.json"; then
+            export ALPHA_LAST_RUN_AT=$(jq -r '[.[] | select(.event != "pull_request" and .status == "completed")][0].updatedAt // empty' "$work/runs.json")
+            export ALPHA_LAST_CONCLUSION=$(jq -r '[.[] | select(.event != "pull_request" and .status == "completed")][0].conclusion // empty' "$work/runs.json")
+            export ALPHA_RUN_ID=$(jq -r '[.[] | select(.event != "pull_request" and .conclusion == "success")][0].databaseId // empty' "$work/runs.json")
+            export ALPHA_RUN_AT=$(jq -r '[.[] | select(.event != "pull_request" and .conclusion == "success")][0].updatedAt // empty' "$work/runs.json")
+            if [ -n "$ALPHA_RUN_ID" ]; then
+              if gh run download "$ALPHA_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+                  -n alpha-factory-summary --dir "$work"; then
+                export ALPHA_SUMMARY_PATH="$work/alpha_summary.json"
+              fi
+            fi
+          fi
+          # No execution of artifact contents; schema-check and attach after fallback.
+          python -m ml_pipeline.alpha_factory.monitor_summary --dashboard monitor/public/dashboard_data.json
 
       - uses: actions/setup-node@v4
         with:

@@ -23,8 +23,9 @@ No final-lockbox reviewer or promotion pipeline is implemented.
 From a trusted machine with existing authorized historical cache:
     gzip -c ml_pipeline/.cache/historical_races.json > historical_races.json.gz
     sha256sum historical_races.json.gz > historical_races.json.gz.sha256
-After verifying redistribution rights and data contents, upload both files to
-a dedicated GitHub Release tagged alpha-factory-data-v1. Never commit the raw
+After verifying redistribution rights and data contents, either upload both files
+to a dedicated GitHub Release tagged alpha-factory-data-v1 or use the automated
+builder described below. Never commit the raw
 cache, do not re-fetch if the cache is absent, and do not include secrets.
 Use a new immutable/versioned snapshot rather than overwriting the asset.
 The workflow uses gh release download and verifies SHA-256 before decompressing.
@@ -65,8 +66,52 @@ only its small statistical smoke test runs, to respect the synthetic-row cap.
 The artifact alpha-factory-summary contains alpha_summary.json, schema 1,
 research_key, snapshot_sha256, state, execution, n_hypotheses, n_survivors,
 leakage_audit and results; SKIPPED_NO_CACHE may have only schema/execution
-if no previous run exists. An approved future deploy_monitor adapter can
-download this artifact from the latest successful main alpha-factory run
-and render status only. Existing deploy_monitor.yml, exporter and monitor are
-intentionally untouched; live display is NOT connected in this PR.
-No dependency on production methods, data/races, scripts, monitor, race_db.
+if no previous run exists. The approved follow-up deploy_monitor adapter downloads this artifact from the
+latest successful main alpha-factory run and renders status only. See the
+Monitor integration section below.
+The research runner has no dependency on production methods, data/races, scripts or race_db. The separately approved builder reuses the existing read-only historical parsers and rate limiter, and the monitor adapter is display-only.
+
+
+## Automated historical snapshot build (follow-up)
+Open Actions > build alpha historical data > Run workflow on main. Select
+source_authorized only after verifying that the source permits automated
+collection, retention and public redistribution of this data. The owner must
+make this determination; the workflow does not bypass source access controls.
+With auto_continue enabled the workflow dispatches the next bounded chunk
+(up to 180 runs per chain) and dispatches alpha_factory after publication.
+If dispatch is unavailable or an error occurs, use Run workflow to resume.
+
+- 36 monthly partitions, including weekdays; all 1096 calendar dates
+  (2023–2025) checked, using existing historical parsers and 2-second minimum
+  interval in a single serial process. Each job uses at most 150 requests
+  and a 600-second soft deadline, with a 20-minute hard job timeout.
+- A successfully uploaded monthly checkpoint is durable in draft Release
+  alpha-factory-data-build-v1. Do not publish it. State is written atomically
+  after each response; a hard runner failure may lose only the unuploaded
+  current chunk. Immutable checkpoint names include run ID and attempt.
+- Existing checkpoint races and optional cached historical_races.json are
+  reused. A trusted prior cache can also be uploaded as the gzip asset
+  seed-historical_races.json.gz to the draft checkpoint release.
+- On HTTP or parse failure, checkpoint then stop; inspect logs before
+  manually resuming. No retries to circumvent rate limits or access blocks.
+  Source HTML/coverage is not verified against live data by PR tests.
+- Publish only after every date and discovered race ID is accounted for,
+  no duplicates and at least 9,000 total/2,800 per year. These are sanity
+  floors, not proof of completeness or an exact 9,601-race guarantee.
+  Final release assets: historical_races.json.gz, its .sha256, coverage.json.
+  Partial final publication remains a draft and can be resumed after byte
+  comparison; an existing published snapshot is never overwritten.
+- A public full-history release cannot be a confidential final lockbox.
+  The research job is isolated at artifact/runner level, not against an
+  adversarial researcher. A truly blind final review requires separately
+  permissioned data storage and a different credential boundary.
+
+## Monitor integration
+On main alpha-factory completion, deploy_monitor runs (including a failed
+run, whose last attempt is visible). The monitor fetches only the newest
+successful main research artifact, validates/normalizes its JSON and never
+executes artifact contents. Missing, invalid, skipped, and stale summaries
+are explicit states. The Evolution tab shows last run time in JST,
+hypothesis counts, survivors and stop status. Existing fallback dashboard
+is preserved; alpha is attached after existing validation. No predictions
+or promotion decisions are made by the display layer.

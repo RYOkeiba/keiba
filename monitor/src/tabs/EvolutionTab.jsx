@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AlphaFactoryCard from "../components/AlphaFactoryCard";
 import { judgmentBadgeClass } from "../lib/format";
 
 function GenerationCard({ gen }) {
@@ -49,7 +50,7 @@ function SkillCard({ skill, sealed }) {
   );
 }
 
-export default function EvolutionTab({ evolution }) {
+export default function EvolutionTab({ evolution, alphaFactory }) {
   const [compareA, setCompareA] = useState(0);
   const [compareB, setCompareB] = useState(Math.max(0, (evolution?.generations?.length || 1) - 1));
   if (!evolution) return null;
@@ -67,6 +68,7 @@ export default function EvolutionTab({ evolution }) {
 
   return (
     <div className="space-y-4 px-4 py-4">
+      <AlphaFactoryCard summary={alphaFactory} />
       <section>
         <h2 className="mb-2 text-[13px] font-bold text-slate-300">AI進化タイムライン</h2>
         <div className="space-y-2">

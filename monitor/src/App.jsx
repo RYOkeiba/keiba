@@ -45,7 +45,7 @@ export default function App() {
       {tab === "picks" && <PicksTab races={data.picks} onOpenRace={setOpenRace} now={now} />}
       {tab === "results" && <ResultsTab races={data.results} onOpenRace={setOpenRace} now={now} />}
       {tab === "bankroll" && <BankrollTab bankroll={data.bankroll} />}
-      {tab === "evolution" && <EvolutionTab evolution={data.evolution} />}
+      {tab === "evolution" && <EvolutionTab evolution={data.evolution} alphaFactory={data.alpha_factory} />}
 
       <BottomNav active={tab} onChange={setTab} />
       <RaceDetailSheet race={openRace} onClose={() => setOpenRace(null)} />

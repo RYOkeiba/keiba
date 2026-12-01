@@ -26,6 +26,7 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(ML_ROOT))
 import compute_backtest_stats as bts  # noqa: E402
 import race_db  # noqa: E402
+from alpha_factory.monitor_summary import from_environment as alpha_monitor_summary  # noqa: E402
 
 sys.path.insert(0, str(ML_ROOT / "collection_pipeline"))
 import config as cp_config  # noqa: E402 (JST統一のnow_jst()を再利用、leak-reviewer指摘対応)
@@ -430,6 +431,7 @@ def main(online: bool = False) -> dict:
         "results": results,
         "bankroll": bankroll,
         "evolution": evolution,
+        "alpha_factory": alpha_monitor_summary(),
     }
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
