@@ -22,6 +22,7 @@ export default function Hud({ hud }) {
           </span>
         </div>
         <div className="text-right">
+          <div className="text-[10px] text-slate-400">旧方式の戦績</div>
           <div className={`num text-[15px] font-extrabold ${profitPositive ? "text-emerald" : "text-coral"}`}>
             {formatYen(hud.total_profit)}
           </div>
