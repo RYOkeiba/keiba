@@ -149,7 +149,7 @@
 | `collection_pipeline/dispatcher.py` | `run_dispatch_cycle`: 上記を使ってバッチ実行するオーケストレーター。`default_fetch_phase`は`phase_fetchers.make_fetch_phase_fn`経由で**実装済み**(2026-11-30)。`run_full_cycle`でdiscovery→dispatchを1回実行。 |
 | `collection_pipeline/discovery.py` | 未来レース自動発見。`race.netkeiba.com/top/race_list_sub.html?kaisai_date=YYYYMMDD`(出走登録済みのレースだけ掲載、未公開日は約1.4KBの空の殻)から`race_id`(12桁)・発走時刻・グレード(`Icon_GradeType`番号: 1=G1は実確認済み、2=G2・3=G3は**推定で未検証**、他は対象外扱い)・場(race_id5-6桁目01〜10=JRA)を抽出。今日〜+7日を走査、**6時間に1回**のみ実行(`meta.last_discovery_at`)。発走済みレースは登録しない。 |
 | `collection_pipeline/run_e2e_dryrun.py` | db+phase_windows+dispatcher+phase_fetchersを結合したドライランE2Eテスト。モックfetch_fn(実HTML fixtureを返す)でネットワーク不使用。 |
-| `.github/workflows/ml_pipeline_collection.yml` | 5分おきcronでdispatcherを起動するGitHub Actions設定。SQLite状態をactions/cacheで永続化。 |
+| `.github/workflows/ml_pipeline_collection.yml` | 5分おきcronでdispatcherを起動するGitHub Actions設定。SQLite状態をactions/cacheで永続化。**mainにマージ済みで稼働中**(下記「運用状況」)。 |
 
 ## データフロー
 
@@ -315,7 +315,7 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
   (モックfetch。discovery→Phase1〜3→SQLite→`fetched_at<post_time`監査→発走済み非登録まで検証)。
 - 実機確認: `python3 collection_pipeline/run_dispatch.py`(実サイトを読み、`.cache/collection/pipeline_state.db`に登録。
   gitignore済。確認後に不要ならDBファイルを削除)。
-- 本稼働: PRを`main`へマージ → GitHubの Actions タブで「ml_pipeline collection dispatcher」を Enable
+- 本稼働: **完了**(PR #3を`main`へマージ済み、ワークフロー有効、2026-12-01時点で稼働。以下は当時の手順の記録): PRを`main`へマージ → GitHubの Actions タブで「ml_pipeline collection dispatcher」を Enable
   (スケジュール実行は`main`にあるワークフローのみ有効)。5分cron、状態は`actions/cache`、
   新規スナップショットは`snapshots-<run_id>`artifactで90日保管。秘密情報は不使用。
 - 既知の注意: ①`Icon_GradeType`のG2/G3番号は未検証 ②GitHub Actionsのcronは遅延・間引きがあり得る
@@ -383,7 +383,7 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - **PDCA#16**: 内部収集パイプラインへの4大属性(**ラップ展開・当日バイアス・時系列オッズ歪み・騎手2〜3着率**)と収集深度Lv.1〜3の**自動切替**の実装・リーク監査。
 - **PDCA#17**: 深予想エンジンのうち**着順役割別マルチヘッド**(1サイクル1軸のため分離)。**[実装・評価済み、2026-11-30]**
 - **PDCA#18**: 深予想エンジンのうち**2段階展開シミュレーション推論**(PDCA#16の属性を特徴量化して使う)。**[実装・評価済み、2026-12-01。勝ち馬予測の改善は検出できず]**
-- 補足: PDCA#14(三連単2着固定)は実装済みで、払戻データ取得の完了待ち(評価保留。`PDCA_LOG.md`参照)。
+- 補足: PDCA#14(三連単2着固定)は**2026-12-01にオーナー指示で取りやめ(クローズ)**。実装(`run_pdca14.py`・`fetch_sanrentan.py`)は資産として残すが評価は実施しない。クローズ理由は`PDCA_LOG.md`「PDCA#14 クローズ」。
 
 ## PDCA#15 完了: レース別DB・自己分析・モニター(2026-11-30)
 - `race_db.py`(SQLite: races/race_entries/race_bets_and_results/race_notes/race_postmortems/evolution_backlog+補助depth_ledger/depth_history、`.cache/race_db.sqlite`、gitignore)、
@@ -413,3 +413,12 @@ PDCA#4〜#7・collection_pipeline実体化は完了済み。持ち主から別�
 - 結果: 第1段階は機能(正解率63.3% vs 最頻クラス41.2%)するが、**勝ち馬の対数損失はE1−E0・E0−Dとも検出可能な改善なし**。第1段階の精度の多くは距離・馬場で説明される可能性(未分解)。詳細は`PDCA_LOG.md`。
 - 本番(仮想投資の予想)への組み込みは推奨しない(市場に対する優位性が示せていない、確定オッズ前提の探索的結果)。
 - 次の候補(未実施・事前登録から): 発走前オッズでの再検証、非線形モデル(LightGBM等)での展開特徴量、2026年の新規データでの事前登録検証。
+
+## 運用状況(2026-12-01時点、最新)
+- **PR #3は`main`へマージ済み**(2026-11-30T07:36:18Z、`gh api`で確認)。**GitHub Actions「ml_pipeline collection dispatcher」は有効(active)で、定期実行(schedule)が稼働**: `gh api`で確認できた実行は2回、**手動実行(11/30 05:37 UTC)と定期実行(11/30 17:27 UTC)がともに成功**。
+  GitHubのcronは遅延・間引きがあり得るため、5分間隔どおりには走らない(実行ログ・収集スナップショット(artifact)の蓄積量は`gh api`/Actionsタブで確認すること)。
+- 上記より、本書の古い節にある「PRのマージ待ち」「Actionsの有効化待ち」「待機中(Actions未有効)」は**過去の状態**。モニターの収集パイプライン表示は取得ログ(`fetch_audit`)に直近の取得があるときだけ「稼働中」と出す設計で、手元のDBにはActionsの取得ログが無いため、手元では引き続き「待機中」と表示される(Actionsのartifact/キャッシュの取り込みは未実装)。
+- **注意(要調整)**: `main`には、別のセッションが作成した**PDCA#15のモニター実装(PR #5)が既にマージされており、本ブランチ(`ml-ecc-pdca8-9`)の`race_db.py`・`export_monitor_data.py`・`monitor/*`・`PDCA_LOG.md`と同名ファイル(計14ファイル)で衝突する**。2つの実装の統合方針は持ち主の判断が必要(`PDCA_LOG.md`末尾「ブランチ統合の判断事項」参照)。
+
+## PDCA#14 クローズ(2026-12-01)
+- 三連単2着固定(`run_pdca14.py`)は**取りやめ**。理由: #17で2着の条件付き確率が市場に及ばないと分かった(2着固定の前提に根拠なし)、三連単の控除率が高い、払戻取得(約3時間/全件)のコストが見合わない。払戻取得は2061/4956で停止、評価・採否は未判定のまま。詳細は`PDCA_LOG.md`。
