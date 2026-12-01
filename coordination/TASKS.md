@@ -4,7 +4,11 @@
 
 | ID | タスク | 担当 | 状態 | 備考 |
 |---|---|---|---|---|
-| T-001 | 【epic】完全独立した競馬予測システムの構築 | 未定 | open | 指揮官が分解して子タスクを発行する |
+| T-001 | 【epic】完全独立した競馬予測システムの構築 | Claude Code | claimed | 2026-12-01分解済み。完成基準は`coordination/specs/completion-criteria.md`に事前登録済み。子タスクT-001-1〜4参照 |
+| T-001-1 | オッズ軌跡特徴量の設計とリーク監査 | 未定 | open | collection_pipelineのPhase1〜3スナップショット(fetched_at<post_time監査済み)を主情報源とする。合成データでのリーク検査必須 |
+| T-001-2 | 探索エンジン構築(Lockbox隔離＋統計的ガードレール) | 未定 | open | alpha_factoryのlockbox.py/guillotine.pyを流用、または同等の保証を新規実装。探索はTrain/Valid相当のみ |
+| T-001-3 | 最終検証ハーネス(未使用将来データ、対数損失基準) | 未定 | open | completion-criteria.mdの主指標・副指標・終了条件どおりに実装。実行は別系統(cxまたはMuse)が検証してから結論を確定 |
+| T-001-4 | 出力層の統合(5頭＋印＋理論) | 未定 | open | T-014(output-format.md)の仕様をそのまま出力する。T-001-3の結論確定後に着手 |
 | T-002 | 【epic】モニター用 育成ゲーム風アプリの発展 | 未定 | open | 既存モニターが土台。T-001 と同一データ層で完全同期。モニターは表示専用 |
 | T-003 | PDCA#16 評価スクリプト run_pdca16.py の作成・自己テスト・PR化 | Claude Code | done | PR #23 で main 反映済み（ml_pipeline/run_pdca16.py +292、1ファイルのみ、本番ロジック差分0を指揮官が検証）。本実行は対象外 |
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
@@ -14,4 +18,4 @@
 | T-011 | 全コンポーネント棚卸し（リポジトリ＋定常ジョブ） | Muse | done | coordination/audit/T-011-inventory.md（v1） |
 | T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | in_review | 2026-12-01訂正: 従前の記載（`cc-t012-audit`/`2a52fea`）はブランチ・コミットとも実在せず、指摘内容も未作成だった（phantom記録、BOARD参照）。指揮官が実際に精査し直し、指摘4件を`coordination/audit/T-012-findings.md`へ記録（`cc-t012-audit`実ブランチ、PR #39でmain反映済み）。claim重複の`cc-t012-claim`は複数の既存ファイルを削除する古いmain基準のブランチであり不採用・マージしない。検証はcxまたはMuseが実施してからdoneにする |
 | T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | in_review | Issue #35。coordination/audit/T-013-independent-review.md を提出(PR #37)。指揮官・Museの確認待ち |
-| T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | open | 仕様は coordination/specs/output-format.md で確定済み（◎○▲△△、モデル確率順）。T-001 の出力層として実装する |
+| T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | done | 仕様は coordination/specs/output-format.md で確定済み（◎○▲★△、序列◎＞○＞▲＞★＞△、PR #38でmain反映済み）。実装はT-001-4で行う |
