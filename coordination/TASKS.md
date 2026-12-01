@@ -9,7 +9,7 @@
 | T-001-2 | 探索エンジン構築(Lockbox隔離＋統計的ガードレール) | Claude Code | claimed | alpha_factoryのlockbox.py/guillotine.pyを流用、または同等の保証を新規実装。探索はTrain/Valid相当のみ |
 | T-001-3 | 最終検証ハーネス(未使用将来データ、対数損失基準) | Claude Code | claimed | completion-criteria.mdの主指標・副指標・終了条件どおりに実装。実行は別系統(cxまたはMuse)が検証してから結論を確定 |
 | T-001-4 | 出力層の統合(5頭＋印＋理論) | 未定 | open | T-014(output-format.md)の仕様をそのまま出力する。T-001-3の結論確定後に着手 |
-| T-001-6 | H-TRAJ（オッズ軌跡）スナップショット収集の設計 | Claude Code | in_review | 2026-12-01 20:51 持ち主承認: Windowsノード・JRA-VAN(月額2,090円、契約は参謀経由で持ち主へ手続きを上げる)、NAR含む、収集停止（PR #56）。実装は設計レビュー後。 | `coordination/specs/h-traj-design.md`。JRA=JV-Link(Windows必須)、NAR=場別ポーリング、netkeibaは補助のみ。取得は発走30分前から、30〜5分前60秒間隔・5分前以降10〜30秒、cutoff(fetched_at<cutoff)厳密監査。実装は持ち主判断(Windowsノード・NAR対象)の後。検証依頼: ChatGPT WORK（別系統）で設計の穴を検証すること |
+| T-001-6 | H-TRAJ（オッズ軌跡）スナップショット収集の設計 | Claude Code | in_review | 2026-12-01 21:32 対象は JRA・G3以上のみ（NAR 中止）。サンプル見積もり: coordination/specs/sample-plan-jra-g3.md。2026-12-01 20:51 持ち主承認: Windowsノード・JRA-VAN(月額2,090円、契約は参謀経由で持ち主へ手続きを上げる)、NAR含む、収集停止（PR #56）。実装は設計レビュー後。 | `coordination/specs/h-traj-design.md`。JRA=JV-Link(Windows必須)、NAR=場別ポーリング、netkeibaは補助のみ。取得は発走30分前から、30〜5分前60秒間隔・5分前以降10〜30秒、cutoff(fetched_at<cutoff)厳密監査。実装は持ち主判断(Windowsノード・NAR対象)の後。検証依頼: ChatGPT WORK（別系統）で設計の穴を検証すること |
 | T-020 | 【常設】自己改善サイクル（観察→選択→実行→別系統検証→台帳記録→手順改訂→次へ） | Claude Code（指揮官） | claimed | 持ち主発令 2026-12-01 21:01。停止条件または完成基準まで自律循環。報告は検証済みの節目・異常・持ち主判断のみ。利用枠の停滞は他核へ寄せる。
 | T-020-1 | 開催無しの日の404対応（build_alpha_data の停止原因） | Claude Code | in_review | PR #61 で main 反映。開催一覧の404は2回連続のみ空日扱い。build 再開（dispatch）は Muse または持ち主（本トークンは403）。
 | T-020-2 | H-TRAJ 仮説1-1 の台帳化（Gemini 学習成果の仮説化） | Claude Code | in_review | 仮説: 発走5分前→1分前の中間オッズ変化率を加えた条件付きロジット較正は、確定オッズ単独より対数損失を有意に低減（95%CI上限<0）。プラセボ: 5〜30分前の変化率で改善しないこと（CI が0を含む）。中間ゲート: 200〜500レースで平均CLV≥+2%（片側α=0.05）。事前固定値は h-traj-design.md §9。ledger.py の既存スキーマは ROI 前提で、データ期間が無いと登録できないため、台帳スキーマ拡張（収集段階の仮説）を Muse へ要請する。
@@ -34,3 +34,4 @@
 | T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | in_review | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
 | T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
 | T-002-6 | レース詳細にAI買い目と統一精算を表示 | ChatGPT WORK | in_review | 保管済み公式印で遡及明細を構成し、収支と同じ精算結果を表示。T-001-5のロック済み買い目を表示する。Muse が検証。 |
+| T-023 | NAR 関連作業（軌跡収集・公式系取得の検討） | — | cancelled | 2026-12-01 21:32 持ち主決定により中止。対象は JRA・G3以上のみ |
