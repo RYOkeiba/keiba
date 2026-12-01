@@ -69,7 +69,7 @@ function HistoricalSettlement({ races }) {
       <h2 className="text-[13px] font-bold text-gold">新フォーマット遡及精算（仮想戦績）</h2>
       <p className="mt-1 text-[11px] text-slate-400">精算済み {settled.length} / {rows.length} レース</p>
       {settled.length > 0 && (
-        <p className="mt-1 text-[12px] text-slate-200">投資 {formatYen(stake)} / 払戻 {formatYen(payout)} / 純損益 {formatYen(payout - stake)}</p>
+        <p className="mt-1 text-[12px] text-slate-200">投資 {formatYen(stake)} / 払戻 {formatYen(payout)} / 純損益 {formatYen(payout - stake)} / 回収率（ROI） {formatPct(stake > 0 ? (payout / stake) * 100 : null)}</p>
       )}
       <ul className="mt-2 space-y-1 text-[12px] text-slate-200">
         {rows.map(({ race, reason, missingOdds, profit }) => (

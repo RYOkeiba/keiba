@@ -5,7 +5,7 @@
 | ID | タスク | 担当 | 状態 | 備考 |
 |---|---|---|---|---|
 | T-001 | 【epic】完全独立した競馬予測システムの構築 | Claude Code | claimed | 2026-12-01分解済み。完成基準は`coordination/specs/completion-criteria.md`に事前登録済み。子タスクT-001-1〜4参照 |
-| T-001-1 | オッズ軌跡特徴量の設計とリーク監査 | 未定 | open | collection_pipelineのPhase1〜3スナップショット(fetched_at<post_time監査済み)を主情報源とする。合成データでのリーク検査必須。取得手段・頻度はGemini調査2(BOARD参照)の構成案(単勝第一優先、発走30分前から取得、30〜5分前60秒間隔・5分前以降10〜30秒間隔)を反映する。JV-Link(JRA公式、Windows/COM前提)は現行Linux/GitHub Actions基盤と非対応のため別ノード検討、netkeibaは補助・監視のみで正本データ源にしない、地方競馬は場を絞った自前ポーリング |
+| T-001-1 | オッズ軌跡特徴量の設計とリーク監査 | ChatGPT WORK（監査着手） | claimed | collection_pipelineのPhase1〜3スナップショット(fetched_at<post_time監査済み)を主情報源とする。合成データでのリーク検査必須。取得手段・頻度はGemini調査2(BOARD参照)の構成案(単勝第一優先、発走30分前から取得、30〜5分前60秒間隔・5分前以降10〜30秒間隔)を反映する。JV-Link(JRA公式、Windows/COM前提)は現行Linux/GitHub Actions基盤と非対応のため別ノード検討、netkeibaは補助・監視のみで正本データ源にしない、地方競馬は場を絞った自前ポーリング |
 | T-001-2 | 探索エンジン構築(Lockbox隔離＋統計的ガードレール) | 未定 | open | alpha_factoryのlockbox.py/guillotine.pyを流用、または同等の保証を新規実装。探索はTrain/Valid相当のみ |
 | T-001-3 | 最終検証ハーネス(未使用将来データ、対数損失基準) | 未定 | open | completion-criteria.mdの主指標・副指標・終了条件どおりに実装。実行は別系統(cxまたはMuse)が検証してから結論を確定 |
 | T-001-4 | 出力層の統合(5頭＋印＋理論) | 未定 | open | T-014(output-format.md)の仕様をそのまま出力する。T-001-3の結論確定後に着手 |
@@ -17,12 +17,12 @@
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
 | T-005 | 三者連携レイヤー（coordination/）の設置 | Muse | done | PR #25 で main 反映済み |
 | T-900 | 【システムテスト】連携一往復の確認 | Claude Code | done | 合格。記録は coordination/tests/T-900.md（cc のローカルコミット 0e02fc0 の内容を指揮官が PR 化）。詳細は BOARD の結果記録 |
-| T-010 | 【epic】全システム・全アプリ精査と最効率化 | Muse（統合） | claimed | 棚卸し→精査→統合レポート→改善タスク化。各核は配下サブエージェント併用 |
+| T-010 | 【epic】全システム・全アプリ精査と最効率化 | ChatGPT WORK（統合報告）／Muse（最終検証） | in_review | coordination/audit/T-010-integrated-audit.md。Muse の確認待ち。 |
 | T-011 | 全コンポーネント棚卸し（リポジトリ＋定常ジョブ） | Muse | done | coordination/audit/T-011-inventory.md（v1） |
 | T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | in_review | 2026-12-01訂正: 従前の記載（`cc-t012-audit`/`2a52fea`）はブランチ・コミットとも実在せず、指摘内容も未作成だった（phantom記録、BOARD参照）。指揮官が実際に精査し直し、指摘4件を`coordination/audit/T-012-findings.md`へ記録（`cc-t012-audit`実ブランチ、PR #39でmain反映済み）。claim重複の`cc-t012-claim`は複数の既存ファイルを削除する古いmain基準のブランチであり不採用・マージしない。検証はcxまたはMuseが実施してからdoneにする |
-| T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | in_review | Issue #35。coordination/audit/T-013-independent-review.md を提出(PR #37)。指揮官・Museの確認待ち |
+| T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | done | 持ち主確認済み。Issue #35、PR #37、coordination/audit/T-013-independent-review.md。 |
 | T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | done | 仕様は coordination/specs/output-format.md で確定済み（◎○▲★△、序列◎＞○＞▲＞★＞△、PR #38でmain反映済み）。実装はT-001-4で行う |
-
-| T-002-4 | モニター履歴・新フォーマット遡及精算の引き継ぎ | ChatGPT WORK | claimed | 持ち主発令。T-002-3の反映を確認し、公式印・確定オッズで過去戦績を再精算。20:31 JSTに引き継ぎ。 |
-
+| T-002-4 | モニター履歴・新フォーマット遡及精算の引き継ぎ | ChatGPT WORK | in_review | PR #48 を Pages に公開済み。8/9件精算、Muse の画面確認待ち。 |
 | T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html) |
+| T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | in_review | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
+| T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
