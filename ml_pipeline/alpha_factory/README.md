@@ -23,8 +23,9 @@ No final-lockbox reviewer or promotion pipeline is implemented.
 From a trusted machine with existing authorized historical cache:
     gzip -c ml_pipeline/.cache/historical_races.json > historical_races.json.gz
     sha256sum historical_races.json.gz > historical_races.json.gz.sha256
-After verifying redistribution rights and data contents, upload both files to
-a dedicated GitHub Release tagged alpha-factory-data-v1. Never commit the raw
+After verifying redistribution rights and data contents, either upload both files
+to a dedicated GitHub Release tagged alpha-factory-data-v1 or use the automated
+builder described below. Never commit the raw
 cache, do not re-fetch if the cache is absent, and do not include secrets.
 Use a new immutable/versioned snapshot rather than overwriting the asset.
 The workflow uses gh release download and verifies SHA-256 before decompressing.
@@ -65,10 +66,9 @@ only its small statistical smoke test runs, to respect the synthetic-row cap.
 The artifact alpha-factory-summary contains alpha_summary.json, schema 1,
 research_key, snapshot_sha256, state, execution, n_hypotheses, n_survivors,
 leakage_audit and results; SKIPPED_NO_CACHE may have only schema/execution
-if no previous run exists. An approved future deploy_monitor adapter can
-download this artifact from the latest successful main alpha-factory run
-and render status only. Existing deploy_monitor.yml, exporter and monitor are
-intentionally untouched; live display is NOT connected in this PR.
+if no previous run exists. The approved follow-up deploy_monitor adapter downloads this artifact from the
+latest successful main alpha-factory run and renders status only. See the
+Monitor integration section below.
 The research runner has no dependency on production methods, data/races, scripts or race_db. The separately approved builder reuses the existing read-only historical parsers and rate limiter, and the monitor adapter is display-only.
 
 
