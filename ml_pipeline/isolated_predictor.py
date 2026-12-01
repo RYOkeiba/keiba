@@ -121,7 +121,7 @@ def not_dict(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - __import__("datetime").timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_sources=("snapshot",))
+    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]})
     cache = bb.build_feature_cache(records, features)
 
     def run(pred):
