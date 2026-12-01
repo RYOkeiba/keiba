@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { buildTickets, ticketTotal } from './src/lib/ticketFormat.js';
 
 const [input, output] = process.argv.slice(2);
-if (!input || !output) throw new Error('Usage: node monitor/lock-provisional.mjs <input.json> <monitor/public/provisional-YYYY-MM-DD.json>');
+if (!input || !output) throw new Error('Usage: node monitor/lock-provisional.mjs <input.json> <monitor/src/provisional-YYYY-MM-DD.json>');
 const { races } = JSON.parse(readFileSync(input, 'utf8'));
 const date = basename(output).match(/^provisional-(2026-12-0[56])\.json$/)?.[1];
 if (!date || !Array.isArray(races) || races.length !== (date.endsWith('05') ? 2 : 1)) {
