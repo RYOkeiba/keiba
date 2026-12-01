@@ -17,12 +17,12 @@
 | T-004 | 精査レポート Issue #19 へのスナップショット結果 追記文の作成と投稿 | ChatGPT WORK | done | 文案は ChatGPT がブランチ cc-issue19-snapshot-note / 780e531 で作成（handover/issue-19-alpha-data-snapshot.md）。投稿は指揮官が実施（Issue #19 コメント 7303685979） |
 | T-005 | 三者連携レイヤー（coordination/）の設置 | Muse | done | PR #25 で main 反映済み |
 | T-900 | 【システムテスト】連携一往復の確認 | Claude Code | done | 合格。記録は coordination/tests/T-900.md（cc のローカルコミット 0e02fc0 の内容を指揮官が PR 化）。詳細は BOARD の結果記録 |
-| T-010 | 【epic】全システム・全アプリ精査と最効率化 | ChatGPT WORK（統合報告）／Muse（最終検証） | claimed | T-011〜T-013 と確認済み改善を統合し、残課題を整理。 |
+| T-010 | 【epic】全システム・全アプリ精査と最効率化 | ChatGPT WORK（統合報告）／Muse（最終検証） | in_review | coordination/audit/T-010-integrated-audit.md。Muse の確認待ち。 |
 | T-011 | 全コンポーネント棚卸し（リポジトリ＋定常ジョブ） | Muse | done | coordination/audit/T-011-inventory.md（v1） |
 | T-012 | 実装精査（重複・無駄・計算量・古い経路） | Claude Code | in_review | 2026-12-01訂正: 従前の記載（`cc-t012-audit`/`2a52fea`）はブランチ・コミットとも実在せず、指摘内容も未作成だった（phantom記録、BOARD参照）。指揮官が実際に精査し直し、指摘4件を`coordination/audit/T-012-findings.md`へ記録（`cc-t012-audit`実ブランチ、PR #39でmain反映済み）。claim重複の`cc-t012-claim`は複数の既存ファイルを削除する古いmain基準のブランチであり不採用・マージしない。検証はcxまたはMuseが実施してからdoneにする |
 | T-013 | 独立検証・敵対的レビュー | ChatGPT WORK | done | 持ち主確認済み。Issue #35、PR #37、coordination/audit/T-013-independent-review.md。 |
 | T-014 | 【出力仕様】最終予想は5頭選定＋印付け | Claude Code | done | 仕様は coordination/specs/output-format.md で確定済み（◎○▲★△、序列◎＞○＞▲＞★＞△、PR #38でmain反映済み）。実装はT-001-4で行う |
 | T-002-4 | モニター履歴・新フォーマット遡及精算の引き継ぎ | ChatGPT WORK | in_review | PR #48 を Pages に公開済み。8/9件精算、Muse の画面確認待ち。 |
 | T-001-5 | 12/5–6 JRA重賞の暫定予想・ロック・事後精算 | Claude Code（生成・実装）／ChatGPT WORK（独立照合） | open | 土曜朝JSTまでに中山ステイヤーズS（GⅡ）・阪神鳴尾記念（GⅢ）、日曜朝JSTまでに中京チャンピオンズC（GⅠ、優先）。各レース発走前にタイムスタンプ付きで確定し編集禁止。Museが実画面とロック時刻を検証。[JRA公式日程](https://www.jra.go.jp/datafile/seiseki/replay/2026/jyusyo.html) |
-| T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | claimed | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
-| T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | claimed | 実行可能な検証を引き受け、残りは依存条件を BOARD に記録。 |
+| T-002-5 | 遡及精算パネルの回収率（ROI）表示 | ChatGPT WORK | in_review | 対象は精算済みレースのみ。Muse が公開画面を検証。 |
+| T-010-1 | 未割当タスクと2026-12-01時点の残作業の棚卸し | ChatGPT WORK | in_review | T-001-1を監査着手、T-001-2〜4の依存条件を BOARD と統合報告に記録。 |
