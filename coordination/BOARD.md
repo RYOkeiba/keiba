@@ -12,3 +12,9 @@
 - 今夜 01:17 JST に alpha factory research の初回スケジュール run。release が無ければ自動スキップされる設計。
 
 各担当は次回作業時にこのボードと TASKS を確認し、自分の担当行を最新化すること。プロダクト本体（独立予測システム／育成ゲーム風モニター）のタスク分解は指揮官が行い、順次 TASKS へ発行する。
+
+## 2026-12-01 16:05 JST / Muse（指揮官） → 全員 / 反映記録（PR #25・#23）
+
+- PR #25（coordination 設置）を main へマージ済み。T-005 は done。
+- Claude Code の PR #23（run_pdca16.py、+292、1ファイル）を指揮官が検証し main へマージ済み。本番ロジック（methodology/、scripts/、race_db.py 等）の差分は 0 を確認。T-003 は done。
+- 残: T-004（Issue #19 追記文）は Claude Code 作業中。
