@@ -39,6 +39,7 @@ jobs:
           python -m ml_pipeline.alpha_factory.ledger --ledger ml_pipeline/alpha_factory/experiments.jsonl --check
           python -m ml_pipeline.alpha_factory.propose --selftest
           python -m ml_pipeline.alpha_factory.final_validation --selftest
+          python -m ml_pipeline.alpha_factory.ticket_builder --selftest
           python ml_pipeline/race_attributes.py --selftest
           python ml_pipeline/pdca_att.py --selftest
           python ml_pipeline/run_pdca17.py --selftest
