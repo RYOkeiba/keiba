@@ -128,6 +128,7 @@ def run(records: list[dict], payouts: dict) -> dict:
     mark_stats = {m: {"n": 0, "win": 0, "top2": 0, "top3": 0} for m in st.MARK_ORDER}
     cal = {"n": 0, "ll_model": 0.0, "ll_market": 0.0, "top3_ll_model": 0.0, "top3_ll_market": 0.0, "bins": [[0, 0.0, 0] for _ in range(10)]}
     ev_fallback = {n: 0 for n in st.REGISTRY}
+    skipped_by: dict[str, int] = {}
     cum = {n: 0 for n in st.REGISTRY}  # 戦略ごとの累積損益（運用資金の増減。レース予算の上限は増やさない＝追い上げ禁止）
     for w in windows:
         train_end, test_end = parse_date(w["train_end"]) if isinstance(w["train_end"], str) else w["train_end"], \
@@ -165,6 +166,9 @@ def run(records: list[dict], payouts: dict) -> dict:
             for name in st.REGISTRY:
                 ctx_s = dict(ctx, _flags={}, bankroll=max(BANKROLL0 + cum[name], 1000))
                 tickets = st.build(name, ctx_s, m)
+                if not tickets:  # 見送り（許容戦略のみ）: 損益0、レース数には数えない
+                    skipped_by[name] = skipped_by.get(name, 0) + 1
+                    continue
                 total, detail = settle(tickets, pay)
                 stake = sum(t.amount for t in tickets)
                 cum[name] += total - stake
@@ -193,6 +197,7 @@ def run(records: list[dict], payouts: dict) -> dict:
         mt = metrics(rows)
         mt["by_ticket_type"] = {k: {"stake": v[0], "payout": v[1], "roi": v[1] / v[0] * 100 if v[0] else None} for k, v in by_type[name].items()}
         mt["ev_fallback_races"] = ev_fallback[name]
+        mt["skipped_races"] = skipped_by.get(name, 0)
         out_strategies.append({"name": name, "label": st.REGISTRY[name][1], "metrics": mt, "recent_races": details[name][-10:]})
     calibration = {
         "races": cal["n"],

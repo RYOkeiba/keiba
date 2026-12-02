@@ -89,10 +89,13 @@ def _all_candidates(ctx, m, kinds=("tansho", "umaren", "wide", "fuku3")):
 _T = {"tansho": 0.20, "fukusho": 0.20, "umaren": 0.225, "wide": 0.225, "fuku3": 0.25}
 
 
-def make_ev_select(theta: float, method: str = "ev_prop", max_tickets: int = 8):
+def make_ev_select(theta: float, method: str = "ev_prop", max_tickets: int = 8, allow_skip: bool = False):
     def s(ctx, m):
         cands = _all_candidates(ctx, m)
         picked = sorted([c for c in cands if c["ev"] >= theta], key=lambda c: (-c["ev"], c["type"], c["numbers"]))[:max_tickets]
+        if allow_skip and not picked:  # 見送り許容版: 閾値を満たす買い目が無ければ購入しない（空を返す）
+            ctx.setdefault("_flags", {})["skipped"] = True
+            return []
         fallback = not picked  # 閾値を満たす買い目が無くても見送らない: EV 上位3点を購入し、フラグを残す
         if fallback:
             picked = sorted(cands, key=lambda c: (-c["ev"], c["type"], c["numbers"]))[:3]
@@ -124,12 +127,20 @@ REGISTRY = {
 }
 for _theta in (1.00, 1.05, 1.10, 1.20):
     REGISTRY[f"EV_{int(round(_theta * 100))}"] = (make_ev_select(_theta), f"期待値選別 EV≥{_theta:.2f}（無ければEV上位3点・見送り不可）")
+SKIP_ALLOWED = set()  # 見送り（購入なし）を許す戦略。それ以外は見送り不可（従来の基準）
+for _theta in (1.00, 1.05, 1.10, 1.20):
+    _n = f"EV_SKIP_{int(round(_theta * 100))}"
+    REGISTRY[_n] = (make_ev_select(_theta, allow_skip=True), f"期待値選別（見送り許容） EV≥{_theta:.2f}、該当なしなら見送り")
+    SKIP_ALLOWED.add(_n)
 for _m in ("equal", "tilted", "dutching", "ev_prop", "kelly_full", "kelly_half", "kelly_quarter"):
     REGISTRY[f"ALLOC_{_m}"] = (make_alloc(_m), f"資金配分比較: {_m}（ポートフォリオの買い目）")
 
 
 def build(name: str, ctx: dict, m: dict) -> list[Ticket]:
-    return normalize(REGISTRY[name][0](ctx, m))
+    raw = REGISTRY[name][0](ctx, m)
+    if not raw and name in SKIP_ALLOWED:
+        return []  # 見送り（許容戦略のみ）
+    return normalize(raw)
 
 
 def selftest() -> None:
@@ -146,6 +157,8 @@ def selftest() -> None:
     for name in REGISTRY:
         t = build(name, ctx, m)
         total = sum(x.amount for x in t)
+        if name in SKIP_ALLOWED and not t:
+            continue
         assert 0 < total <= BUDGET and all(x.amount % 100 == 0 for x in t), (name, total)
         assert len({x.key() for x in t}) == len(t), f"{name}: 重複した買い目"
     # ◎依存: V1 は全買い目が◎を含む。他戦略は◎を含まない買い目を持つ
@@ -166,6 +179,8 @@ def selftest() -> None:
     ctx_flat = {"p": p, "tp": ctx["tp"], "mp": ctx["tp"], "est": ctx["est"]}  # 市場=モデルなら EV<1（控除率分）
     ctx_flat["_flags"] = {}
     assert sum(x.amount for x in build("EV_100", ctx_flat, m)) > 0 and ctx_flat["_flags"]["ev_fallback"] is True
+    ctx_s = {"p": p, "tp": ctx["tp"], "mp": ctx["tp"], "est": ctx["est"], "_flags": {}}
+    assert build("EV_SKIP_100", ctx_s, m) == [] and ctx_s["_flags"]["skipped"] is True, "見送り許容版は該当なしで見送る"
     try:
         marks_from_probs({1: 0.5, 2: 0.5})
         raise AssertionError("4頭以下で印が付いた")

@@ -217,7 +217,8 @@
       "roi": 63.98412698412699
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -1672,7 +1673,8 @@
       "roi": 71.04603174603174
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -2827,7 +2829,8 @@
       "roi": 80.33650793650794
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -3982,7 +3985,8 @@
       "roi": 60.44444444444444
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -5757,7 +5761,8 @@
       "roi": 77.52222222222223
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -6507,7 +6512,8 @@
       "roi": 31.19047619047619
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -8057,7 +8063,8 @@
       "roi": 31.19047619047619
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -9607,7 +9614,8 @@
       "roi": 0.0
      }
     },
-    "ev_fallback_races": 117
+    "ev_fallback_races": 117,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -10366,7 +10374,8 @@
       "roi": 0.0
      }
     },
-    "ev_fallback_races": 122
+    "ev_fallback_races": 122,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -11125,7 +11134,8 @@
       "roi": 0.0
      }
     },
-    "ev_fallback_races": 123
+    "ev_fallback_races": 123,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -11884,7 +11894,8 @@
       "roi": 0.0
      }
     },
-    "ev_fallback_races": 126
+    "ev_fallback_races": 126,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -12469,6 +12480,951 @@
    ]
   },
   {
+   "name": "EV_SKIP_100",
+   "label": "期待値選別（見送り許容） EV≥1.00、該当なしなら見送り",
+   "metrics": {
+    "races": 9,
+    "stake": 90000,
+    "payout": 0,
+    "net": -90000,
+    "roi": 0.0,
+    "roi_ci95": [
+     0.0,
+     0.0
+    ],
+    "hit_rate": 0.0,
+    "principal_recovery_rate": 0.0,
+    "torigami_rate": 0.0,
+    "total_loss_rate": 100.0,
+    "max_losing_streak": 9,
+    "max_drawdown": 90000,
+    "honmei_dependency": 2.2222222222222223,
+    "roi_when_honmei_flops": null,
+    "honmei_flop_races": 0,
+    "skip_rate": 0.0,
+    "avg_stake": 10000.0,
+    "final_bankroll": 110000,
+    "equity": [
+     -10000,
+     -20000,
+     -30000,
+     -40000,
+     -50000,
+     -60000,
+     -70000,
+     -80000,
+     -90000
+    ],
+    "by_ticket_type": {
+     "fuku3": {
+      "stake": 77800,
+      "payout": 0,
+      "roi": 0.0
+     },
+     "wide": {
+      "stake": 7900,
+      "payout": 0,
+      "roi": 0.0
+     },
+     "umaren": {
+      "stake": 4300,
+      "payout": 0,
+      "roi": 0.0
+     }
+    },
+    "ev_fallback_races": 0,
+    "skipped_races": 117
+   },
+   "recent_races": [
+    {
+     "race_id": "202506030311",
+     "race_date": "2025-04-05",
+     "name": "ダービー卿CT",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 2,
+      "○": 14,
+      "▲": 7,
+      "△": 10,
+      "☆": 1
+     },
+     "top3": [
+      2,
+      7,
+      8
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        7,
+        10
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00288,
+       "est_odds": 347.61,
+       "ev": 1.002,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202506030511",
+     "race_date": "2025-04-12",
+     "name": "ニュージーランドT",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 7,
+      "○": 13,
+      "▲": 12,
+      "△": 6,
+      "☆": 2
+     },
+     "top3": [
+      13,
+      7,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        2,
+        6,
+        12
+       ],
+       "amount": 5100,
+       "payout": 0,
+       "p": 0.00395,
+       "est_odds": 262.56,
+       "ev": 1.037,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        2,
+        6,
+        13
+       ],
+       "amount": 4900,
+       "payout": 0,
+       "p": 0.00462,
+       "est_odds": 219.82,
+       "ev": 1.016,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202509020711",
+     "race_date": "2025-04-19",
+     "name": "アンタレスS",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 8,
+      "○": 9,
+      "▲": 12,
+      "△": 4,
+      "☆": 1
+     },
+     "top3": [
+      8,
+      7,
+      10
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        4,
+        12
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00439,
+       "est_odds": 233.99,
+       "ev": 1.027,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202506030811",
+     "race_date": "2025-04-20",
+     "name": "皐月賞",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 10,
+      "○": 16,
+      "▲": 11,
+      "△": 6,
+      "☆": 2
+     },
+     "top3": [
+      11,
+      10,
+      6
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        2,
+        6,
+        11
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00186,
+       "est_odds": 552.64,
+       "ev": 1.03,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202502011211",
+     "race_date": "2025-07-20",
+     "name": "函館2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 8,
+      "○": 2,
+      "▲": 4,
+      "△": 7,
+      "☆": 11
+     },
+     "top3": [
+      5,
+      8,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        4,
+        7,
+        11
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00354,
+       "est_odds": 300.99,
+       "ev": 1.066,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202507040411",
+     "race_date": "2025-08-31",
+     "name": "中京2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 7,
+      "○": 8,
+      "▲": 2,
+      "△": 3,
+      "☆": 1
+     },
+     "top3": [
+      4,
+      7,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        2,
+        3
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00516,
+       "est_odds": 193.86,
+       "ev": 1.001,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202509040711",
+     "race_date": "2025-09-21",
+     "name": "神戸新聞杯",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 10,
+      "▲": 2,
+      "△": 1,
+      "☆": 4
+     },
+     "top3": [
+      10,
+      5,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        2,
+        4
+       ],
+       "amount": 2600,
+       "payout": 0,
+       "p": 0.0049,
+       "est_odds": 229.85,
+       "ev": 1.127,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "wide",
+       "numbers": [
+        1,
+        4
+       ],
+       "amount": 2600,
+       "payout": 0,
+       "p": 0.02798,
+       "est_odds": 39.64,
+       "ev": 1.109,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        4,
+        10
+       ],
+       "amount": 2400,
+       "payout": 0,
+       "p": 0.00905,
+       "est_odds": 111.84,
+       "ev": 1.012,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "umaren",
+       "numbers": [
+        1,
+        4
+       ],
+       "amount": 2400,
+       "payout": 0,
+       "p": 0.00641,
+       "est_odds": 156.7,
+       "ev": 1.004,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202505040311",
+     "race_date": "2025-10-11",
+     "name": "サウジアラビアRC",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 6,
+      "▲": 8,
+      "△": 3,
+      "☆": 7
+     },
+     "top3": [
+      6,
+      1,
+      5
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        7,
+        8
+       ],
+       "amount": 3500,
+       "payout": 0,
+       "p": 0.01056,
+       "est_odds": 106.95,
+       "ev": 1.129,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        6,
+        7
+       ],
+       "amount": 3300,
+       "payout": 0,
+       "p": 0.0132,
+       "est_odds": 82.53,
+       "ev": 1.09,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "wide",
+       "numbers": [
+        3,
+        7
+       ],
+       "amount": 3200,
+       "payout": 0,
+       "p": 0.05737,
+       "est_odds": 18.13,
+       "ev": 1.04,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202508040311",
+     "race_date": "2025-11-15",
+     "name": "デイリー杯2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 6,
+      "○": 7,
+      "▲": 5,
+      "△": 8,
+      "☆": 3
+     },
+     "top3": [
+      6,
+      7,
+      4
+     ],
+     "tickets": [
+      {
+       "type": "wide",
+       "numbers": [
+        3,
+        8
+       ],
+       "amount": 2100,
+       "payout": 0,
+       "p": 0.03691,
+       "est_odds": 30.91,
+       "ev": 1.141,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        5,
+        8
+       ],
+       "amount": 2100,
+       "payout": 0,
+       "p": 0.00807,
+       "est_odds": 141.28,
+       "ev": 1.14,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        6,
+        8
+       ],
+       "amount": 2000,
+       "payout": 0,
+       "p": 0.01271,
+       "est_odds": 82.71,
+       "ev": 1.051,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        7,
+        8
+       ],
+       "amount": 1900,
+       "payout": 0,
+       "p": 0.01271,
+       "est_odds": 82.71,
+       "ev": 1.051,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "umaren",
+       "numbers": [
+        3,
+        8
+       ],
+       "amount": 1900,
+       "payout": 0,
+       "p": 0.00826,
+       "est_odds": 123.13,
+       "ev": 1.017,
+       "actual_odds": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EV_SKIP_105",
+   "label": "期待値選別（見送り許容） EV≥1.05、該当なしなら見送り",
+   "metrics": {
+    "races": 4,
+    "stake": 40000,
+    "payout": 0,
+    "net": -40000,
+    "roi": 0.0,
+    "roi_ci95": [
+     0.0,
+     0.0
+    ],
+    "hit_rate": 0.0,
+    "principal_recovery_rate": 0.0,
+    "torigami_rate": 0.0,
+    "total_loss_rate": 100.0,
+    "max_losing_streak": 4,
+    "max_drawdown": 40000,
+    "honmei_dependency": 6.0,
+    "roi_when_honmei_flops": null,
+    "honmei_flop_races": 0,
+    "skip_rate": 0.0,
+    "avg_stake": 10000.0,
+    "final_bankroll": 160000,
+    "equity": [
+     -10000,
+     -20000,
+     -30000,
+     -40000
+    ],
+    "by_ticket_type": {
+     "fuku3": {
+      "stake": 32400,
+      "payout": 0,
+      "roi": 0.0
+     },
+     "wide": {
+      "stake": 7600,
+      "payout": 0,
+      "roi": 0.0
+     }
+    },
+    "ev_fallback_races": 0,
+    "skipped_races": 122
+   },
+   "recent_races": [
+    {
+     "race_id": "202502011211",
+     "race_date": "2025-07-20",
+     "name": "函館2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 8,
+      "○": 2,
+      "▲": 4,
+      "△": 7,
+      "☆": 11
+     },
+     "top3": [
+      5,
+      8,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        4,
+        7,
+        11
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.00354,
+       "est_odds": 300.99,
+       "ev": 1.066,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202509040711",
+     "race_date": "2025-09-21",
+     "name": "神戸新聞杯",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 10,
+      "▲": 2,
+      "△": 1,
+      "☆": 4
+     },
+     "top3": [
+      10,
+      5,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        2,
+        4
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.0049,
+       "est_odds": 229.85,
+       "ev": 1.127,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "wide",
+       "numbers": [
+        1,
+        4
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.02798,
+       "est_odds": 39.64,
+       "ev": 1.109,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202505040311",
+     "race_date": "2025-10-11",
+     "name": "サウジアラビアRC",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 6,
+      "▲": 8,
+      "△": 3,
+      "☆": 7
+     },
+     "top3": [
+      6,
+      1,
+      5
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        7,
+        8
+       ],
+       "amount": 5100,
+       "payout": 0,
+       "p": 0.01056,
+       "est_odds": 106.95,
+       "ev": 1.129,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        6,
+        7
+       ],
+       "amount": 4900,
+       "payout": 0,
+       "p": 0.0132,
+       "est_odds": 82.53,
+       "ev": 1.09,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202508040311",
+     "race_date": "2025-11-15",
+     "name": "デイリー杯2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 6,
+      "○": 7,
+      "▲": 5,
+      "△": 8,
+      "☆": 3
+     },
+     "top3": [
+      6,
+      7,
+      4
+     ],
+     "tickets": [
+      {
+       "type": "wide",
+       "numbers": [
+        3,
+        8
+       ],
+       "amount": 2600,
+       "payout": 0,
+       "p": 0.03691,
+       "est_odds": 30.91,
+       "ev": 1.141,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        5,
+        8
+       ],
+       "amount": 2600,
+       "payout": 0,
+       "p": 0.00807,
+       "est_odds": 141.28,
+       "ev": 1.14,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        6,
+        8
+       ],
+       "amount": 2400,
+       "payout": 0,
+       "p": 0.01271,
+       "est_odds": 82.71,
+       "ev": 1.051,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        7,
+        8
+       ],
+       "amount": 2400,
+       "payout": 0,
+       "p": 0.01271,
+       "est_odds": 82.71,
+       "ev": 1.051,
+       "actual_odds": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EV_SKIP_110",
+   "label": "期待値選別（見送り許容） EV≥1.10、該当なしなら見送り",
+   "metrics": {
+    "races": 3,
+    "stake": 30000,
+    "payout": 0,
+    "net": -30000,
+    "roi": 0.0,
+    "roi_ci95": [
+     0.0,
+     0.0
+    ],
+    "hit_rate": 0.0,
+    "principal_recovery_rate": 0.0,
+    "torigami_rate": 0.0,
+    "total_loss_rate": 100.0,
+    "max_losing_streak": 3,
+    "max_drawdown": 30000,
+    "honmei_dependency": 0.0,
+    "roi_when_honmei_flops": null,
+    "honmei_flop_races": 0,
+    "skip_rate": 0.0,
+    "avg_stake": 10000.0,
+    "final_bankroll": 170000,
+    "equity": [
+     -10000,
+     -20000,
+     -30000
+    ],
+    "by_ticket_type": {
+     "fuku3": {
+      "stake": 20000,
+      "payout": 0,
+      "roi": 0.0
+     },
+     "wide": {
+      "stake": 10000,
+      "payout": 0,
+      "roi": 0.0
+     }
+    },
+    "ev_fallback_races": 0,
+    "skipped_races": 123
+   },
+   "recent_races": [
+    {
+     "race_id": "202509040711",
+     "race_date": "2025-09-21",
+     "name": "神戸新聞杯",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 10,
+      "▲": 2,
+      "△": 1,
+      "☆": 4
+     },
+     "top3": [
+      10,
+      5,
+      2
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        1,
+        2,
+        4
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.0049,
+       "est_odds": 229.85,
+       "ev": 1.127,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "wide",
+       "numbers": [
+        1,
+        4
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.02798,
+       "est_odds": 39.64,
+       "ev": 1.109,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202505040311",
+     "race_date": "2025-10-11",
+     "name": "サウジアラビアRC",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 5,
+      "○": 6,
+      "▲": 8,
+      "△": 3,
+      "☆": 7
+     },
+     "top3": [
+      6,
+      1,
+      5
+     ],
+     "tickets": [
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        7,
+        8
+       ],
+       "amount": 10000,
+       "payout": 0,
+       "p": 0.01056,
+       "est_odds": 106.95,
+       "ev": 1.129,
+       "actual_odds": 0.0
+      }
+     ]
+    },
+    {
+     "race_id": "202508040311",
+     "race_date": "2025-11-15",
+     "name": "デイリー杯2歳S",
+     "stake": 10000,
+     "payout": 0,
+     "marks": {
+      "◎": 6,
+      "○": 7,
+      "▲": 5,
+      "△": 8,
+      "☆": 3
+     },
+     "top3": [
+      6,
+      7,
+      4
+     ],
+     "tickets": [
+      {
+       "type": "wide",
+       "numbers": [
+        3,
+        8
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.03691,
+       "est_odds": 30.91,
+       "ev": 1.141,
+       "actual_odds": 0.0
+      },
+      {
+       "type": "fuku3",
+       "numbers": [
+        3,
+        5,
+        8
+       ],
+       "amount": 5000,
+       "payout": 0,
+       "p": 0.00807,
+       "est_odds": 141.28,
+       "ev": 1.14,
+       "actual_odds": 0.0
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "ALLOC_equal",
    "label": "資金配分比較: equal（ポートフォリオの買い目）",
    "metrics": {
@@ -12643,7 +13599,8 @@
       "roi": 31.19047619047619
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -14193,7 +15150,8 @@
       "roi": 33.95348837209302
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -15743,7 +16701,8 @@
       "roi": 37.76978417266187
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -17293,7 +18252,8 @@
       "roi": 30.347490347490346
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -18843,7 +19803,8 @@
       "roi": 167.77777777777777
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -20138,7 +21099,8 @@
       "roi": 167.77777777777777
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -21433,7 +22395,8 @@
       "roi": 167.77777777777777
      }
     },
-    "ev_fallback_races": 0
+    "ev_fallback_races": 0,
+    "skipped_races": 0
    },
    "recent_races": [
     {
@@ -22660,7 +23623,7 @@
  "evaluated_races": 126,
  "windows": 5,
  "meta": {
-  "generated_at": "2026-12-02T01:13:22+00:00",
+  "generated_at": "2026-12-02T01:18:36+00:00",
   "status": "仮想運用・暫定（実際の馬券購入ではない。改善効果は断定しない）",
   "universe": "JRA G1〜G3 平地 382レース（Release alpha-factory-data-v1、2023-01〜2025-12）",
   "payout_coverage": "評価窓 126/126レースで払戻あり（学習期間のレースは払戻を使わないため取得していない）",
