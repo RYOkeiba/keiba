@@ -46,13 +46,21 @@ export function analyze(races) {
   for (const r of races) {
     if (!r?.race_id || seen.has(r.race_id)) continue;
     seen.add(r.race_id);
-    rows.push(classify(r));
+    rows.push({ ...classify(r), grade: r.grade ?? null });
   }
   rows.sort((a, b) => (a.race_id < b.race_id ? -1 : a.race_id > b.race_id ? 1 : 0));
   const causes = {};
   for (const x of rows) causes[x.cause] = (causes[x.cause] ?? 0) + 1;
   const sorted = Object.fromEntries(Object.entries(causes).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  return { method: 'ladder_F', n_races: rows.length, causes: sorted, rows };
+  // セグメント別（格付け・馬場）の深掘り。標本が MIN_N 未満の区分は「標本不足」として数を明示する（比率を断定しない）。
+  const MIN_N = 3;
+  const seg = (keyOf) => {
+    const g = {};
+    for (const x of rows) { const k = keyOf(x); g[k] = g[k] ?? { n: 0, hit: 0, profit: 0 }; g[k].n += 1; if (x.status === 'hit') g[k].hit += 1; g[k].profit += x.profit; }
+    return Object.fromEntries(Object.keys(g).sort().map((k) => [k, { ...g[k], sufficient: g[k].n >= MIN_N }]));
+  };
+  const byGrade = seg((x) => x.grade ?? '不明');
+  return { method: 'ladder_F', n_races: rows.length, causes: sorted, by_grade: byGrade, min_n_for_segment: MIN_N, rows };
 }
 
 function loadRaces() {
