@@ -30,3 +30,5 @@ jobs:
         with: { node-version: "20" }
       - name: monitor build
         run: cd monitor && npm ci && npx vite build
+      - name: monitor error analysis selftest (L1)
+        run: cd monitor && node scripts/error_analysis.mjs --selftest
