@@ -606,3 +606,8 @@ TASK=CI-NOT-FIRING ACT=cause st=原因候補（GitHub 側障害・確度高）
 - 出典: 参謀が確認。GitHub 公式発表を複数のステータス追跡サービスが転載（具体的な URL は参謀の記録に従う）。webhook イベントの遅延は 16:02 UTC 頃から観測。
 - 当方の確認: proxy から githubstatus.com・Actions 課金情報は取得できず、障害の一次確認は当方では未実施。整合する観測: 最終 run が 17:03 UTC で停止、全 workflow は active、再 push でも発火しない。
 - 対応: 回復後に run が再開したら #184 → #182 → #185 の順で、各 CI 緑の確認後にマージ。回復まではマージしない。ローカル側の追加切り分けは不要（参謀判断）。
+TASK=GEN2-PRINCIPLES ACT=approval st=補佐承認・記録（2026-12-02）
+- 原則1（承認済み）: gen2 の変異対象は馬単位の特徴に限定する。レース単位の定数（class_level など）は、レース内 softmax で相殺されるため変異対象にしない。根拠: AF-EVO-FEAT-CLASS-01 の実測（v1 と v2-B の対数損失が全個体で一致、全 9,367 件と既知 5,020 件の両方）。台帳の評価記録に結論として固定済み（93→94 件）。
+- 原則2（承認済み）: gen2 の変異軸に温度を含める。根拠: 誤差分析（最大勝率の平均 0.10 対 市場 0.34、温度 0.2〜0.3 が Train で最良）。spec 改訂は PR #186（evolution-model.md §4、L5 扱いのため持ち主レビュー要）。
+- 馬単位特徴（SPEED・L3F・FIT・WT・PACE・BASIC）の組み込みは時点分離を厳守（当該日より前の成績のみ）。実装は cc-feat-class（horse_features.py）。
+- 本件は探索記録のみ。仮説の採否には使わない（T-026 ゲート BLOCKED）。
