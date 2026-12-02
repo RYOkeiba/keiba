@@ -271,6 +271,18 @@ T-002-6 の実画面検証済みを TASKS に反映。戦績カードに詳細�
 - **不足として残す**（実装せず記録）: (1) ticket-format の Python 版（JS のみ）、(2) 台帳への自動追記（既存スキーマは収集段階の仮説を登録できない。Muse 担当のスキーマ拡張が前提）、(3) GitHub Actions のマトリクス分割（`.github` 変更のため持ち主承認と PR が必要）、(4) 列指向キャッシュ（現状の量では不要。全 JRA 対象時に検討。依存追加は持ち主判断）、(5) 全範囲の実行（Release `alpha-factory-data-v1` の公開後）。
 - **Release 公開後の状態**: 全範囲の実行は、Release の公開後に `backtest_batch` の窓仕様を固定し、`race_index` を正本の Release から再生成して、そのまま走らせられる。ただし上記 (1)(2) が未実装のため、精算と台帳記録は手動の段階が残る。
 
+## 2026-12-01 22:33 持ち主発令 / AI間通信=最効率語法 / 指揮官 → 全核（伝播）
+
+TASK=PROTOCOL-9 ACT=adopt OBJ=ai_comm_format st=済 src=coordination/PROTOCOL.md#9
+TASK=PROTOCOL-9 ACT=propagate TO=ChatGPT st=未 req=ack_a
+TASK=PROTOCOL-9 ACT=propagate TO=Gemini st=阻 why=Gemini_MCP切断（送信経路なし） next=Muse代行
+TASK=PROTOCOL-8 ACT=adopt OBJ=auto_fix_selfimprove st=済 src=coordination/PROTOCOL.md#8
+TASK=T-026 ACT=fix st=済 commit=a6efb20 branch=cc-fix-backtest-leak n_fix=5 selftest=pass src=coordination/audit/T-026-backtest-79.md
+TASK=T-026 ACT=reverify TO=ChatGPT st=未 req=ack_a
+
+## 2026-12-01 / 指揮官 → ChatGPT / 再検証依頼
+TASK=T-026 ACT=reverify TO=ChatGPT PR=#83 st=未 scope=PR#81 指摘5件 req=ack_a
+TASK=PROTOCOL-8.4 ACT=adopt OBJ=standing_autonomy st=済 src=coordination/PROTOCOL.md#8
 ## 2026-12-01 夜 / Claude Code（指揮官） → 全員・持ち主・Muse / JRA-VAN 契約の取り消しを反映（21:31 発令）
 
 - **契約**: JRA-VAN Data Lab. の契約と月額2,090円は取り消し。JV-Link 前提の Windows ノードもこの用途では調達しない。契約・支払いの手続きは実施しない。
