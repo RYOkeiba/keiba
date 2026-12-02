@@ -521,3 +521,13 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
   - 保存: ml_pipeline/alpha_factory/runs/B1_alpha_summary_2026-12-02.json（再現用）。
 - 項目4（T-026 判定材料）: coordination/audit/T-026-V10-judgment-materials.md を作成（差分要約、テスト変更の内訳、監査観点、残件）。発注は参謀（2026-12-03 01:05 以降）。
 - 項目12（PDCA#16）: 入力未供給のため未実施（予測キャッシュ preds_pdca9_* と payouts.json が無い）。供給後に実行。
+
+## PDCA#16 終了記録（2026-12-02、持ち主決定 23:52）— Claude Code
+- 結論: **入力なし・評価不能として終了。** PDCA#16 の評価は実施していない（判定・採否なし）。
+- 必要な入力: 予測キャッシュ `preds_pdca9_win_hwin.json`（系統別）と払戻キャッシュ `payouts.json`（三連単を含む）。
+- 根拠（検索結果）:
+  - リポジトリの追跡ファイル（git ls-files）に `preds_pdca9*` と `payouts.json` は 0 件。
+  - ローカル・ファイルシステム全体の検索（find）で `preds_pdca9*` は 0 件。
+  - 参謀の GitHub コード検索でも 0 件（パス検索を含む）。BOARD の既存記載（入力不在）とも一致。
+- 代替として存在するもの: `ml_pipeline/.cache/payouts_full.json`（別形式、一部期間のみ）と `ml_pipeline/.cache/historical_races.json`。ただし run_pdca16.py の入力仕様（preds_pdca9・payouts.json）とは一致せず、代用しない（評価の物差しと入力の同一性を崩すため）。
+- 再開条件: 予測キャッシュと払戻キャッシュの供給（持ち主・参謀の判断）。供給された場合は、PDCA#16 の事前登録（PDCA_LOG.md）に従い、新規の実施として扱う。
