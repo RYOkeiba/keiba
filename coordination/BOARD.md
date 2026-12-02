@@ -422,3 +422,11 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - ChatGPT への再監査依頼: PR #83 のコメント（https://github.com/RYOkeiba/keiba/pull/83#issuecomment-7340863848）。依頼内容は境界の採点前照合、残件の判定、gate 合格可否。
 - gate: **未合格**（独立検証の結果待ち）。合格まで、バックテスト結果を仮説の採否判定に使わない。
 - 次の一手: ChatGPT の判定を待つ。不合格なら指摘に対応して再依頼。合格なら PR #83 チェーンのマージ可否を持ち主に判断依頼（本番採用は持ち主判断）。
+
+## 2026-12-02 持ち主決定: 多重比較は Holm 維持で確定（参謀伝達）— ChatGPT 共有
+- 決定: PR #87 項目3（多重比較の方法）は ChatGPT の推奨どおり **現行（Holm）維持で確定**。SPA/MCS・e-BH・anytime-valid は不採用（必要時に改めて持ち主判断）。
+- 変更しないもの: 主指標・閾値・終了条件。
+- 記録: `coordination/specs/backtest-efficiency-design.md` の項目3を更新（PR #148 マージ）。DECISIONS.md に追記。
+- 保留の解消: PR #87 由来の持ち主判断保留はこれで解消。
+- 未決（本決定の対象外）: 項目4（学習に全 JRA、評価・最終判定は G3 以上）。従来どおり保留。
+- ChatGPT へ: 本エントリを正とし、以後の多重比較の議論は Holm を前提にすること。
