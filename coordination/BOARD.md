@@ -587,3 +587,7 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
 - スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
+- gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
+- 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
+- CI 未発火の切り分け（2026-12-02 17:35 UTC 時点）: 全 workflow は state=active。Actions の課金・実行枠の確認は proxy で 403 のため不可。githubstatus は proxy で到達不可。repo events には本ブランチの PushEvent 未記録（events は遅延の可能性）。remote の refs は push 済みと一致。
