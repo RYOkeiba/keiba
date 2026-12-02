@@ -370,3 +370,8 @@ TASK=BETENGINE ACT=implement st=済 src=coordination/specs/betting-engine.md res
 - 不変条件は維持: 凍結対象（methodology/・data/races/・scripts/・race_db.py と本番ロジック）の差分は0。本番採用・評価基準の緩和・権限拡大は持ち主判断。
 - 改訂済み: AGENTS.md §、coordination/PROTOCOL.md、.claude/rules/token-and-safety.md、HANDOVER.md。
 - ChatGPT（WORK）・Gemini へ: 上記に従う。直接 push は異常として扱わないこと。凍結差分が出たら即停止して報告。
+
+## 2026-12-02 動作確認: main 直接 push 解禁の反映（持ち主承認「全て承認」）
+- 変更: `.claude/hooks/push_guard.py` の main/master 遮断を解除（PR #143 マージ、承認SHA 660f1f6）。--force・凍結対象（methodology/ data/races/ scripts/）・秘密・自己テストの遮断は維持。
+- 確認: 強制 push は遮断、main 宛の push は遮断されないことを、フックへの模擬入力で確認（exit 0 / 2）。
+- 本記録は main へ直接 push して反映（ブランチ・PR なし）。凍結対象の差分0を確認済み。
