@@ -591,3 +591,10 @@ TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
 - gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
 - 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
 - CI 未発火の切り分け（2026-12-02 17:35 UTC 時点）: 全 workflow は state=active。Actions の課金・実行枠の確認は proxy で 403 のため不可。githubstatus は proxy で到達不可。repo events には本ブランチの PushEvent 未記録（events は遅延の可能性）。remote の refs は push 済みと一致。
+TASK=CI-NOT-FIRING ACT=incident st=異常（朝報告対象）2026-12-02 17:40 UTC 時点で未回復
+- 症状: 17:03 UTC 以降、リポジトリ全体で pull_request 由来の workflow run が 0 件。対象 head: cc-p0 a39386a、cc-night-stack 46a5d1e と 7b20fc1（内容変更ありの push）、cc-phase2b 35b7abc、cx-t025-b1-reconcile 19678876。remote refs は push 済みと一致。
+- 確認済み: 全 10 workflow が state=active。手動発火（workflow_dispatch）は 403。
+- 確認不可: Actions の課金・実行枠（proxy で 403）、githubstatus（proxy 不可）、repo hooks（403）。
+- 空コミットでの再 push は、system の禁止規則（CI 発火目的の空コミット禁止）に当たるため実施せず。内容変更ありの 7b20fc1 で代替して確認。
+- 原因候補（未確定）: (1) GitHub 側の pull_request イベント配信遅延・障害、(2) Actions の実行枠/課金上限（確認不可）、(3) リポジトリ側の設定（確認不可）。paths フィルタは regression.yml に無いため原因ではないと判断。
+- 次の手: 回復確認後、#184 → #182 → #185 の順でマージ。回復しなければ朝に持ち主/補佐が Actions の課金・実行枠と GitHub status を確認。
