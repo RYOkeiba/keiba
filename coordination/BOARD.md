@@ -507,3 +507,17 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 
 - 次の一手（持ち主・参謀へ）: (A) 「既存レーティング式」の提示（#7）、(B) PDCA#16 の入力供給（#12）、(C) cc-v10fix の独立再監査（#9）、(D) 標準評価の min_races（30）と昇格条件（100）の統一（#6）、(E) B1 の正常系同期に使う alpha_summary の供給（#11）。
 - Phase 2 の担当宣言: 13項目のうち #13 は Phase 2 と重なる。Claude Code は着手しない（前提 A の提示まで待つ）。
+
+## 2026-12-02 23:52 追加決定の実施結果 — Claude Code
+- 項目1（レーティング式）: 新規設計の読み替えを了承。重複設計はしない。決定的モデル v1 は未到着（BOARD・main に無し）。到着次第 evolve.yml（項目13）を接続して第1世代評価を開始する。Muse の v1 到着を待つ。
+- 項目2（min_races）: 役割分離（記録用30・判定用100）を evolution-model.md 10節に明記。コードの標準値は変更せず。
+- 項目3（B1 同期）: 完了。
+  - (a) Release: gz の sha256 = 96766346…（一致）。台帳の data_version の記載どおり。
+  - (b) 仮説格子: B1 は フィルタ4×ルール3×閾値6 = 72、budget 72 と一致。
+  - (c) 正常系: 台帳コピーで同期 → 1件追記（AF-FIXED-V1-B1, status=killed）、再実行は idempotent no-op（確認済み）。
+  - 本番同期: 実施。ml_pipeline/alpha_factory/experiments.jsonl に1件追記（78件、ledger.load 検証 OK）。
+  - 生成: Release の historical_races.json を cutoff 2025-10-01 で split（探索側 9,381 レース、Lockbox 側は読まず）→ batch_runner（hypotheses.json、72仮説、bootstraps 4999）→ COMPLETE、生存 0、leakage_audit PASS、n_evaluation_races 3,669。
+  - 注記: summary の snapshot_sha256（79be3e…）は解凍後データの sha。Release の gz 全体の sha（9676…）とは別。台帳の data_version には両方の対応を記録した。odds_basis は historical_final_odds_proxy_NOT_live、production_approved=False。
+  - 保存: ml_pipeline/alpha_factory/runs/B1_alpha_summary_2026-12-02.json（再現用）。
+- 項目4（T-026 判定材料）: coordination/audit/T-026-V10-judgment-materials.md を作成（差分要約、テスト変更の内訳、監査観点、残件）。発注は参謀（2026-12-03 01:05 以降）。
+- 項目12（PDCA#16）: 入力未供給のため未実施（予測キャッシュ preds_pdca9_* と payouts.json が無い）。供給後に実行。
