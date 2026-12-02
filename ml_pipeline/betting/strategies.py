@@ -135,6 +135,39 @@ for _theta in (1.00, 1.05, 1.10, 1.20):
 for _m in ("equal", "tilted", "dutching", "ev_prop", "kelly_full", "kelly_half", "kelly_quarter"):
     REGISTRY[f"ALLOC_{_m}"] = (make_alloc(_m), f"資金配分比較: {_m}（ポートフォリオの買い目）")
 
+# ◎複勝系（持ち主指示 2026-12-02「◎は複勝」）。V1 の単勝◎を複勝◎に置換し、金額分配を再設計した比較群。
+def s_v1_fuku(ctx, m):
+    return [Ticket("fukusho", t.numbers, t.amount) if t.type == "tansho" else t for t in v1_tickets(m["v1"])]
+
+
+def _fuku_pool(ctx, m):
+    a, b, c = m["ranked"][:3]
+    spec = [("fukusho", (a,)), ("wide", tuple(sorted((a, b)))), ("wide", tuple(sorted((a, c)))),
+            ("wide", tuple(sorted((b, c)))), ("umaren", tuple(sorted((a, b)))), ("fuku3", tuple(sorted((a, b, c))))]
+    return [{"type": k, "numbers": n, "p": ctx["tp"][k][n], "odds": ctx["est"][k][n]} for k, n in spec]
+
+
+def make_fuku(method: str):
+    """◎複勝＋ワイド3組＋馬連◎○＋三連複◎○▲ の6点に、方式だけ変えて配分する（分配の再設計比較）。"""
+    def s(ctx, m):
+        return allocate(_fuku_pool(ctx, m), method, bankroll=ctx.get("bankroll", 1_000_000.0))
+    return s
+
+
+def s_fuku_tier(ctx, m):
+    """階層配分: ◎複勝を土台に3,000円（的中しやすく資金の下支え）、ワイド◎○◎▲に各2,000円、馬連◎○ 1,500、三連複 1,500。"""
+    pool = {(c["type"], c["numbers"]): c for c in _fuku_pool(ctx, m)}
+    a, b, c3 = m["ranked"][:3]
+    w = {("fukusho", (a,)): 3000, ("wide", tuple(sorted((a, b)))): 2000, ("wide", tuple(sorted((a, c3)))): 2000,
+         ("umaren", tuple(sorted((a, b)))): 1500, ("fuku3", tuple(sorted((a, b, c3)))): 1500}
+    return [Ticket(k[0], k[1], v) for k, v in w.items() if k in pool]
+
+
+REGISTRY["V1_FUKU"] = (s_v1_fuku, "V1の単勝◎→複勝◎（金額はV1のまま）")
+REGISTRY["FUKU_TIER"] = (s_fuku_tier, "◎複勝3000＋ワイド2000×2＋馬連1500＋三連複1500（階層配分）")
+for _m in ("equal", "ev_prop", "kelly_half"):
+    REGISTRY[f"FUKU_{_m}"] = (make_fuku(_m), f"◎複勝＋ワイド＋馬連＋三連複の6点を {_m} で配分")
+
 
 def build(name: str, ctx: dict, m: dict) -> list[Ticket]:
     raw = REGISTRY[name][0](ctx, m)
