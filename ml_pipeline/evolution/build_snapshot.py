@@ -3,7 +3,7 @@
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from class_level import class_level_of  # noqa: E402
+from class_level import class_level_of, class_level_policy_b  # noqa: E402
 from collections import defaultdict
 src, dst = sys.argv[1], sys.argv[2]
 CLASS_V2 = "--class-level-v2" in sys.argv  # AF-EVO-FEAT-CLASS-01: 修正版（既定値の代わりに欠損フラグ）
@@ -28,7 +28,8 @@ for r in items:
         jk = jockey[str(h.get("jockey_id"))]; tr = trainer[str(h.get("trainer_id"))]
         horses.append({"horse_id": hid, "place_rate_3": place,
                        "features": {"recent_form": sum(recent) / len(recent) if recent else 0.0,
-                                    "class_level": (class_level_of(r)["value"] if CLASS_V2 else GRADE.get(r.get("grade") or "", 0.3)),
+                                    **({k: v for k, v in class_level_policy_b(r).items()} if CLASS_V2
+                                       else {"class_level": GRADE.get(r.get("grade") or "", 0.3)}),
                                     "jockey_rate": jk[0] / jk[1] if jk[1] else 0.0,
                                     "trainer_rate": tr[0] / tr[1] if tr[1] else 0.0},
                        "finish_position": h["finish_position"]})
@@ -40,5 +41,5 @@ for r in items:
         hid = str(h["horse_id"]); horse_hist[hid].append((h["finish_position"], n))
         jk = jockey[str(h.get("jockey_id"))]; jk[1] += 1; jk[0] += h["finish_position"] <= 3
         tr = trainer[str(h.get("trainer_id"))]; tr[1] += 1; tr[0] += h["finish_position"] <= 3
-json.dump({"snapshot_id": "release-exploration-cutoff-2025-10-01" + ("-classv2" if CLASS_V2 else ""), "races": out}, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
+json.dump({"snapshot_id": "release-exploration-cutoff-2025-10-01" + ("-classv2-B" if CLASS_V2 else ""), "races": out}, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
 print("races", len(out))

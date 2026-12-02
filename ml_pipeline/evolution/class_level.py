@@ -28,6 +28,18 @@ def class_level_of(race: dict) -> dict:
     return {"value": None, "source": "none", "missing": True}
 
 
+DEFAULT_FILL = 0.3  # 方針B（参謀判断・本線）: 欠損は中立値 0.3 で埋める（既定値使用の宣言は台帳の仮説定義に明記）
+
+
+def class_level_policy_b(race: dict) -> dict:
+    """方針B（本線）: 欠損は DEFAULT_FILL で埋め、欠損フラグを独立した特徴として返す。
+    全 9,367 レースで評価する第2世代の比較（市場ベースライン 1.9012 と同一集合）に使う。"""
+    info = class_level_of(race)
+    if info["missing"]:
+        return {"class_level": DEFAULT_FILL, "class_level_missing": 1.0}
+    return {"class_level": info["value"], "class_level_missing": 0.0}
+
+
 def coverage(races: list[dict]) -> dict:
     """充足率の内訳（スナップショット作成前の検査用）。"""
     n = len(races)
@@ -48,6 +60,10 @@ def selftest() -> None:
     assert class_level_of({"grade": None, "class_level": "不明な値"})["missing"] is True, "未知の値は欠損扱い"
     cov = coverage([{"grade": "G3"}, {"class_level": "新馬"}, {}, {"grade": None, "class_level": None}])
     assert cov["counts"] == {"grade": 1, "class_level": 1, "none": 2} and abs(cov["fill_rate"] - 0.5) < 1e-12
+    b = class_level_policy_b({"grade": None, "class_level": None})
+    assert b == {"class_level": 0.3, "class_level_missing": 1.0}, "方針B: 欠損は0.3＋欠損フラグ"
+    b = class_level_policy_b({"grade": "G2", "class_level": None})
+    assert b == {"class_level": 0.8, "class_level_missing": 0.0}, "方針B: 充足時はフラグ0"
     print("class_level.py 自己テストOK")
 
 
