@@ -566,7 +566,7 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
    - 馬単位: ◎の勝率 23.1%、3着内率 51.1%。予測確率が低めに偏る（0.10〜0.20 帯で実勝率が予測より高い）→ 温度（temperature）の変異が必要だが、現行の変異の種類に無い（spec 改定の承認待ち）。
    - 第2世代の変異案: G2-A（turf +0.10）、G2-B（dirt +0.10）、G2-C（jockey_rate ×1.10）、G2-D（class_level ×0.90、探索用）。
    - 解析スクリプト: ml_pipeline/evolution/analysis_gen1_race.py / analysis_gen1_horse.py（入力パスは /tmp を前提。再現用）。
-4. Gemini 回収分の台帳登録（ledger.py の検証を通過、台帳 81 件）
+4. Gemini 回収分の台帳登録: **取り下げ**（参謀が登録を担当するため、本 PR からは台帳に一切触れない。前回の登録分は PR 内で取り消し済み）。以下は参謀への引き継ぎ用の候補内容（登録は未実施）。
    - AF-GM-EFF-01: 市場確率オフセットの残差学習（半強度情報の非効率ポケット）。出典 https://gemini.google.com/app/415d76737a78a037
    - AF-GM-WT-01: 馬体重増減の逆U字（±4kg ピーク）。出典 https://gemini.google.com/app/f437dc366dfecd53
    - AF-GM-WGT-01: 斤量 1kg ≒ 0.06〜0.07秒（俗説は過大）。出典 https://gemini.google.com/app/ad7604fc69a72f81
