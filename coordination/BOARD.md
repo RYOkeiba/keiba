@@ -562,3 +562,6 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
 - スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+
+
+task=T-025 claim=cx scope=B1停止照合
