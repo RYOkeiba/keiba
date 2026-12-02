@@ -556,3 +556,28 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
 - 注意: AF-FIXED-V1-B1 が2件あるのは、B1 同期の遷移レコード（preregistered → killed、ledger_sync の仕様どおり）。重複ではない。
 - 台帳の件数: 78 → 84。
+
+## 2026-12-03 夜間サイクル: 市場ベースラインの結合・第2世代設計の確定・特徴量の棚卸し — Claude Code
+1. 市場ベースライン（評価専用。スクリプト: ml_pipeline/evolution/market_baseline.py）
+   - 確定オッズ proxy: alpha-factory-data-v1 の horses[].odds（確定単勝オッズ。B1 と同じ historical_final_odds_proxy。ライブ値ではない）。
+   - 結合キー: race_id（スナップショット）と horse_id（Release の horses[].horse_id）。
+   - 定義: p_i = (1/odds_i) / Σ_j(1/odds_j)（控除率は正規化で除去）。勝者の −log p_i を平均。
+   - 欠損: 全馬の odds が正で揃わないレース 0件。同着（勝馬2頭以上）0件。対象 9,367 レース（スナップショットと一致）。
+   - 結果: **市場ベースライン 1.9012**。
+   - 第1世代との比較（同じ 9,367 レース）: ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。一様予想 2.5863。市場との差は最良個体で約 0.585。
+   - 評価専用: 特徴量・予想入力には使わない（不変条件）。
+2. 第2世代の設計（spec: coordination/specs/evolution-gen2-proposal.md 6節）
+   - 変異は実在する特徴量に限定: recent_form / class_level / jockey_rate / trainer_rate（place_rate_3 はレーティングの重みに入らないため対象外）。
+   - 存在しない特徴量（speed_index / distance_fit / course_fit / pace_fit / weight_change）への変異は現スナップショットで無効（同値 2.4930）→ 変異対象から除外（判断記録: monitor/public/loop/decisions.jsonl）。
+   - PR #182 からの差分: G2-D を class_level ×0.90 から **recent_form ×1.10（探索用）に変更**（class_level は欠陥のため変異効果が出ない）。
+3. 特徴量の棚卸し（Release の充足率を実測、探索側 9,381 レース・129,110 頭）
+   - 補える特徴量（候補として台帳登録。stage=candidate、status=proposed。市場情報は使わない）:
+     - AF-EVO-FEAT-WT-01: 馬体重（99.8%）・増減（99.8%）・斤量（100%）。発走前に確定する情報。
+     - AF-EVO-FEAT-BASIC-01: 枠（100%）・年齢（100%）・性別（100%）。
+     - AF-EVO-FEAT-FIT-01: 距離適性・コース適性（過去の3着内率、当該レースより前のみ）。距離（96.4%）・コース（96.4%）。
+     - AF-EVO-FEAT-SPEED-01: スピード指数（過去の time_diff_sec 平均、99.1%）。
+     - AF-EVO-FEAT-L3F-01: 上がり3ハロン指数（過去の last_3f_sec、99.1%）。
+     - AF-EVO-FEAT-PACE-01: 脚質（過去の通過順位、99.5%）。
+   - 欠陥（修正を候補登録）: AF-EVO-FEAT-CLASS-01: 現スナップショットの class_level は grade（充足率4%）由来で既定値 0.3 が大半。Release の class_level（充足率 53.6%）で修正する。
+   - 補えないもの: 調教・血統・馬場の細かい情報（データ源に無い）。
+4. 台帳: experiments.jsonl に7件追加（ledger.append、検証通過）。総件数 91（Gemini 6件は PR #183 の分を含む）。
