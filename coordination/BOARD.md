@@ -556,3 +556,9 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
 - 注意: AF-FIXED-V1-B1 が2件あるのは、B1 同期の遷移レコード（preregistered → killed、ledger_sync の仕様どおり）。重複ではない。
 - 台帳の件数: 78 → 84。
+## 2026-12-02 第1世代の台帳記録（評価ハーネス初回実行の正式記録）— Claude Code
+- 台帳: `ml_pipeline/evolution/ledger_gen1.jsonl`（10個体、個体ごとに1行）。per_race（9,367件）は容量のため本体に入れず、sha256 で追跡（per_race_sha256）。元の詳細（約12MB）はローカル保管。
+- 結果（対数損失、低いほど良い）: ind-05 2.4867（最良）、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
+- 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
+- スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
+- usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
