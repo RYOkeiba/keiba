@@ -295,12 +295,13 @@ if __name__ == "__main__":
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "status": "仮想運用・暫定（実際の馬券購入ではない。改善効果は断定しない）",
         "universe": f"JRA G1〜G3 平地 {len(records)}レース（Release alpha-factory-data-v1、2023-01〜2025-12）",
-        "payout_coverage": f"払戻あり {len(records) - sum(1 for r in records if r['race_id'] not in payouts or 'error' in payouts[r['race_id']])}/{len(records)}",
+        "payout_coverage": f"評価窓 {result['evaluated_races']}/{result['evaluated_races'] + len(result['skipped'])}レースで払戻あり（学習期間のレースは払戻を使わないため取得していない）",
         "constraints": {"race_budget": BUDGET, "unit": 100, "skip": "不可（全レース購入）", "bankroll0": BANKROLL0, "chase": "禁止"},
         "assumptions": ["印は確率モデル上位5頭の市場印（代理）。実際のAI印は9レース分のみで、この規模の検証に使えない",
                         "勝率の元は確定単勝オッズ（発走前の取得時刻は未検証）。確定払戻は精算専用",
                         "組合せの発走前オッズは無いため、期待値は単勝由来の推定。精算は実払戻",
-                        "評価はウォークフォワード5窓（学習24か月・評価3か月）の評価期間のみ。標本が小さく、信頼区間は広い"],
+                        "評価はウォークフォワード5窓（学習24か月・評価3か月）の評価期間のみ。標本が小さく、信頼区間は広い",
+                        "較正したモデルの確率は市場と大きく違わず、期待値が1を超える買い目が少ない。ケリー系は期待値が全て負のため最低額(1,000円)購入にフォールバックし、3種が同一になる。期待値選別も閾値未達が多く EV上位3点にフォールバックする（件数は戦略ごとの ev_fallback_races）"],
     }
     Path(a.out).mkdir(parents=True, exist_ok=True)
     (Path(a.out) / "strategy_backtest.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
