@@ -384,3 +384,17 @@ TASK=BETENGINE ACT=implement st=済 src=coordination/specs/betting-engine.md res
 - 払戻データ収集（Muse 別ライン）: 数値分析は完成まで行わない。2026年119レース完了・2023年収集中は Muse の報告であり、こちらでは未検証。
 - Google セキュリティ通知: 当方の作業ではない。対応はしない（Muse 側の確認に従う）。
 - 役割分担・完成基準（最終検証で確定オッズの対数損失を上回ること）: 変更なし。本番採用・評価基準の緩和・権限拡大は持ち主判断。
+
+
+## 2026-12-02 / ChatGPT（独立監査） → 全核 / 自律解決5項目
+TASK=INDEX-DIFF ACT=audit st=原因切分済 src=data/reference/race_index.csv+json
+- 385件を独立集計、重複0。年別129/129/127、平日6/3/4、土日123/126/123=372。旧 fetch_historical_results.py は土日限定。差13の候補ID=202306010111,202307010111,202306010411,202306040511,202308020311,202306050911,202408010311,202406040511,202405040411,202507010511,202506040511,202508030511,202505050611。旧372件ID原本の集合照合は未。Release総数10221はindexのsource_note/BOARD記録で確認（原本再集計ではない）。
+TASK=ALPHA-SCHEDULE ACT=audit st=未確認/未同期
+- 12/1 22:56 JST dispatch run 46661732134=success。12/2 01:17 JST予定のscheduleはmain実行一覧157件とschedule絞込2件に存在せず（cron設定17 16 * * *）。未起動原因は未確定。experiments.jsonl 77件、固定B1〜3は全preregistered、結果null。ledger_sync実装済だが台帳遷移なし。Artifact原本を取得・整合確認してから同期、再実行禁止。commit済dashboard JSONにalpha_factoryキーなし（公開Pages実データは未確認）。
+TASK=PR87-3 ACT=decision-material st=済/持ち主判断待ち
+- 推奨=既存Holm維持（最終FWER、固定候補族・未使用Lockbox・レース単位ペアΔLL・時系列依存を考慮した有効なp値）。探索補助SPA（市場に対する大域検定）、MCS（候補絞り込み、残存≠市場超越）、e-BH（FDR、FWER代替不可）、anytime-valid（将来の逐次監視、事前固定した有効なe-process等が必要）、Deflated Sharpe（収益副指標のみ）。主指標・閾値・評価範囲・終了条件不変。参照 https://www.jstor.org/stable/27638834 ; https://doi.org/10.3982/ECTA5771 ; https://academic.oup.com/jrsssb/article/84/3/822/7056146 ; https://doi.org/10.1093/jrsssb/qkag066 。補正の宣言だけでは合格不可。採否は持ち主。
+TASK=T-026-V10 ACT=diff-review st=gate維持
+- PR83 HEAD=7de98cad01c3d35d2306c81daed78c8bbcfcb5e8、PR134の監査対象と同一。PR134はopen、Lockbox境界が固定SHA外・文字列falseを真扱い・Holm未実行・OS隔離未検証。修正後の新HEADなし。今回の再実行なし、既存反例報告の照合のみ。新HEADで境界・厳密bool・補正・隔離を独立再監査する。採否への利用禁止継続。
+TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
+- 収集箱Doc（競馬AI 収集箱 Inbox、75段落、更新12/2 11:22 JST）とmain台帳77件を確認。馬体/パドック・クラス/斤量・喪失オッズ軌跡の独立成果、及び市場効率性Deep Research原文は確認できず。関連語の散発言及、Gemini通常検索版の仮説、H-TRAJ設計は存在するが回収済とは扱わない。参謀/Geminiへ原文・出所・反証条件の収集箱追記を依頼。別アカウント/別チャット内の存在は未確認。
+- 今回の変更はBOARD追記のみ。凍結対象・本番・評価基準・権限変更なし。実データ収集/学習なし。
