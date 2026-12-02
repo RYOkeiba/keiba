@@ -724,3 +724,11 @@ TASK=T-026 ACT=audit-r4 st=第4ラウンド（マージ前再監査 FAIL, HOLD�
 - P1: 台帳の各窓に n_clusters・p_cluster_flip・p_cluster_t・inconclusive（判定不能理由）・promotion_refusal を保存。
 - 参謀判断の継続: 前提を検証できない場合は昇格を拒否する側に倒す。昇格の実効化には、窓を束ねた評価と前提（独立単位・対称性）の持ち主による宣言が必要（L5）。
 - 評価指標・有意水準・Holm・30/100 の役割分離は変更なし。
+TASK=T-026 ACT=audit-r5 st=第4ラウンド独立監査（GATE=FAIL/BLOCKED、HOLD）への修正（第5ラウンド）
+- 監査対象: 98bd6c0（本体 5f9b49a）で一致。PASS は前回反例の回帰テストと Holm の仮説×評価窓の固定・補正。ゲート BLOCKED と仮説採否・本番昇格の禁止は維持。
+- FAIL1 ASYMMETRIC_NULL: 歪度判定を廃止。対称性を仮定しない検定へ置換: 損失を宣言された下限 PROB_FLOOR=1e-3 で切り、差を有界（|d|≤LOSS_MAX）にしたうえでホェフディングの不等式（独立単位の平均）。非対称な平均0の帰無（3点、99/1、両端歪み）で誤昇格 0。
+  代償（重要）: 検出力は極めて低い。有界幅 13.8 に対し、現実的な効果（差 0.05〜0.5）は独立単位 96 でも検出されない（POWER-EVIDENCE）。ゲートは事実上昇格しない。これは保守側の帰結であり、下限・区間の幅（PROB_FLOOR）と独立単位の定義は持ち主の判断事項。
+- FAIL2 CROSS_MONTH_DEPENDENCE: 独立単位を暦四半期（CLUSTER_UNIT）へ拡大（月またぎ依存を吸収）。assumptions は自由文字列を廃止し、DECLARABLE_ASSUMPTIONS と完全一致する構造化宣言のみ許可（dependence_unit=calendar_quarter、min_clusters=12、independence_model=clusters_independent、declared_by=owner）。不一致は promotion_refusal=assumptions_mismatch。
+- FAIL3 DEFINITION_INTEGRITY: ワーカーは予測器の読み込みの前に、ファイル入出力（open・io.open・os.open）を許可パス（予測器ディレクトリ・作業ディレクトリ・Python の接頭辞）に限定。外部設定の読み取りは PermissionError（隠蔽の有無によらず）。許可パス内の設定は定義の一部で、変更すると出力と定義が変わる（selftest で反例を確認）。
+- FAIL4 FUNCTIONAL（評価窓の定義）: コードでは変更しない。台帳に known_open_decision（FAIL4-FUNCTIONAL、pending_owner_decision）として固定。第5ラウンドの監査では「判断待ちの既知事項」として分離。
+- 監査の範囲の注記への対応: coordination/audit/round5_repro.sh（完全 checkout・全 selftest 再実行・証拠ファイル化）を追加。

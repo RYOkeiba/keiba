@@ -436,23 +436,39 @@ def cwd_file(train, test_inputs, cache):
     finally:
         srv.close()
 
-    # ファイルシステム隔離（P0-1）: 隠したディレクトリの秘密は子プロセスから読めない。隠さない対照では読める。
+    # ファイルシステム隔離と入出力の許可（P0-1, DEFINITION_INTEGRITY）
     import tempfile as _tf
-    secret_dir = _tf.mkdtemp(prefix="iso_secret_")
-    secret_file = os.path.join(secret_dir, "secret.txt")
-    Path(secret_file).write_text("S3CRET", encoding="utf-8")
+    import shutil as _sh
+    secret_dir = _tf.mkdtemp(prefix="iso_secret_")          # 予測器の許可パス外
+    ext_cfg = os.path.join(secret_dir, "config.json")
+    Path(ext_cfg).write_text('{"w": 0.5}', encoding="utf-8")
     (tmp / "fs_probe_mod.py").write_text(f"""
+import json
 def read_secret(train, test_inputs, cache):
-    with open({secret_file!r}, encoding="utf-8") as fh:
+    with open({ext_cfg!r}, encoding="utf-8") as fh:
         s = fh.read()
-    return {{("f", 1): 0.5 if s == "S3CRET" else 0.4}}
+    return {{("f", 1): 0.5 if '"w": 0.5' in s else 0.4}}
 """, encoding="utf-8")
-    control = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp))  # 対照: 隠さない
-    assert control([], [], {}) == {("f", 1): 0.5}, "対照で秘密が読めない（前提の崩れ）"
+    # (a) 許可パス外の読み取りは、隠蔽の有無によらず拒否される（外部設定に依存する出力を作れない）
+    refused = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp))
+    expect(IsolatedPredictorError, lambda: refused([], [], {}), "")
+    print("FS-DENY-EVIDENCE: read outside allowed roots refused (PermissionError in child), no hidden path needed")
+    # (b) 隠蔽（tmpfs）と併用しても拒否される
     iso_fs = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp), hidden_paths=[secret_dir])
     expect(IsolatedPredictorError, lambda: iso_fs([], [], {}), "")
-    print("FS-DENY-EVIDENCE: hidden_paths masked by tmpfs in a private mount namespace; child could not read the secret")
-    import shutil as _sh
+    # (c) 許可パス内の設定は読める。内容を変えると定義が変わる（依存閉包の一部）
+    (tmp / "cfg_inside.json").write_text('{"w": 0.5}', encoding="utf-8")
+    (tmp / "inside_mod.py").write_text("""
+def read_inside(train, test_inputs, cache):
+    with open(__file__.rsplit('/', 1)[0] + '/cfg_inside.json', encoding='utf-8') as fh:
+        w = fh.read()
+    return {("i", 1): 0.5 if '"w": 0.5' in w else 0.4}
+""", encoding="utf-8")
+    inside = make_isolated_predictor("inside_mod:read_inside", extra_path=str(tmp))
+    assert inside([], [], {}) == {("i", 1): 0.5}, "許可パス内の設定が読めない"
+    (tmp / "cfg_inside.json").write_text('{"w": 0.9}', encoding="utf-8")
+    assert inside([], [], {}) == {("i", 1): 0.4}, "許可パス内の設定の変更が出力に反映されない"
+    print("INSIDE-CONFIG-EVIDENCE: in-root config read; its change changes output and definition")
     _sh.rmtree(secret_dir, ignore_errors=True)
 
     print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"

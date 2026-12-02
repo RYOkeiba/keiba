@@ -39,6 +39,9 @@ JST = timezone(timedelta(hours=9))
 LEDGER_PATH = Path(__file__).resolve().parent / "alpha_factory" / "backtest_runs.jsonl"
 CORRECTION_METHODS = {"none", "holm", "bh", "e-bh", "spa", "mcs"}
 IMPLEMENTED_CORRECTIONS = {"holm", "none"}  # 実際に処理を持つ方式のみ（宣言と処理の一致保証）
+# 昇格の前提の唯一の構造化宣言。独立単位は暦四半期（月またぎの依存を吸収）、独立性はクラスタ間で仮定し、判定の下限数を固定する。
+DECLARABLE_ASSUMPTIONS = {"dependence_unit": "calendar_quarter", "min_clusters": 12,
+                          "independence_model": "clusters_independent", "declared_by": "owner"}
 
 
 class LeakError(ValueError):
@@ -73,10 +76,9 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
     if correction_method is not None and correction_method not in CORRECTION_METHODS:
         raise ValueError(f"未知の補正方法: {correction_method}")
     if assumptions is not None:
-        # 昇格の前提（独立単位・対称性）の宣言。仕様 SHA に固定する。宣言が無ければ昇格は拒否される（保守側）。
-        if (type(assumptions) is not dict or set(assumptions) != {"dependence_unit", "symmetry", "declared_by"}
-                or any(type(v) is not str or not v.strip() for v in assumptions.values())):
-            raise ValueError("assumptions は dependence_unit・symmetry・declared_by（空でない文字列）を持つ dict に限る")
+        # 昇格の前提の宣言（構造化・機械検証）。自由文字列は不可。許される宣言は1種類のみ（DECLARABLE_ASSUMPTIONS）。
+        if assumptions != DECLARABLE_ASSUMPTIONS:
+            raise ValueError("assumptions は DECLARABLE_ASSUMPTIONS と完全一致する構造化宣言に限る（自由記述・別の独立単位は拒否）")
     if type(allow_post_time_as_result_proxy) is not bool:
         raise TypeError("allow_post_time_as_result_proxy は bool 型のみ（文字列 'false' 等は真扱いしない）")
     if lockbox_start is not None:
@@ -554,6 +556,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 refusal = "assumptions_undeclared (独立単位・対称性の前提が宣言されていない)"
             elif st.get("inconclusive"):
                 refusal = f"inconclusive: {st['inconclusive']}"
+            elif spec.get("assumptions") != DECLARABLE_ASSUMPTIONS:
+                refusal = "assumptions_mismatch"
             st["promotion_refusal"] = refusal
             st["promotion_pass"] = (refusal is None and promotion_gate(
                 results[h][w]["race_ids"], st["mean_diff_model_minus_market"], st["ci95"][1], float(p_adj)))
