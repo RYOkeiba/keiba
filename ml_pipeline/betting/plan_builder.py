@@ -44,5 +44,33 @@ def selftest() -> None:
     print("plan_builder.py 自己テストOK（金額・100円単位・単一的中での元本超え）")
 
 
+# 標準買い目 案F（ワイド梯子。持ち主発令 2026-12-02）。印は◎○▲★の4頭、1レース10,000円、全てワイド5点。
+LADDER_F = (("◎", "○", 3000), ("◎", "▲", 2500), ("◎", "★", 2000), ("○", "▲", 1500), ("▲", "★", 1000))
+
+
+def build_plan_ladder(marks: dict, locked_at: str = "") -> dict:
+    """案Fの買い目。marks = {'◎','○','▲','★'}（各1頭の馬番）。★が無ければ購入しない（見送り不可の規則）。"""
+    need = ("◎", "○", "▲", "★")
+    if any(not isinstance(marks.get(k), int) or marks[k] <= 0 for k in need) or len({marks[k] for k in need}) != 4:
+        raise ValueError("案F: 印（◎○▲★）が各1頭の正の馬番で揃っていない")
+    tickets = [{"type": "wide", "numbers": sorted([marks[a], marks[b]]), "amount": amt} for a, b, amt in LADDER_F]
+    assert sum(t["amount"] for t in tickets) == 10000
+    return {"locked_at": locked_at, "method": "LADDER_F", "tickets": tickets}
+
+
+def selftest_ladder() -> None:
+    plan = build_plan_ladder({"◎": 7, "○": 6, "▲": 12, "★": 16}, locked_at="t")
+    got = {(tuple(t["numbers"]), t["amount"]) for t in plan["tickets"]}
+    assert got == {((6, 7), 3000), ((7, 12), 2500), ((7, 16), 2000), ((6, 12), 1500), ((12, 16), 1000)}, got
+    assert sum(t["amount"] for t in plan["tickets"]) == 10000 and all(t["type"] == "wide" for t in plan["tickets"])
+    try:
+        build_plan_ladder({"◎": 7, "○": 6, "▲": 12})
+        raise AssertionError("★無しが受理された")
+    except ValueError:
+        pass
+    print("plan_builder.py 案Fの自己テストOK（5点・ワイドのみ・10,000円・★必須）")
+
+
 if __name__ == "__main__":
     selftest()
+    selftest_ladder()

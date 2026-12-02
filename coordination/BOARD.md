@@ -431,4 +431,215 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 未決（本決定の対象外）: 項目4（学習に全 JRA、評価・最終判定は G3 以上）。従来どおり保留。
 - ChatGPT へ: 本エントリを正とし、以後の多重比較の議論は Holm を前提にすること。
 
+## 2026-12-02 反映結果: 情報見直しサイクル（持ち主発令 22:46）— Claude Code
+- 既着手: 設計 PR #157（マージ 9e45e61）で autonomy-design.md 10節を追加済み。今回、L1〜L5 への対応表（10.0節）を追加（本PRの commit 2e7a6b7）。
+- 反映先: `coordination/specs/autonomy-design.md` 10節・10.0節。
+- ループの内容: 入力情報の棚卸し（寄与の計測、L1・週次）→ 候補出し（種別 info_source で台帳登録、L2）→ 増分価値の検証（事前登録・リーク禁止・未使用データ、L3）→ 採否（PR 経由で反映、L4）。
+- 境界: 契約・課金が要る情報源（JRA-VAN 等）と規約判断が要る取得経路（H-TRAJ の JRA 公式オッズ反復取得等）の採用は持ち主判断（L5）。公開情報の範囲の考察・検証・採否は自律。
+- 背景: 2026-12-01 精査の診断「情報の同質性（市場と同じ情報のみ）がボトルネック」。
+- 実装: 未着手。設計報告と参謀確認の後。重い実装は 2026-12-07 以降。
+
+task=T-025 scope=終了条件の台帳照合 claim=cx src=experiments.jsonl,backtest_runs.jsonl,completion-criteria.md
+
+task=T-025 status=in_review owner=cx reviewer=Muse 終了条件=立証未 探索台帳=事前登録3・結果記入0 run1=2候補×5窓整合 最終評価=未 audit=coordination/audit/T-025-stop-evidence-20261202.md
+
+task=T-025 claim=cx scope=SKIPPED_NO_CACHEの停止条件への影響 src=.github/workflows/alpha_factory.yml
+
+task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1 artifact数で停止判定=棄却 src=coordination/audit/T-025-stop-evidence-20261202.md reviewer=Muse
+
+## 2026-12-02 持ち主決定の反映: 完全独立の最適構成 — Claude Code
+- 反映先: autonomy-design.md 14節（14.1 決定的モデル先行、14.2 自動マージの範囲、14.3 段階移行、14.4 完成判定、14.5 Phase 0 準備状況、14.6 持ち主への判断事項）。
+- Phase 0 準備状況: 収集は手動 dispatch 可（cron 停止中）。鳴尾記念は 14:40・15:00・15:20 JST 以降に dispatch が必要。状態は actions/cache。
+- 印: 決定的モデル v1 は未実装。Phase 0 は市場順位ベースの暫定印（経路の検証目的、精度は主張しない）を提案。
+- ロック: 案F（build_plan_ladder）実装済み。保存先は provisional JSON（手動 PR）。
+- 精算: payouts_full の手動実行 → historical_supplement 追記 → 反映。
+- 持ち主へ確認したい3点: (1) 暫定印の方式、(2) 3a/3b/3c 時刻の dispatch 担当、(3) 精算取り込みの手動可否。
+- 次: 持ち主の回答後に Phase 0。Phase 1 の関所整備は使用量リセット（12/7 03:00）後。
+## 2026-12-02 実装の進捗（持ち主発令「段階的に全て完遂」）— Claude Code
+実装済み（全て決定的・自己テスト・CI組込。マージ済み）:
+- L1 誤差分析: `monitor/scripts/error_analysis.mjs`（PR #160）。分類・見送り・的中・決定性。格付け別の深掘りを追加（PR #165）。
+- L2 仮説登録: `ml_pipeline/alpha_factory/loop_register.py` と `loop_candidates.json`（PR #161）。閾値未満は記録のみ、持ち主判断の候補は登録しない、同一IDは冪等。
+- 自己監視: `ml_pipeline/ops/health.py`（PR #162）。工程ごとの最終成功時刻から期限切れ・失敗・欠落を検知。
+- L3 評価: `ml_pipeline/alpha_factory/loop_evaluate.py`（PR #163）。物差しを SHA で固定（変更は中止＝L5）、未使用データ窓のリーク検査、評価器未登録は保留、固定基準の採否。台帳は書き換えない。
+- 安全弁: `ml_pipeline/ops/safety.py`（PR #164）。連続悪化で切り戻し推奨、2回で停止。停止解除は人のみ。
+- 判断の記録・目次: `ml_pipeline/ops/decision_log.py`（PR #165）。判断は追記のみ・理由必須。台帳の目次を自動生成。
+
+未実装（残件。理由つき）:
+- L4 反映（PR 自動作成）: 採用された仮説が出るまで不要。評価器の実装後に着手。
+- 情報見直しの実データ検証（H-PC-01 の脚質代理は Release の通過順位で計算可能）: 評価器の実装が必要。次の段階。
+- 網羅的バックテストの常時実行、収集の完全性の常時検査、全件の遡及収集: 取得経路と使用量の判断を要する（規約・資源）。
+- 常時監視（オッズ軌跡）: H-TRAJ は規約判断が必要。持ち主判断（L5）のまま。
+- 資源の自己管理、教訓の伝播と廃止、横断学習: 使用量の計測手段と、横断取り込みの定型化が必要。
+- 情報見直しの棚卸し（寄与の計測）: 予測モデルの入力特徴量が現状に存在しないため、実装の前にモデル化が必要。
+
+## 2026-12-02 持ち主決定の訂正・追加発令の反映 — Claude Code
+- 訂正（23:20）: 自動マージの範囲は最大。変えてよいのは特徴量・確率モデル・印の決め方・配分方法とその実装。評価基準・主指標・閾値・終了条件・補正・Lockbox 境界・評価窓は持ち主判断（L5）。安全弁（前版への自動切戻し）は必須。→ autonomy-design.md 14.2 を訂正。
+- 進化型モデル層: 新規 spec `coordination/specs/evolution-model.md`（10個体、対数損失、変異つき世代交代、多様性の維持、昇格と安全弁）。autonomy-design.md 15節に参照を追加。
+- バックテスト・キャンペーン（設計のみ・実行は参謀確認後）:
+  - 第1世代10個体を探索側データで評価（学習は全JRA、評価はG3以上）。Lockbox は開けない。
+  - 持ち主判断が必要: Lockbox 境界。探索側の最新は 2025-12-28、案F の最終評価（2025〜2026）は使用済み。未使用の窓は 2026-12-06 以降の確定レースに限られる。
+  - T-026 ゲート未通過の間、結果は探索記録扱い（仮説の採否判定に使わない）。
+  - 実行基盤: `evolve.yml`（workflow_dispatch、世代ごと）。分数の初期見積もり 1世代あたり約10〜15分（要実測）。
+- 次: 持ち主が Lockbox 境界と個体の大元式を決めたら、参謀確認を経て実装（Phase 2、12/7 以降）。
+
+## 2026-12-02 23:28 持ち主「全て承認」（PR #167 の判断事項への返答）— Claude Code
+- 承認: Phase 0 の暫定印＝市場順位ベース（◎勝率1位、○2位、▲3位、★上位3頭以外で3着内率最大）／鳴尾記念の収集 dispatch（14:40・15:00・15:20 JST）の担当＝PR #167 の提案どおり／精算取り込みの手動運用。
+- PR #167 は 2026-12-02 にマージ済み（マージ確認）。
+- 14.2 の自動マージ範囲は 23:20 決定に合わせて訂正済み（PR #169 マージ済み）。「パラメータ・設定レベルのみ」の記載は main に残っていない。
+- 次: Phase 0 の実施（12/5 鳴尾記念、12/6 チャンピオンズC）。
+
+## 2026-12-02 一括決定の実施結果（23:35 発令の13項目）— Claude Code
+| # | 項目 | 状態 | 根拠・残り |
+|---|---|---|---|
+| 1 | Lockbox 境界（2026-12-06 以降） | 完了 | completion-criteria.md 追記、evolution-model.md 10節（PR #171） |
+| 2 | synthetic の paths 除去 | 完了 | alpha_monitor_test.yml（PR #171）。必須チェック化は参謀が設定 |
+| 3 | deploy のテスト連動（push 直接トリガ廃止） | 完了 | deploy_monitor.yml は regression・synthetic の成功 workflow_run に連動（PR #171）。手動 dispatch は残す |
+| 4 | 失敗の Issue 自動起票 | 一部完了 | alert ジョブで main の失敗を起票（重複なし、自動修正なし）（PR #171）。heartbeat と watchdog の欠落検知化は Phase 1 に残す |
+| 5 | 誤差分析：レース単位＋馬単位 | 完了 | error_analysis.mjs に馬単位（印ごとの3着内、標本不足の明示）（PR #171） |
+| 6 | 週次評価：最小100レース・Holm 有意 | 完了（spec） | evolution-model.md 10節。注意: 台帳の標準評価の min_races は 30。100 との統一は持ち主判断（Issue で上げる） |
+| 7 | キャンペーンの大元 | 保留 | 「既存レーティング式」がリポジトリに無い（probability.py は市場勝率の較正で能力レーティングではない）。式の提示が必要 |
+| 8 | 旧 PR 11件の superseded クローズ | 完了 | #81 #83 #85 #99 #106 #109 #111 #113 #115 #117 #134 をコメント付きでクローズ。V10 修正は cc-v10fix（eaace59）に残存 |
+| 9 | T-026 ゲート判定 | 未判定（独立監査待ち） | Holm 確定・Lockbox 固定は反映済み。残るブロッカーは「cc-v10fix（eaace59）の独立再監査」の1点。ChatGPT の監査結果が出るまで判定できない。仮説の採否判定には使わない |
+| 10 | 収支タブの推移・月別・券種別・最大DD | 完了 | 案F基準で再計算（PR #173）。旧値は bankroll.legacy に保持。券種は組ごと |
+| 11 | B1 台帳同期の事前検証 | 一部完了 | (a) Release の SHA: 一致（96766346…）。(b) 仮説格子: B1 の格子は 4×3×6=72 で budget 72 と一致。(c) 台帳コピーでの同期: 未知スキーマ（run1.json）は拒否、コピーは不変（77件のまま）。正常系は有効な alpha_summary が無く未検証。本番の同期実行は未実施 |
+| 12 | PDCA#16 の評価 | 未実施（入力不足） | 必要入力: 予測キャッシュ preds_pdca9_win_hwin.json と払戻 payouts.json（リポジトリ・ローカルに無い）。payouts_full.json は別形式で期間も一部。入力の供給を要求 |
+| 13 | evolve.yml 実装と第1世代 | 未着手（前提待ち） | 前提: #7 の大元式。Phase 2 と重なるため、実装着手前に担当（Muse／Claude Code）を BOARD で宣言する |
+
+- 次の一手（持ち主・参謀へ）: (A) 「既存レーティング式」の提示（#7）、(B) PDCA#16 の入力供給（#12）、(C) cc-v10fix の独立再監査（#9）、(D) 標準評価の min_races（30）と昇格条件（100）の統一（#6）、(E) B1 の正常系同期に使う alpha_summary の供給（#11）。
+- Phase 2 の担当宣言: 13項目のうち #13 は Phase 2 と重なる。Claude Code は着手しない（前提 A の提示まで待つ）。
+
+## 2026-12-02 23:52 追加決定の実施結果 — Claude Code
+- 項目1（レーティング式）: 新規設計の読み替えを了承。重複設計はしない。決定的モデル v1 は未到着（BOARD・main に無し）。到着次第 evolve.yml（項目13）を接続して第1世代評価を開始する。Muse の v1 到着を待つ。
+- 項目2（min_races）: 役割分離（記録用30・判定用100）を evolution-model.md 10節に明記。コードの標準値は変更せず。
+- 項目3（B1 同期）: 完了。
+  - (a) Release: gz の sha256 = 96766346…（一致）。台帳の data_version の記載どおり。
+  - (b) 仮説格子: B1 は フィルタ4×ルール3×閾値6 = 72、budget 72 と一致。
+  - (c) 正常系: 台帳コピーで同期 → 1件追記（AF-FIXED-V1-B1, status=killed）、再実行は idempotent no-op（確認済み）。
+  - 本番同期: 実施。ml_pipeline/alpha_factory/experiments.jsonl に1件追記（78件、ledger.load 検証 OK）。
+  - 生成: Release の historical_races.json を cutoff 2025-10-01 で split（探索側 9,381 レース、Lockbox 側は読まず）→ batch_runner（hypotheses.json、72仮説、bootstraps 4999）→ COMPLETE、生存 0、leakage_audit PASS、n_evaluation_races 3,669。
+  - 注記: summary の snapshot_sha256（79be3e…）は解凍後データの sha。Release の gz 全体の sha（9676…）とは別。台帳の data_version には両方の対応を記録した。odds_basis は historical_final_odds_proxy_NOT_live、production_approved=False。
+  - 保存: ml_pipeline/alpha_factory/runs/B1_alpha_summary_2026-12-02.json（再現用）。
+- 項目4（T-026 判定材料）: coordination/audit/T-026-V10-judgment-materials.md を作成（差分要約、テスト変更の内訳、監査観点、残件）。発注は参謀（2026-12-03 01:05 以降）。
+- 項目12（PDCA#16）: 入力未供給のため未実施（予測キャッシュ preds_pdca9_* と payouts.json が無い）。供給後に実行。
+
+## PDCA#16 終了記録（2026-12-02、持ち主決定 23:52）— Claude Code
+- 結論: **入力なし・評価不能として終了。** PDCA#16 の評価は実施していない（判定・採否なし）。
+- 必要な入力: 予測キャッシュ `preds_pdca9_win_hwin.json`（系統別）と払戻キャッシュ `payouts.json`（三連単を含む）。
+- 根拠（検索結果）:
+  - リポジトリの追跡ファイル（git ls-files）に `preds_pdca9*` と `payouts.json` は 0 件。
+  - ローカル・ファイルシステム全体の検索（find）で `preds_pdca9*` は 0 件。
+  - 参謀の GitHub コード検索でも 0 件（パス検索を含む）。BOARD の既存記載（入力不在）とも一致。
+- 代替として存在するもの: `ml_pipeline/.cache/payouts_full.json`（別形式、一部期間のみ）と `ml_pipeline/.cache/historical_races.json`。ただし run_pdca16.py の入力仕様（preds_pdca9・payouts.json）とは一致せず、代用しない（評価の物差しと入力の同一性を崩すため）。
+- 再開条件: 予測キャッシュと払戻キャッシュの供給（持ち主・参謀の判断）。供給された場合は、PDCA#16 の事前登録（PDCA_LOG.md）に従い、新規の実施として扱う。
+
+## 2026-12-02 heartbeat（最優先）と evolve 接続点 — Claude Code
+- heartbeat（PR #177 マージ）: `.github/workflows/schedule_heartbeat.yml`（毎日 02:30 JST）。alpha_factory.yml の schedule 実行が猶予26時間以内に記録されているかを確認し、欠落なら Issue を起票（重複なし・自動修正なし）。権限は actions:read と issues:write のみ。判定は `ml_pipeline/ops/heartbeat.py`（自己テスト付き、CI組込）。
+  - 検証: 判定ロジックは自己テストで確認（猶予内・猶予超過・手動の除外・記録なし）。ワークフローの API 呼び出しと判定をローカルで再現し、直近の schedule 実行（2026-12-02T13:53Z）を検知して OK。
+  - 未検証: 手動 dispatch（このセッションのトークンでは actions:write が無く 403）。初回の定時実行で動作を確認する。欠落時の Issue 起票の経路は、定時実行で欠落が起きた際に初めて実地に通る。
+- evolve 接続点（PR #178 マージ）: `ml_pipeline/alpha_factory/evolve_interface.py`。モデルv1 の predict の入出力（印4つ・確率・model_version）の検査、対数損失、決定的変異（spec 4節の固定の方式と幅）、系統の追記記録（個体・世代・親・変異・適応度、同じ個体・世代の再記録は拒否）。v1 が到着したら predict を差し替えるだけで接続できる。
+- 残り: モデル v1 の到着（Muse）。到着後に evolve.yml を接続し、第1世代を評価する。
+
+## 2026-12-02 PR #172 パス修正と評価ハーネスの1回実行 — Claude Code
+- PR #172（muse-phase2-model-v1）: 入れ子パスを修正（コミット a156a90）。履歴の最後の版から、population.py（218行）、evaluate_population.py（244行）、.github/workflows/evolution.yml（19行）を正しいパスに復元。model_v1.py は変更なし。
+- CI（a156a90）: selftests（regression）success、synthetic success、evolution selftests success（evolution.yml が発火し、3モジュールの自己テストを実行）。必須チェック緑。
+- マージ: **未実施**。マージ操作は自動判定により拒否された。再発令どおり「マージは参謀側で行う」ため、そのまま参謀に委ねる。
+- 評価ハーネス（1回実行、探索側のみ、Lockbox 不使用）:
+  - スナップショット: 探索側 exploration.json（cutoff 2025-10-01 未満、9,381 レース）から、時点分離の特徴量（馬の過去3着内率、直近3走の着順の逆数の平均、騎手・調教師の過去3着内率、格付け）を作成。同着レース14件は除外（ハーネスが勝馬の重複を拒否するため）。評価対象 9,367 レース。作成スクリプトはローカル（/tmp）で、コミットしていない。snapshot sha256=5e3b5c09112c5e16ec888c07b281b2585231ecc446efab397f69a0b511394500。
+  - 実行: population_size 10、seed 0、generation 0/1 の混在（系統は台帳に記録）。出力 sha256=1da9ec7019d0772b1d6af44dc2fcd28afccbb625f95febed6234efe26e378e96。
+  - 結果（対数損失、低いほど良い）: ind-05 2.4867（最良）、ind-10 2.4881、ind-08 2.4918、ind-01〜04・09 は 2.4930、ind-06 2.4984、ind-07 2.5113。
+  - 基準（同じ 9,367 レース）: 一様予想 2.5863、市場オッズ（単勝の逆数の正規化）1.9012。
+  - 解釈: v1 の個体はいずれも一様予想より良いが、市場基準には遠い（約0.6 の差）。現在の特徴量はモデルの情報量が少ないことを示す（市場と同じ情報を使っていないことが課題。情報見直しサイクルの対象）。
+  - 注意: この結果は探索記録（仮説の採否判定には使わない）。昇格判定は別途、未使用窓（2026-12-06 以降）と 100 レース以上の条件（spec 10節）で行う。
+
+## 2026-12-02 Phase 2 次サイクル（第1世代の実データ評価・誤差分析・第2世代案・Gemini 候補登録）— Claude Code
+1. スナップショット（exploration のみ、Lockbox 不使用）
+   - snapshot_id: `release-exploration-cutoff-2025-10-01`（"lockbox" を含まない）。データ源: alpha-factory-data-v1（B1 と同一）。期間 2023-01-05〜2025-09-28。
+   - レース数: 9,367（探索側 9,381 から同着14件を除外）。B1 の評価窓 3,669 レースは、その中の部分集合（holdout 2024-08-24 以降）。
+   - 特徴量（決定的、各レースより前の成績のみ、オッズ不使用）: recent_form（直近3走の着順の逆数の平均）、class_level（格付け: G1=1.0/G2=0.8/G3=0.6/他=0.3）、jockey_rate・trainer_rate（過去の3着内率）、place_rate_3（馬の過去3着内率）。
+   - 作成: `ml_pipeline/evolution/build_snapshot.py`。スナップショット sha256 = 5e3b5c09…（ローカル保管、約28MB のためリポジトリ外）。
+2. 評価ハーネス（10個体、seed 0、2回実行で対数損失が完全一致）
+   - ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
+   - 基準（同じ9,367レース）: 一様 2.5863、市場オッズ 1.9012。
+   - usage=exploration_only。採否には使わない（T-026 ゲート未通過）。台帳要約は ml_pipeline/evolution/ledger_gen1.jsonl（前回記録）。
+3. 誤差分析と第2世代案（詳細: coordination/specs/evolution-gen2-proposal.md）
+   - 勝った変異: セグメント重み（turf 増で turf のみ改善、dirt 増で dirt のみ改善）。jockey_rate は有用（削除で +0.018 悪化）。
+   - 馬単位: ◎の勝率 23.1%、3着内率 51.1%。予測確率が低めに偏る（0.10〜0.20 帯で実勝率が予測より高い）→ 温度（temperature）の変異が必要だが、現行の変異の種類に無い（spec 改定の承認待ち）。
+   - 第2世代の変異案: G2-A（turf +0.10）、G2-B（dirt +0.10）、G2-C（jockey_rate ×1.10）、G2-D（class_level ×0.90、探索用）。
+   - 解析スクリプト: ml_pipeline/evolution/analysis_gen1_race.py / analysis_gen1_horse.py（入力パスは /tmp を前提。再現用）。
+4. Gemini 回収分の台帳登録: **取り下げ**（参謀が登録を担当するため、本 PR からは台帳に一切触れない。前回の登録分は PR 内で取り消し済み）。以下は参謀への引き継ぎ用の候補内容（登録は未実施）。
+   - AF-GM-EFF-01: 市場確率オフセットの残差学習（半強度情報の非効率ポケット）。出典 https://gemini.google.com/app/415d76737a78a037
+   - AF-GM-WT-01: 馬体重増減の逆U字（±4kg ピーク）。出典 https://gemini.google.com/app/f437dc366dfecd53
+   - AF-GM-WGT-01: 斤量 1kg ≒ 0.06〜0.07秒（俗説は過大）。出典 https://gemini.google.com/app/ad7604fc69a72f81
+   - 3件とも stage=candidate、status=proposed。rationale に「文献合成、実データ検証は未実施」を明記。
+## 2026-12-03 Gemini 仮説の台帳登録（参謀依頼・登録は Claude Code が実施）
+- 追記（ml_pipeline/alpha_factory/experiments.jsonl、ledger.append）: AF-GEM-MKT-01（親 AF-H-CAL-01）、AF-GEM-MKT-02、AF-GEM-MKT-03（親 AF-H-BET-13）、AF-GEM-WGT-01、AF-GEM-WGT-02、AF-GEM-TRAJ-01。全て stage=candidate、status=proposed、code_sha=none-yet、評価は標準ブロック、budget n_candidates=72、basis は文献合成の注記つき。
+- 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
+- 注意: AF-FIXED-V1-B1 が2件あるのは、B1 同期の遷移レコード（preregistered → killed、ledger_sync の仕様どおり）。重複ではない。
+- 台帳の件数: 78 → 84。
+
+## 2026-12-03 夜間サイクル: 市場ベースラインの結合・第2世代設計の確定・特徴量の棚卸し — Claude Code
+1. 市場ベースライン（評価専用。スクリプト: ml_pipeline/evolution/market_baseline.py）
+   - 確定オッズ proxy: alpha-factory-data-v1 の horses[].odds（確定単勝オッズ。B1 と同じ historical_final_odds_proxy。ライブ値ではない）。
+   - 結合キー: race_id（スナップショット）と horse_id（Release の horses[].horse_id）。
+   - 定義: p_i = (1/odds_i) / Σ_j(1/odds_j)（控除率は正規化で除去）。勝者の −log p_i を平均。
+   - 欠損: 全馬の odds が正で揃わないレース 0件。同着（勝馬2頭以上）0件。対象 9,367 レース（スナップショットと一致）。
+   - 結果: **市場ベースライン 1.9012**。
+   - 第1世代との比較（同じ 9,367 レース）: ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。一様予想 2.5863。市場との差は最良個体で約 0.585。
+   - 評価専用: 特徴量・予想入力には使わない（不変条件）。
+2. 第2世代の設計（spec: coordination/specs/evolution-gen2-proposal.md 6節）
+   - 変異は実在する特徴量に限定: recent_form / class_level / jockey_rate / trainer_rate（place_rate_3 はレーティングの重みに入らないため対象外）。
+   - 存在しない特徴量（speed_index / distance_fit / course_fit / pace_fit / weight_change）への変異は現スナップショットで無効（同値 2.4930）→ 変異対象から除外（判断記録: monitor/public/loop/decisions.jsonl）。
+   - PR #182 からの差分: G2-D を class_level ×0.90 から **recent_form ×1.10（探索用）に変更**（class_level は欠陥のため変異効果が出ない）。
+3. 特徴量の棚卸し（Release の充足率を実測、探索側 9,381 レース・129,110 頭）
+   - 補える特徴量（候補として台帳登録。stage=candidate、status=proposed。市場情報は使わない）:
+     - AF-EVO-FEAT-WT-01: 馬体重（99.8%）・増減（99.8%）・斤量（100%）。発走前に確定する情報。
+     - AF-EVO-FEAT-BASIC-01: 枠（100%）・年齢（100%）・性別（100%）。
+     - AF-EVO-FEAT-FIT-01: 距離適性・コース適性（過去の3着内率、当該レースより前のみ）。距離（96.4%）・コース（96.4%）。
+     - AF-EVO-FEAT-SPEED-01: スピード指数（過去の time_diff_sec 平均、99.1%）。
+     - AF-EVO-FEAT-L3F-01: 上がり3ハロン指数（過去の last_3f_sec、99.1%）。
+     - AF-EVO-FEAT-PACE-01: 脚質（過去の通過順位、99.5%）。
+   - 欠陥（修正を候補登録）: AF-EVO-FEAT-CLASS-01: 現スナップショットの class_level は grade（充足率4%）由来で既定値 0.3 が大半。Release の class_level（充足率 53.6%）で修正する。
+   - 補えないもの: 調教・血統・馬場の細かい情報（データ源に無い）。
+4. 台帳: experiments.jsonl に7件追加（ledger.append、検証通過）。総件数 91（Gemini 6件は PR #183 の分を含む）。
+## 2026-12-02 第1世代の台帳記録（評価ハーネス初回実行の正式記録）— Claude Code
+- 台帳: `ml_pipeline/evolution/ledger_gen1.jsonl`（10個体、個体ごとに1行）。per_race（9,367件）は容量のため本体に入れず、sha256 で追跡（per_race_sha256）。元の詳細（約12MB）はローカル保管。
+- 結果（対数損失、低いほど良い）: ind-05 2.4867（最良）、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
+- 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
+- スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
+- usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
+- gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
+- 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
+- CI 未発火の切り分け（2026-12-02 17:35 UTC 時点）: 全 workflow は state=active。Actions の課金・実行枠の確認は proxy で 403 のため不可。githubstatus は proxy で到達不可。repo events には本ブランチの PushEvent 未記録（events は遅延の可能性）。remote の refs は push 済みと一致。
+TASK=CI-NOT-FIRING ACT=incident st=異常（朝報告対象）2026-12-02 17:40 UTC 時点で未回復
+- 症状: 17:03 UTC 以降、リポジトリ全体で pull_request 由来の workflow run が 0 件。対象 head: cc-p0 a39386a、cc-night-stack 46a5d1e と 7b20fc1（内容変更ありの push）、cc-phase2b 35b7abc、cx-t025-b1-reconcile 19678876。remote refs は push 済みと一致。
+- 確認済み: 全 10 workflow が state=active。手動発火（workflow_dispatch）は 403。
+- 確認不可: Actions の課金・実行枠（proxy で 403）、githubstatus（proxy 不可）、repo hooks（403）。
+- 空コミットでの再 push は、system の禁止規則（CI 発火目的の空コミット禁止）に当たるため実施せず。内容変更ありの 7b20fc1 で代替して確認。
+- 原因候補（未確定）: (1) GitHub 側の pull_request イベント配信遅延・障害、(2) Actions の実行枠/課金上限（確認不可）、(3) リポジトリ側の設定（確認不可）。paths フィルタは regression.yml に無いため原因ではないと判断。
+- 次の手: 回復確認後、#184 → #182 → #185 の順でマージ。回復しなければ朝に持ち主/補佐が Actions の課金・実行枠と GitHub status を確認。
+TASK=CI-NOT-FIRING ACT=recheck st=未回復（17:36 UTC 再確認）
+- 予約再確認（17:35 UTC）の結果: head 6ea2a56 / 46a5d1e / a39386a のいずれも workflow run 0 件。最新の run は依然 17:03 UTC（main push）。#184 は mergeable_state=unknown。マージは未実施（緑未確認）。
+TASK=CI-NOT-FIRING ACT=cause st=原因候補（GitHub 側障害・確度高）
+- 障害名: 「Incident with Webhooks and Actions」（GitHub 公式、2026-12-02 16:26 UTC 開始、調査中）。
+- 内容: Webhooks と Actions の性能劣化。一部の workflow run は開始が遅れるか開始しないことがある。原因はデータベース関連、GitHub が緩和作業中。
+- 出典: 参謀が確認。GitHub 公式発表を複数のステータス追跡サービスが転載（具体的な URL は参謀の記録に従う）。webhook イベントの遅延は 16:02 UTC 頃から観測。
+- 当方の確認: proxy から githubstatus.com・Actions 課金情報は取得できず、障害の一次確認は当方では未実施。整合する観測: 最終 run が 17:03 UTC で停止、全 workflow は active、再 push でも発火しない。
+- 対応: 回復後に run が再開したら #184 → #182 → #185 の順で、各 CI 緑の確認後にマージ。回復まではマージしない。ローカル側の追加切り分けは不要（参謀判断）。
+TASK=CI-RECOVERY ACT=merge-sequence st=回復検知・マージ列の再開（2026-12-02 18:15 UTC〜）
+- 回復の確認: PR #186（head 9a7ca01）に 18:11 UTC の checks が 3 件（success）。#186 は補佐の L5 クリアランス済み・CI 緑・clean のため、head 指定の squash マージを実施 → main 0fade93。台帳は変更なし（main 84 件）。
+- 次の順序: #184 → #182 → #185 → #187。各 PR は内容のある push で synchronize を発火させ、CI 緑を確認してからマージ。本記録の push が #184 の再発火を兼ねる。
+- 台帳の総件数: main 84 件（#186 は仕様のみ）。#184 のマージ後は 91 件（AF-EVO-FEAT 系 7 件を含む）の見込み。
+TASK=PR186-L5 ACT=clearance st=補佐クリアランス（記録）
+- 対象: PR #186（gen2 の変異軸に温度を追加。evolution-model.md §4、摂動 ×[0.8, 1.25]、範囲 [0.05, 2.0]）。
+- 判断者: 補佐（指揮官）。根拠: 持ち主の全面委任。温度の変異幅は探索設計のパラメータで、評価基準・昇格閾値・Lockbox 境界の変更には当たらない。
+- 条件: (1) 本記録を残す。(2) マージは CI 回復後の緑確認が前提（従来どおり）。(3) 温度は探索専用の変異軸とし、昇格ゲート（n>=100・Holm・対数損失の判定基準）に影響させない（spec に明記済み）。
+- 本件は探索記録のみ。仮説の採否には使わない（T-026 ゲート BLOCKED）。
+TASK=MERGE-SEQUENCE ACT=blocked st=CI 未発火（2026-12-02 18:27 UTC 時点）
+- 対象: #184 head 783cbe2（main 取り込み・BOARD 競合は両側保持で解消、台帳 91 件を ledger.load で検証済み）、#182 head 30568ef（main 取り込み、clean）。いずれも checks の run が 0 件、mergeable_state=blocked。
+- 対照: 同時刻に他ブランチ（cx-gen1-ledger-identity）の run は発火している（18:19 UTC）。#186（9a7ca01）は 18:11 UTC に発火し、緑でマージ済み（0fade93）。
+- 所見: 障害後に同一リポジトリで発火した run（#186）がある一方、本セッションの 18:15 以降の push（56b2d69、783cbe2、30568ef）は未発火。イベント配信の遅延か、head ごとのイベント未着と見られる。原因は確定できない。
+- 未実施: #184 のマージ（緑未確認）、#182（#184 の後に gen2-proposal の競合を #184 側優先で解消）、#185、#187。
+- 次: 数分後に再確認。なお発火しない場合は、新規 PR の作成・close/reopen 等の CI 再発火手段は規則上用いない。参謀・補佐の判断を仰ぐ。
+
 task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "AF-L-HONMEI-01",
+    "trigger_cause": "◎が3着外（印の誤り）",
+    "description": "◎の選定を、公開情報の展開指標（逃げ馬頭数の事前推定 H-PC-01）で補正できるかを検証する。",
+    "source": "coordination/specs/candidates.md#H-PC-01",
+    "data": {"period_start": "2023-01-01", "period_end": "2025-12-31", "cutoff": "2026-01-01", "data_version": "alpha-factory-data-v1", "snapshot_sha256": "96766346d49e2cab068fededb34225dbbab7adbc199e9b9ece9ec71b6031be17"},
+    "signature": {"filters": ["graded_G1_G3"], "rules": ["honmei_pace_adjust"], "thresholds": [0.25]},
+    "min_count": 3,
+    "min_share": 0.25,
+    "requires_owner_decision": false
+  },
+  {
+    "id": "AF-L-OWNER-01",
+    "trigger_cause": "◎は3着内だが買い目の相手が3着外（相手の選択）",
+    "description": "オッズ軌跡（H-TRAJ）による相手選定。取得経路の規約判断が必要なため持ち主判断。",
+    "source": "coordination/specs/candidates.md#H-TRAJ",
+    "data": {"period_start": "2023-01-01", "period_end": "2025-12-31", "cutoff": "2026-01-01", "data_version": "pending-owner-decision", "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+    "signature": {"filters": ["graded_G1_G3"], "rules": ["partner_odds_trajectory"], "thresholds": [0.25]},
+    "min_count": 3,
+    "min_share": 0.25,
+    "requires_owner_decision": true
+  }
+]
