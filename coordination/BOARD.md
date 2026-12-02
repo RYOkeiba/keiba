@@ -435,3 +435,5 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 task=T-025 scope=終了条件の台帳照合 claim=cx src=experiments.jsonl,backtest_runs.jsonl,completion-criteria.md
 
 task=T-025 status=in_review owner=cx reviewer=Muse 終了条件=立証未 探索台帳=事前登録3・結果記入0 run1=2候補×5窓整合 最終評価=未 audit=coordination/audit/T-025-stop-evidence-20261202.md
+
+task=T-025 claim=cx scope=SKIPPED_NO_CACHEの停止条件への影響 src=.github/workflows/alpha_factory.yml
