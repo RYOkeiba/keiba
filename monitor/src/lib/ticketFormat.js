@@ -98,3 +98,35 @@ export function finishOf(race) {
   }
   return finish;
 }
+
+// 金額の的中判定（案F精算の払戻の有無）。印（◎が何着か）とは別の要素として扱う。
+// 戻り値: { hit: true|false|null, skipped: boolean }。見送り・未精算は hit=null。
+export function stampFor(race) {
+  const plan = getTicketPlan(race);
+  if (plan.reason === '見送り（★なし）') return { hit: null, skipped: true };
+  const s = settleHistory(race, plan);
+  if (typeof s.stake !== 'number' || s.stake <= 0) return { hit: null, skipped: false };
+  return { hit: s.payout > 0, skipped: false };
+}
+
+// 案Fでの累計（レース単位で重複を除き、精算できたレースだけを集計）。見送り・精算不可は件数を分けて返す。
+export function ladderTotals(races) {
+  const seen = new Set();
+  const t = { n_races: 0, n_skipped: 0, n_unsettled: 0, total_stake: 0, total_payout: 0, n_hit: 0, net_profit: 0, roi_pct: null, hit_rate_pct: null };
+  for (const race of races) {
+    if (!race?.race_id || seen.has(race.race_id)) continue;
+    seen.add(race.race_id);
+    const plan = getTicketPlan(race);
+    if (plan.reason === '見送り（★なし）') { t.n_skipped += 1; continue; }
+    const s = settleHistory(race, plan);
+    if (typeof s.stake !== 'number' || s.stake <= 0) { t.n_unsettled += 1; continue; }
+    t.n_races += 1;
+    t.total_stake += s.stake;
+    t.total_payout += s.payout;
+    if (s.payout > 0) t.n_hit += 1;
+  }
+  t.net_profit = t.total_payout - t.total_stake;
+  t.roi_pct = t.total_stake ? Math.round((t.total_payout / t.total_stake) * 1000) / 10 : null;
+  t.hit_rate_pct = t.n_races ? Math.round((t.n_hit / t.n_races) * 1000) / 10 : null;
+  return t;
+}

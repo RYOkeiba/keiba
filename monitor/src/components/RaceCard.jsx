@@ -1,4 +1,5 @@
 import { GradeBadge, MarkBadge, HitStamp } from "./Badges";
+import { stampFor } from "../lib/ticketFormat";
 import { settleHistory } from "../lib/ticketFormat";
 import { formatDateTime, formatCountdown, formatYen } from "../lib/format";
 import ContrastBoard from "./ContrastBoard";
@@ -13,7 +14,6 @@ export default function RaceCard({ race, onOpen, now, showSettlement = false }) 
   const settlement = showSettlement ? settleHistory(race) : null;
   const settled = race.final_status === "settled";
   // owner_provided(過去レースの部門記録補完)もHIT/MISS表示の対象にする。
-  const productionBet = (race.bets_and_results || []).find((b) => b.source === "production" || b.source === "owner_provided");
   const countdownSec = race.post_time && now ? Math.round((new Date(race.post_time) - now) / 1000) : null;
 
   const cur = (race.timeline || []).find((s) => s.status !== "done") || race.timeline?.[race.timeline.length - 1];
@@ -35,7 +35,11 @@ export default function RaceCard({ race, onOpen, now, showSettlement = false }) 
           )}
         </div>
         {settled ? (
-          <HitStamp hit={productionBet ? !!productionBet.hit : null} />
+          stampFor(race).skipped ? (
+            <span className="rounded border border-slate-500 px-2 py-0.5 text-[10px] font-bold text-slate-400">見送り</span>
+          ) : (
+            <HitStamp hit={stampFor(race).hit} />
+          )
         ) : (
           <span className="num text-[11px] font-bold text-gold">
             {countdownSec !== null ? formatCountdown(countdownSec) : "日程未定"}
