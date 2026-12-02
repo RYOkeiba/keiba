@@ -1,0 +1,8051 @@
+{
+ "meta": {
+  "scheme": "案F（ワイド梯子・固定配分）",
+  "tickets": "ワイド ◎-○3000/◎-▲2500/◎-★2000/○-▲1500/▲-★1000",
+  "marks": "人気近似（◎=1番人気,○=2番人気,▲=3番人気,★=4番人気）",
+  "budget_per_race": 10000,
+  "source": "JRA重賞払戻 2020-2026 verified",
+  "note": "人気近似によるシミュレーション収支。AI予想の実戦績とは別。"
+ },
+ "years": [
+  {
+   "year": 2020,
+   "races": 129,
+   "invest": 1290000,
+   "return": 1011749,
+   "pnl": -278251,
+   "roi": 78.4
+  },
+  {
+   "year": 2021,
+   "races": 128,
+   "invest": 1280000,
+   "return": 916197,
+   "pnl": -363803,
+   "roi": 71.6
+  },
+  {
+   "year": 2022,
+   "races": 127,
+   "invest": 1270000,
+   "return": 1048395,
+   "pnl": -221605,
+   "roi": 82.6
+  },
+  {
+   "year": 2023,
+   "races": 128,
+   "invest": 1280000,
+   "return": 1056598,
+   "pnl": -223402,
+   "roi": 82.5
+  },
+  {
+   "year": 2024,
+   "races": 128,
+   "invest": 1280000,
+   "return": 987446,
+   "pnl": -292554,
+   "roi": 77.1
+  },
+  {
+   "year": 2025,
+   "races": 128,
+   "invest": 1280000,
+   "return": 1019846,
+   "pnl": -260154,
+   "roi": 79.7
+  },
+  {
+   "year": 2026,
+   "races": 118,
+   "invest": 1180000,
+   "return": 986100,
+   "pnl": -193900,
+   "roi": 83.6
+  }
+ ],
+ "total": {
+  "races": 886,
+  "invest": 8860000,
+  "return": 7026331,
+  "pnl": -1833669,
+  "roi": 79.3
+ },
+ "races": [
+  {
+   "date": "2020-01-05",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-05",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7950,
+   "pnl": -2050,
+   "hit": true
+  },
+  {
+   "date": "2020-01-12",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-13",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-18",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-19",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-19",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-01-26",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11600,
+   "pnl": 1600,
+   "hit": true
+  },
+  {
+   "date": "2020-01-26",
+   "name": "東海S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 26000,
+   "pnl": 16000,
+   "hit": true
+  },
+  {
+   "date": "2020-02-02",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17750,
+   "pnl": 7750,
+   "hit": true
+  },
+  {
+   "date": "2020-02-02",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-02-09",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-02-09",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5000,
+   "pnl": -5000,
+   "hit": true
+  },
+  {
+   "date": "2020-02-15",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-02-16",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12750,
+   "pnl": 2750,
+   "hit": true
+  },
+  {
+   "date": "2020-02-16",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14300,
+   "pnl": 4300,
+   "hit": true
+  },
+  {
+   "date": "2020-02-22",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17100,
+   "pnl": 7100,
+   "hit": true
+  },
+  {
+   "date": "2020-02-22",
+   "name": "京都牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-02-23",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2020-02-23",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-01",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5700,
+   "pnl": -4300,
+   "hit": true
+  },
+  {
+   "date": "2020-03-01",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9600,
+   "pnl": -400,
+   "hit": true
+  },
+  {
+   "date": "2020-03-07",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12400,
+   "pnl": 2400,
+   "hit": true
+  },
+  {
+   "date": "2020-03-07",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10100,
+   "pnl": 100,
+   "hit": true
+  },
+  {
+   "date": "2020-03-08",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13250,
+   "pnl": 3250,
+   "hit": true
+  },
+  {
+   "date": "2020-03-14",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2020-03-14",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-15",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-15",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-20",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14600,
+   "pnl": 4600,
+   "hit": true
+  },
+  {
+   "date": "2020-03-22",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2020-03-22",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-28",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15600,
+   "pnl": 5600,
+   "hit": true
+  },
+  {
+   "date": "2020-03-28",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12500,
+   "pnl": 2500,
+   "hit": true
+  },
+  {
+   "date": "2020-03-29",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-03-31",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11800,
+   "pnl": 1800,
+   "hit": true
+  },
+  {
+   "date": "2020-04-04",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-04-05",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 18000,
+   "pnl": 8000,
+   "hit": true
+  },
+  {
+   "date": "2020-04-11",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-04-11",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-04-12",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 14700,
+   "pnl": 4700,
+   "hit": true
+  },
+  {
+   "date": "2020-04-18",
+   "name": "アーリントンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8800,
+   "pnl": -1200,
+   "hit": true
+  },
+  {
+   "date": "2020-04-19",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8250,
+   "pnl": -1750,
+   "hit": true
+  },
+  {
+   "date": "2020-04-19",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7350,
+   "pnl": -2650,
+   "hit": true
+  },
+  {
+   "date": "2020-04-25",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-04-26",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-04-26",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2020-05-02",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 26800,
+   "pnl": 16800,
+   "hit": true
+  },
+  {
+   "date": "2020-05-03",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2020-05-09",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17800,
+   "pnl": 7800,
+   "hit": true
+  },
+  {
+   "date": "2020-05-10",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-05-10",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-05-16",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 16600,
+   "pnl": 6600,
+   "hit": true
+  },
+  {
+   "date": "2020-05-17",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2020-05-23",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6300,
+   "pnl": -3700,
+   "hit": true
+  },
+  {
+   "date": "2020-05-24",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-05-30",
+   "name": "重賞葵S",
+   "grade": null,
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-05-31",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2020-05-31",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-06-06",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10400,
+   "pnl": 400,
+   "hit": true
+  },
+  {
+   "date": "2020-06-07",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 20450,
+   "pnl": 10450,
+   "hit": true
+  },
+  {
+   "date": "2020-06-14",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-06-14",
+   "name": "マーメイドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 20250,
+   "pnl": 10250,
+   "hit": true
+  },
+  {
+   "date": "2020-06-21",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2020-06-21",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14500,
+   "pnl": 4500,
+   "hit": true
+  },
+  {
+   "date": "2020-06-28",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-05",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-05",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-12",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-12",
+   "name": "プロキオンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-18",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17600,
+   "pnl": 7600,
+   "hit": true
+  },
+  {
+   "date": "2020-07-19",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-19",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-07-26",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11400,
+   "pnl": 1400,
+   "hit": true
+  },
+  {
+   "date": "2020-08-02",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8000,
+   "pnl": -2000,
+   "hit": true
+  },
+  {
+   "date": "2020-08-09",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-08-09",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11400,
+   "pnl": 1400,
+   "hit": true
+  },
+  {
+   "date": "2020-08-16",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2020-08-16",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-08-23",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-08-23",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5400,
+   "pnl": -4600,
+   "hit": true
+  },
+  {
+   "date": "2020-08-30",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 23700,
+   "pnl": 13700,
+   "hit": true
+  },
+  {
+   "date": "2020-08-30",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-09-05",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12299,
+   "pnl": 2299,
+   "hit": true
+  },
+  {
+   "date": "2020-09-06",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10650,
+   "pnl": 650,
+   "hit": true
+  },
+  {
+   "date": "2020-09-06",
+   "name": "小倉2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2020-09-12",
+   "name": "紫苑S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-09-13",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2020-09-13",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9600,
+   "pnl": -400,
+   "hit": true
+  },
+  {
+   "date": "2020-09-20",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-09-21",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 21200,
+   "pnl": 11200,
+   "hit": true
+  },
+  {
+   "date": "2020-09-27",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5250,
+   "pnl": -4750,
+   "hit": true
+  },
+  {
+   "date": "2020-09-27",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8750,
+   "pnl": -1250,
+   "hit": true
+  },
+  {
+   "date": "2020-10-03",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-10-04",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7750,
+   "pnl": -2250,
+   "hit": true
+  },
+  {
+   "date": "2020-10-10",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8500,
+   "pnl": -1500,
+   "hit": true
+  },
+  {
+   "date": "2020-10-11",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5600,
+   "pnl": -4400,
+   "hit": true
+  },
+  {
+   "date": "2020-10-11",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 49750,
+   "pnl": 39750,
+   "hit": true
+  },
+  {
+   "date": "2020-10-17",
+   "name": "府中牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-10-18",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-10-24",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-10-25",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10600,
+   "pnl": 600,
+   "hit": true
+  },
+  {
+   "date": "2020-10-31",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 31900,
+   "pnl": 21900,
+   "hit": true
+  },
+  {
+   "date": "2020-10-31",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7350,
+   "pnl": -2650,
+   "hit": true
+  },
+  {
+   "date": "2020-11-01",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5400,
+   "pnl": -4600,
+   "hit": true
+  },
+  {
+   "date": "2020-11-07",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-11-07",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-11-08",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-11-08",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2020-11-14",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-11-14",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7600,
+   "pnl": -2400,
+   "hit": true
+  },
+  {
+   "date": "2020-11-15",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12250,
+   "pnl": 2250,
+   "hit": true
+  },
+  {
+   "date": "2020-11-15",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14700,
+   "pnl": 4700,
+   "hit": true
+  },
+  {
+   "date": "2020-11-22",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2020-11-23",
+   "name": "東スポ杯2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8000,
+   "pnl": -2000,
+   "hit": true
+  },
+  {
+   "date": "2020-11-28",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 4500,
+   "pnl": -5500,
+   "hit": true
+  },
+  {
+   "date": "2020-11-29",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13150,
+   "pnl": 3150,
+   "hit": true
+  },
+  {
+   "date": "2020-11-29",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17500,
+   "pnl": 7500,
+   "hit": true
+  },
+  {
+   "date": "2020-12-05",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2020-12-05",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10750,
+   "pnl": 750,
+   "hit": true
+  },
+  {
+   "date": "2020-12-06",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7700,
+   "pnl": -2300,
+   "hit": true
+  },
+  {
+   "date": "2020-12-12",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16500,
+   "pnl": 6500,
+   "hit": true
+  },
+  {
+   "date": "2020-12-13",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 19500,
+   "pnl": 9500,
+   "hit": true
+  },
+  {
+   "date": "2020-12-13",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2020-12-19",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 22250,
+   "pnl": 12250,
+   "hit": true
+  },
+  {
+   "date": "2020-12-20",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11400,
+   "pnl": 1400,
+   "hit": true
+  },
+  {
+   "date": "2020-12-26",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 28150,
+   "pnl": 18150,
+   "hit": true
+  },
+  {
+   "date": "2020-12-26",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2020-12-27",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8100,
+   "pnl": -1900,
+   "hit": true
+  },
+  {
+   "date": "2021-01-05",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-05",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-10",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-11",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-16",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-17",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11700,
+   "pnl": 1700,
+   "hit": true
+  },
+  {
+   "date": "2021-01-17",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-24",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14250,
+   "pnl": 4250,
+   "hit": true
+  },
+  {
+   "date": "2021-01-24",
+   "name": "東海S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-01-31",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2021-01-31",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 19800,
+   "pnl": 9800,
+   "hit": true
+  },
+  {
+   "date": "2021-02-07",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-07",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 18200,
+   "pnl": 8200,
+   "hit": true
+  },
+  {
+   "date": "2021-02-13",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2021-02-14",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-14",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6250,
+   "pnl": -3750,
+   "hit": true
+  },
+  {
+   "date": "2021-02-20",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8100,
+   "pnl": -1900,
+   "hit": true
+  },
+  {
+   "date": "2021-02-20",
+   "name": "京都牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-21",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-21",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-28",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-02-28",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15600,
+   "pnl": 5600,
+   "hit": true
+  },
+  {
+   "date": "2021-03-06",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-03-07",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10000,
+   "pnl": 0,
+   "hit": true
+  },
+  {
+   "date": "2021-03-13",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-03-14",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-03-14",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-03-20",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 18900,
+   "pnl": 8900,
+   "hit": true
+  },
+  {
+   "date": "2021-03-20",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 22100,
+   "pnl": 12100,
+   "hit": true
+  },
+  {
+   "date": "2021-03-21",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9750,
+   "pnl": -250,
+   "hit": true
+  },
+  {
+   "date": "2021-03-21",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13799,
+   "pnl": 3799,
+   "hit": true
+  },
+  {
+   "date": "2021-03-27",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15800,
+   "pnl": 5800,
+   "hit": true
+  },
+  {
+   "date": "2021-03-27",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11800,
+   "pnl": 1800,
+   "hit": true
+  },
+  {
+   "date": "2021-03-28",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17550,
+   "pnl": 7550,
+   "hit": true
+  },
+  {
+   "date": "2021-03-28",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 34350,
+   "pnl": 24350,
+   "hit": true
+  },
+  {
+   "date": "2021-04-03",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8800,
+   "pnl": -1200,
+   "hit": true
+  },
+  {
+   "date": "2021-04-04",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2021-04-10",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6149,
+   "pnl": -3851,
+   "hit": true
+  },
+  {
+   "date": "2021-04-10",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9900,
+   "pnl": -100,
+   "hit": true
+  },
+  {
+   "date": "2021-04-11",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2021-04-17",
+   "name": "アーリントンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-04-18",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-04-18",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9600,
+   "pnl": -400,
+   "hit": true
+  },
+  {
+   "date": "2021-04-24",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-04-25",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-04-25",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10650,
+   "pnl": 650,
+   "hit": true
+  },
+  {
+   "date": "2021-05-01",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11250,
+   "pnl": 1250,
+   "hit": true
+  },
+  {
+   "date": "2021-05-02",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 24600,
+   "pnl": 14600,
+   "hit": true
+  },
+  {
+   "date": "2021-05-08",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17400,
+   "pnl": 7400,
+   "hit": true
+  },
+  {
+   "date": "2021-05-09",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2021-05-09",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11000,
+   "pnl": 1000,
+   "hit": true
+  },
+  {
+   "date": "2021-05-15",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-05-16",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-05-22",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 29150,
+   "pnl": 19150,
+   "hit": true
+  },
+  {
+   "date": "2021-05-23",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2021-05-29",
+   "name": "重賞葵S",
+   "grade": null,
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-05-30",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2021-05-30",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-06-05",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-06-06",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8000,
+   "pnl": -2000,
+   "hit": true
+  },
+  {
+   "date": "2021-06-13",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17400,
+   "pnl": 7400,
+   "hit": true
+  },
+  {
+   "date": "2021-06-13",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11200,
+   "pnl": 1200,
+   "hit": true
+  },
+  {
+   "date": "2021-06-20",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-06-20",
+   "name": "マーメイドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-06-27",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2021-07-04",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-04",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-11",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-11",
+   "name": "プロキオンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-17",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8550,
+   "pnl": -1450,
+   "hit": true
+  },
+  {
+   "date": "2021-07-18",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-18",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-07-25",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14700,
+   "pnl": 4700,
+   "hit": true
+  },
+  {
+   "date": "2021-08-01",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8250,
+   "pnl": -1750,
+   "hit": true
+  },
+  {
+   "date": "2021-08-08",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-08-08",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-08-15",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10000,
+   "pnl": 0,
+   "hit": true
+  },
+  {
+   "date": "2021-08-15",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-08-22",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-08-22",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7500,
+   "pnl": -2500,
+   "hit": true
+  },
+  {
+   "date": "2021-08-29",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 18650,
+   "pnl": 8650,
+   "hit": true
+  },
+  {
+   "date": "2021-08-29",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-09-04",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2021-09-05",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12150,
+   "pnl": 2150,
+   "hit": true
+  },
+  {
+   "date": "2021-09-05",
+   "name": "小倉2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6600,
+   "pnl": -3400,
+   "hit": true
+  },
+  {
+   "date": "2021-09-11",
+   "name": "紫苑S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-09-12",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-09-12",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 16100,
+   "pnl": 6100,
+   "hit": true
+  },
+  {
+   "date": "2021-09-19",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8600,
+   "pnl": -1400,
+   "hit": true
+  },
+  {
+   "date": "2021-09-20",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-09-26",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2021-09-26",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-10-02",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-10-03",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6899,
+   "pnl": -3101,
+   "hit": true
+  },
+  {
+   "date": "2021-10-09",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2021-10-10",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12200,
+   "pnl": 2200,
+   "hit": true
+  },
+  {
+   "date": "2021-10-10",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2021-10-16",
+   "name": "府中牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-10-17",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 20950,
+   "pnl": 10950,
+   "hit": true
+  },
+  {
+   "date": "2021-10-23",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-10-24",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2021-10-30",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-10-30",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 20000,
+   "pnl": 10000,
+   "hit": true
+  },
+  {
+   "date": "2021-10-31",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12350,
+   "pnl": 2350,
+   "hit": true
+  },
+  {
+   "date": "2021-11-06",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12200,
+   "pnl": 2200,
+   "hit": true
+  },
+  {
+   "date": "2021-11-06",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14500,
+   "pnl": 4500,
+   "hit": true
+  },
+  {
+   "date": "2021-11-07",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 33400,
+   "pnl": 23400,
+   "hit": true
+  },
+  {
+   "date": "2021-11-07",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-11-13",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9150,
+   "pnl": -850,
+   "hit": true
+  },
+  {
+   "date": "2021-11-13",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5700,
+   "pnl": -4300,
+   "hit": true
+  },
+  {
+   "date": "2021-11-14",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-11-14",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-11-20",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8800,
+   "pnl": -1200,
+   "hit": true
+  },
+  {
+   "date": "2021-11-21",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5700,
+   "pnl": -4300,
+   "hit": true
+  },
+  {
+   "date": "2021-11-27",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-11-28",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 14700,
+   "pnl": 4700,
+   "hit": true
+  },
+  {
+   "date": "2021-11-28",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-12-04",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-12-04",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5800,
+   "pnl": -4200,
+   "hit": true
+  },
+  {
+   "date": "2021-12-05",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2021-12-11",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2021-12-12",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2021-12-12",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6200,
+   "pnl": -3800,
+   "hit": true
+  },
+  {
+   "date": "2021-12-18",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10400,
+   "pnl": 400,
+   "hit": true
+  },
+  {
+   "date": "2021-12-19",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 29400,
+   "pnl": 19400,
+   "hit": true
+  },
+  {
+   "date": "2021-12-25",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14200,
+   "pnl": 4200,
+   "hit": true
+  },
+  {
+   "date": "2021-12-26",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2021-12-28",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-05",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2022-01-05",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-09",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17700,
+   "pnl": 7700,
+   "hit": true
+  },
+  {
+   "date": "2022-01-10",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-15",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-16",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-16",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7750,
+   "pnl": -2250,
+   "hit": true
+  },
+  {
+   "date": "2022-01-23",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13300,
+   "pnl": 3300,
+   "hit": true
+  },
+  {
+   "date": "2022-01-23",
+   "name": "東海S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2022-01-30",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-01-30",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14549,
+   "pnl": 4549,
+   "hit": true
+  },
+  {
+   "date": "2022-02-06",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 20900,
+   "pnl": 10900,
+   "hit": true
+  },
+  {
+   "date": "2022-02-06",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 4800,
+   "pnl": -5200,
+   "hit": true
+  },
+  {
+   "date": "2022-02-12",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 22000,
+   "pnl": 12000,
+   "hit": true
+  },
+  {
+   "date": "2022-02-13",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11250,
+   "pnl": 1250,
+   "hit": true
+  },
+  {
+   "date": "2022-02-13",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-02-19",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-02-19",
+   "name": "京都牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 24000,
+   "pnl": 14000,
+   "hit": true
+  },
+  {
+   "date": "2022-02-20",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-02-20",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17500,
+   "pnl": 7500,
+   "hit": true
+  },
+  {
+   "date": "2022-02-27",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15150,
+   "pnl": 5150,
+   "hit": true
+  },
+  {
+   "date": "2022-02-27",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-03-05",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-03-05",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6300,
+   "pnl": -3700,
+   "hit": true
+  },
+  {
+   "date": "2022-03-06",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8750,
+   "pnl": -1250,
+   "hit": true
+  },
+  {
+   "date": "2022-03-12",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-03-13",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17400,
+   "pnl": 7400,
+   "hit": true
+  },
+  {
+   "date": "2022-03-13",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12299,
+   "pnl": 2299,
+   "hit": true
+  },
+  {
+   "date": "2022-03-19",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-03-20",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-03-20",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7250,
+   "pnl": -2750,
+   "hit": true
+  },
+  {
+   "date": "2022-03-21",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2022-03-26",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14800,
+   "pnl": 4800,
+   "hit": true
+  },
+  {
+   "date": "2022-03-26",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6200,
+   "pnl": -3800,
+   "hit": true
+  },
+  {
+   "date": "2022-03-27",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-02",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-03",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-09",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11250,
+   "pnl": 1250,
+   "hit": true
+  },
+  {
+   "date": "2022-04-09",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2022-04-10",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-16",
+   "name": "アーリントンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2022-04-17",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13750,
+   "pnl": 3750,
+   "hit": true
+  },
+  {
+   "date": "2022-04-17",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16200,
+   "pnl": 6200,
+   "hit": true
+  },
+  {
+   "date": "2022-04-23",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-24",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-04-24",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2022-04-30",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-05-01",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 18100,
+   "pnl": 8100,
+   "hit": true
+  },
+  {
+   "date": "2022-05-07",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-05-08",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2022-05-08",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-05-14",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2022-05-15",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7300,
+   "pnl": -2700,
+   "hit": true
+  },
+  {
+   "date": "2022-05-21",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8250,
+   "pnl": -1750,
+   "hit": true
+  },
+  {
+   "date": "2022-05-22",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12100,
+   "pnl": 2100,
+   "hit": true
+  },
+  {
+   "date": "2022-05-28",
+   "name": "葵S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16200,
+   "pnl": 6200,
+   "hit": true
+  },
+  {
+   "date": "2022-05-29",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2022-05-29",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-06-04",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13050,
+   "pnl": 3050,
+   "hit": true
+  },
+  {
+   "date": "2022-06-05",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-06-12",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-06-12",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-06-19",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-06-19",
+   "name": "マーメイドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21400,
+   "pnl": 11400,
+   "hit": true
+  },
+  {
+   "date": "2022-06-26",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-07-03",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15450,
+   "pnl": 5450,
+   "hit": true
+  },
+  {
+   "date": "2022-07-03",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 38350,
+   "pnl": 28350,
+   "hit": true
+  },
+  {
+   "date": "2022-07-10",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2022-07-10",
+   "name": "プロキオンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-07-16",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8900,
+   "pnl": -1100,
+   "hit": true
+  },
+  {
+   "date": "2022-07-17",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13600,
+   "pnl": 3600,
+   "hit": true
+  },
+  {
+   "date": "2022-07-24",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-07-31",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-07-31",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12900,
+   "pnl": 2900,
+   "hit": true
+  },
+  {
+   "date": "2022-08-07",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9900,
+   "pnl": -100,
+   "hit": true
+  },
+  {
+   "date": "2022-08-07",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-08-14",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2022-08-14",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2022-08-21",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7750,
+   "pnl": -2250,
+   "hit": true
+  },
+  {
+   "date": "2022-08-21",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6149,
+   "pnl": -3851,
+   "hit": true
+  },
+  {
+   "date": "2022-08-28",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10300,
+   "pnl": 300,
+   "hit": true
+  },
+  {
+   "date": "2022-08-28",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-09-03",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2022-09-04",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-09-04",
+   "name": "小倉2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-09-10",
+   "name": "紫苑S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2022-09-11",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-09-11",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2022-09-18",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11700,
+   "pnl": 1700,
+   "hit": true
+  },
+  {
+   "date": "2022-09-19",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 26600,
+   "pnl": 16600,
+   "hit": true
+  },
+  {
+   "date": "2022-09-25",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-09-25",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-10-01",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-10-02",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-10-08",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9750,
+   "pnl": -250,
+   "hit": true
+  },
+  {
+   "date": "2022-10-09",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 23100,
+   "pnl": 13100,
+   "hit": true
+  },
+  {
+   "date": "2022-10-10",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 46850,
+   "pnl": 36850,
+   "hit": true
+  },
+  {
+   "date": "2022-10-15",
+   "name": "府中牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11500,
+   "pnl": 1500,
+   "hit": true
+  },
+  {
+   "date": "2022-10-16",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 22400,
+   "pnl": 12400,
+   "hit": true
+  },
+  {
+   "date": "2022-10-22",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17250,
+   "pnl": 7250,
+   "hit": true
+  },
+  {
+   "date": "2022-10-23",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-10-29",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5750,
+   "pnl": -4250,
+   "hit": true
+  },
+  {
+   "date": "2022-10-29",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-10-30",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6400,
+   "pnl": -3600,
+   "hit": true
+  },
+  {
+   "date": "2022-11-05",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-11-05",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-11-06",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-11-06",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13799,
+   "pnl": 3799,
+   "hit": true
+  },
+  {
+   "date": "2022-11-12",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2022-11-12",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 28750,
+   "pnl": 18750,
+   "hit": true
+  },
+  {
+   "date": "2022-11-13",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2022-11-19",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6300,
+   "pnl": -3700,
+   "hit": true
+  },
+  {
+   "date": "2022-11-20",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-11-26",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-11-27",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 25700,
+   "pnl": 15700,
+   "hit": true
+  },
+  {
+   "date": "2022-11-27",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14800,
+   "pnl": 4800,
+   "hit": true
+  },
+  {
+   "date": "2022-12-03",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6400,
+   "pnl": -3600,
+   "hit": true
+  },
+  {
+   "date": "2022-12-03",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11000,
+   "pnl": 1000,
+   "hit": true
+  },
+  {
+   "date": "2022-12-04",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13300,
+   "pnl": 3300,
+   "hit": true
+  },
+  {
+   "date": "2022-12-10",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-12-11",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13799,
+   "pnl": 3799,
+   "hit": true
+  },
+  {
+   "date": "2022-12-11",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-12-17",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2022-12-18",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 28150,
+   "pnl": 18150,
+   "hit": true
+  },
+  {
+   "date": "2022-12-24",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13200,
+   "pnl": 3200,
+   "hit": true
+  },
+  {
+   "date": "2022-12-25",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8500,
+   "pnl": -1500,
+   "hit": true
+  },
+  {
+   "date": "2022-12-28",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-01-05",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17400,
+   "pnl": 7400,
+   "hit": true
+  },
+  {
+   "date": "2023-01-05",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-01-08",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5850,
+   "pnl": -4150,
+   "hit": true
+  },
+  {
+   "date": "2023-01-09",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-01-14",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13799,
+   "pnl": 3799,
+   "hit": true
+  },
+  {
+   "date": "2023-01-15",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6600,
+   "pnl": -3400,
+   "hit": true
+  },
+  {
+   "date": "2023-01-15",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-01-22",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2023-01-22",
+   "name": "東海S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 30950,
+   "pnl": 20950,
+   "hit": true
+  },
+  {
+   "date": "2023-01-29",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2023-01-29",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2023-02-05",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-02-05",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 4200,
+   "pnl": -5800,
+   "hit": true
+  },
+  {
+   "date": "2023-02-11",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2023-02-12",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7750,
+   "pnl": -2250,
+   "hit": true
+  },
+  {
+   "date": "2023-02-12",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9200,
+   "pnl": -800,
+   "hit": true
+  },
+  {
+   "date": "2023-02-18",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2023-02-18",
+   "name": "京都牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 39100,
+   "pnl": 29100,
+   "hit": true
+  },
+  {
+   "date": "2023-02-19",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 32450,
+   "pnl": 22450,
+   "hit": true
+  },
+  {
+   "date": "2023-02-19",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-02-26",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-02-26",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13049,
+   "pnl": 3049,
+   "hit": true
+  },
+  {
+   "date": "2023-03-04",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-04",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-05",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 19500,
+   "pnl": 9500,
+   "hit": true
+  },
+  {
+   "date": "2023-03-11",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-12",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-12",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11500,
+   "pnl": 1500,
+   "hit": true
+  },
+  {
+   "date": "2023-03-18",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17700,
+   "pnl": 7700,
+   "hit": true
+  },
+  {
+   "date": "2023-03-18",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-19",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8850,
+   "pnl": -1150,
+   "hit": true
+  },
+  {
+   "date": "2023-03-19",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 4500,
+   "pnl": -5500,
+   "hit": true
+  },
+  {
+   "date": "2023-03-25",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-25",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-26",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-03-26",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-01",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2023-04-02",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2023-04-08",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-08",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-09",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-15",
+   "name": "アーリントンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-16",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 16800,
+   "pnl": 6800,
+   "hit": true
+  },
+  {
+   "date": "2023-04-16",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16800,
+   "pnl": 6800,
+   "hit": true
+  },
+  {
+   "date": "2023-04-22",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-04-23",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13800,
+   "pnl": 3800,
+   "hit": true
+  },
+  {
+   "date": "2023-04-23",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 21350,
+   "pnl": 11350,
+   "hit": true
+  },
+  {
+   "date": "2023-04-29",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8100,
+   "pnl": -1900,
+   "hit": true
+  },
+  {
+   "date": "2023-04-30",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-05-06",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2023-05-07",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-05-07",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-05-13",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-05-14",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 22700,
+   "pnl": 12700,
+   "hit": true
+  },
+  {
+   "date": "2023-05-20",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21600,
+   "pnl": 11600,
+   "hit": true
+  },
+  {
+   "date": "2023-05-21",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2023-05-27",
+   "name": "葵S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13700,
+   "pnl": 3700,
+   "hit": true
+  },
+  {
+   "date": "2023-05-28",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2023-05-28",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12800,
+   "pnl": 2800,
+   "hit": true
+  },
+  {
+   "date": "2023-06-03",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-06-04",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 28200,
+   "pnl": 18200,
+   "hit": true
+  },
+  {
+   "date": "2023-06-11",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2023-06-11",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11750,
+   "pnl": 1750,
+   "hit": true
+  },
+  {
+   "date": "2023-06-18",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2023-06-18",
+   "name": "マーメイドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10750,
+   "pnl": 750,
+   "hit": true
+  },
+  {
+   "date": "2023-06-25",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2023-07-02",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 42250,
+   "pnl": 32250,
+   "hit": true
+  },
+  {
+   "date": "2023-07-02",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-07-09",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-07-09",
+   "name": "プロキオンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2023-07-15",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-07-16",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 39600,
+   "pnl": 29600,
+   "hit": true
+  },
+  {
+   "date": "2023-07-23",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12900,
+   "pnl": 2900,
+   "hit": true
+  },
+  {
+   "date": "2023-07-30",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-07-30",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 22750,
+   "pnl": 12750,
+   "hit": true
+  },
+  {
+   "date": "2023-08-06",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-08-06",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-08-13",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-08-13",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2023-08-20",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-08-20",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-08-27",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2023-08-27",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13200,
+   "pnl": 3200,
+   "hit": true
+  },
+  {
+   "date": "2023-09-02",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12500,
+   "pnl": 2500,
+   "hit": true
+  },
+  {
+   "date": "2023-09-03",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-03",
+   "name": "小倉2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-09",
+   "name": "紫苑S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-10",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-10",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-17",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-09-18",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 19600,
+   "pnl": 9600,
+   "hit": true
+  },
+  {
+   "date": "2023-09-24",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2023-09-24",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7350,
+   "pnl": -2650,
+   "hit": true
+  },
+  {
+   "date": "2023-09-30",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 33100,
+   "pnl": 23100,
+   "hit": true
+  },
+  {
+   "date": "2023-10-01",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8500,
+   "pnl": -1500,
+   "hit": true
+  },
+  {
+   "date": "2023-10-07",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10300,
+   "pnl": 300,
+   "hit": true
+  },
+  {
+   "date": "2023-10-08",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14900,
+   "pnl": 4900,
+   "hit": true
+  },
+  {
+   "date": "2023-10-09",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8250,
+   "pnl": -1750,
+   "hit": true
+  },
+  {
+   "date": "2023-10-14",
+   "name": "府中牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11600,
+   "pnl": 1600,
+   "hit": true
+  },
+  {
+   "date": "2023-10-15",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 31300,
+   "pnl": 21300,
+   "hit": true
+  },
+  {
+   "date": "2023-10-21",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14000,
+   "pnl": 4000,
+   "hit": true
+  },
+  {
+   "date": "2023-10-22",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 15800,
+   "pnl": 5800,
+   "hit": true
+  },
+  {
+   "date": "2023-10-28",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10300,
+   "pnl": 300,
+   "hit": true
+  },
+  {
+   "date": "2023-10-28",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-10-29",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2023-11-04",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-04",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-05",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2023-11-11",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-11",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-12",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2023-11-12",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2023-11-18",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-19",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-11-25",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2023-11-26",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 3900,
+   "pnl": -6100,
+   "hit": true
+  },
+  {
+   "date": "2023-11-26",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2023-12-02",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2023-12-02",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2023-12-03",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-12-09",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-12-10",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-12-10",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2023-12-16",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-12-17",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10400,
+   "pnl": 400,
+   "hit": true
+  },
+  {
+   "date": "2023-12-23",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15150,
+   "pnl": 5150,
+   "hit": true
+  },
+  {
+   "date": "2023-12-24",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2023-12-28",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2024-01-06",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-01-06",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 18000,
+   "pnl": 8000,
+   "hit": true
+  },
+  {
+   "date": "2024-01-07",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-01-08",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11000,
+   "pnl": 1000,
+   "hit": true
+  },
+  {
+   "date": "2024-01-13",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2024-01-14",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-01-14",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 38800,
+   "pnl": 28800,
+   "hit": true
+  },
+  {
+   "date": "2024-01-21",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6600,
+   "pnl": -3400,
+   "hit": true
+  },
+  {
+   "date": "2024-01-21",
+   "name": "東海S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17400,
+   "pnl": 7400,
+   "hit": true
+  },
+  {
+   "date": "2024-01-28",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8100,
+   "pnl": -1900,
+   "hit": true
+  },
+  {
+   "date": "2024-01-28",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 23050,
+   "pnl": 13050,
+   "hit": true
+  },
+  {
+   "date": "2024-02-04",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-02-04",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-02-10",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21150,
+   "pnl": 11150,
+   "hit": true
+  },
+  {
+   "date": "2024-02-11",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8600,
+   "pnl": -1400,
+   "hit": true
+  },
+  {
+   "date": "2024-02-11",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6250,
+   "pnl": -3750,
+   "hit": true
+  },
+  {
+   "date": "2024-02-17",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17950,
+   "pnl": 7950,
+   "hit": true
+  },
+  {
+   "date": "2024-02-17",
+   "name": "京都牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9900,
+   "pnl": -100,
+   "hit": true
+  },
+  {
+   "date": "2024-02-18",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-02-18",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9400,
+   "pnl": -600,
+   "hit": true
+  },
+  {
+   "date": "2024-02-25",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-02-25",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12750,
+   "pnl": 2750,
+   "hit": true
+  },
+  {
+   "date": "2024-03-02",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 43500,
+   "pnl": 33500,
+   "hit": true
+  },
+  {
+   "date": "2024-03-02",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-03",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-09",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-10",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-10",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 4800,
+   "pnl": -5200,
+   "hit": true
+  },
+  {
+   "date": "2024-03-16",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9900,
+   "pnl": -100,
+   "hit": true
+  },
+  {
+   "date": "2024-03-16",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-17",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10000,
+   "pnl": 0,
+   "hit": true
+  },
+  {
+   "date": "2024-03-17",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  },
+  {
+   "date": "2024-03-23",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13600,
+   "pnl": 3600,
+   "hit": true
+  },
+  {
+   "date": "2024-03-23",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2024-03-24",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-24",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-30",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-03-31",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13500,
+   "pnl": 3500,
+   "hit": true
+  },
+  {
+   "date": "2024-04-06",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9750,
+   "pnl": -250,
+   "hit": true
+  },
+  {
+   "date": "2024-04-06",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 25550,
+   "pnl": 15550,
+   "hit": true
+  },
+  {
+   "date": "2024-04-07",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2024-04-13",
+   "name": "アーリントンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2024-04-14",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9150,
+   "pnl": -850,
+   "hit": true
+  },
+  {
+   "date": "2024-04-14",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10250,
+   "pnl": 250,
+   "hit": true
+  },
+  {
+   "date": "2024-04-20",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-04-21",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-04-21",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5700,
+   "pnl": -4300,
+   "hit": true
+  },
+  {
+   "date": "2024-04-27",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-04-27",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12500,
+   "pnl": 2500,
+   "hit": true
+  },
+  {
+   "date": "2024-04-28",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-05-04",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-05-05",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2024-05-05",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11850,
+   "pnl": 1850,
+   "hit": true
+  },
+  {
+   "date": "2024-05-11",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2024-05-12",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 9400,
+   "pnl": -600,
+   "hit": true
+  },
+  {
+   "date": "2024-05-18",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-05-19",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 28700,
+   "pnl": 18700,
+   "hit": true
+  },
+  {
+   "date": "2024-05-25",
+   "name": "葵S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-05-26",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-05-26",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2024-06-01",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2024-06-02",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 35700,
+   "pnl": 25700,
+   "hit": true
+  },
+  {
+   "date": "2024-06-09",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-06-09",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9750,
+   "pnl": -250,
+   "hit": true
+  },
+  {
+   "date": "2024-06-16",
+   "name": "マーメイドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14600,
+   "pnl": 4600,
+   "hit": true
+  },
+  {
+   "date": "2024-06-23",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-06-30",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-06-30",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-07-07",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2024-07-07",
+   "name": "プロキオンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10000,
+   "pnl": 0,
+   "hit": true
+  },
+  {
+   "date": "2024-07-13",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15299,
+   "pnl": 5299,
+   "hit": true
+  },
+  {
+   "date": "2024-07-14",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 18500,
+   "pnl": 8500,
+   "hit": true
+  },
+  {
+   "date": "2024-07-21",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15299,
+   "pnl": 5299,
+   "hit": true
+  },
+  {
+   "date": "2024-07-28",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13200,
+   "pnl": 3200,
+   "hit": true
+  },
+  {
+   "date": "2024-07-28",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-08-04",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-08-04",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-08-11",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 24500,
+   "pnl": 14500,
+   "hit": true
+  },
+  {
+   "date": "2024-08-11",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16250,
+   "pnl": 6250,
+   "hit": true
+  },
+  {
+   "date": "2024-08-18",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14850,
+   "pnl": 4850,
+   "hit": true
+  },
+  {
+   "date": "2024-08-18",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7300,
+   "pnl": -2700,
+   "hit": true
+  },
+  {
+   "date": "2024-08-25",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-08-25",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-08-31",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7750,
+   "pnl": -2250,
+   "hit": true
+  },
+  {
+   "date": "2024-09-01",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2024-09-01",
+   "name": "小倉2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13500,
+   "pnl": 3500,
+   "hit": true
+  },
+  {
+   "date": "2024-09-07",
+   "name": "紫苑S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11500,
+   "pnl": 1500,
+   "hit": true
+  },
+  {
+   "date": "2024-09-08",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2024-09-08",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-09-15",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-09-16",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 24000,
+   "pnl": 14000,
+   "hit": true
+  },
+  {
+   "date": "2024-09-22",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-09-22",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 22250,
+   "pnl": 12250,
+   "hit": true
+  },
+  {
+   "date": "2024-09-28",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-09-29",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-10-05",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-10-06",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15800,
+   "pnl": 5800,
+   "hit": true
+  },
+  {
+   "date": "2024-10-06",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-10-13",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6899,
+   "pnl": -3101,
+   "hit": true
+  },
+  {
+   "date": "2024-10-14",
+   "name": "府中牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2024-10-19",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2024-10-20",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-10-26",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7649,
+   "pnl": -2351,
+   "hit": true
+  },
+  {
+   "date": "2024-10-26",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-10-27",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-02",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-02",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-03",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-03",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-09",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2024-11-09",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 13800,
+   "pnl": 3800,
+   "hit": true
+  },
+  {
+   "date": "2024-11-10",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 23400,
+   "pnl": 13400,
+   "hit": true
+  },
+  {
+   "date": "2024-11-10",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-16",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14650,
+   "pnl": 4650,
+   "hit": true
+  },
+  {
+   "date": "2024-11-17",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-23",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17450,
+   "pnl": 7450,
+   "hit": true
+  },
+  {
+   "date": "2024-11-24",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17500,
+   "pnl": 7500,
+   "hit": true
+  },
+  {
+   "date": "2024-11-30",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-11-30",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-01",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11700,
+   "pnl": 1700,
+   "hit": true
+  },
+  {
+   "date": "2024-12-07",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14250,
+   "pnl": 4250,
+   "hit": true
+  },
+  {
+   "date": "2024-12-08",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-08",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-14",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2024-12-15",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-21",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-22",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2024-12-28",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-12",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-13",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 14250,
+   "pnl": 4250,
+   "hit": true
+  },
+  {
+   "date": "2025-04-19",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-20",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 29600,
+   "pnl": 19600,
+   "hit": true
+  },
+  {
+   "date": "2025-04-20",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-26",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15000,
+   "pnl": 5000,
+   "hit": true
+  },
+  {
+   "date": "2025-04-27",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-27",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6899,
+   "pnl": -3101,
+   "hit": true
+  },
+  {
+   "date": "2025-05-03",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 23200,
+   "pnl": 13200,
+   "hit": true
+  },
+  {
+   "date": "2025-05-03",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 19750,
+   "pnl": 9750,
+   "hit": true
+  },
+  {
+   "date": "2025-05-04",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2025-05-10",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-10",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-11",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-17",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-18",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11000,
+   "pnl": 1000,
+   "hit": true
+  },
+  {
+   "date": "2025-05-24",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-25",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-05-31",
+   "name": "葵S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-06-01",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2025-06-01",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-06-08",
+   "name": "安田記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11400,
+   "pnl": 1400,
+   "hit": true
+  },
+  {
+   "date": "2025-06-14",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2025-06-15",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-06-22",
+   "name": "府中牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9450,
+   "pnl": -550,
+   "hit": true
+  },
+  {
+   "date": "2025-06-22",
+   "name": "しらさぎS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-06-29",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-06-29",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-07-06",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-07-13",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2025-07-20",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11100,
+   "pnl": 1100,
+   "hit": true
+  },
+  {
+   "date": "2025-07-20",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6300,
+   "pnl": -3700,
+   "hit": true
+  },
+  {
+   "date": "2025-07-27",
+   "name": "東海S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 39300,
+   "pnl": 29300,
+   "hit": true
+  },
+  {
+   "date": "2025-08-03",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15600,
+   "pnl": 5600,
+   "hit": true
+  },
+  {
+   "date": "2025-08-03",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17700,
+   "pnl": 7700,
+   "hit": true
+  },
+  {
+   "date": "2025-08-09",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-08-10",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-08-10",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 26200,
+   "pnl": 16200,
+   "hit": true
+  },
+  {
+   "date": "2025-08-17",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-08-17",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-08-24",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6500,
+   "pnl": -3500,
+   "hit": true
+  },
+  {
+   "date": "2025-08-24",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 20850,
+   "pnl": 10850,
+   "hit": true
+  },
+  {
+   "date": "2025-08-31",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8400,
+   "pnl": -1600,
+   "hit": true
+  },
+  {
+   "date": "2025-08-31",
+   "name": "中京2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9250,
+   "pnl": -750,
+   "hit": true
+  },
+  {
+   "date": "2025-09-06",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-09-06",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9200,
+   "pnl": -800,
+   "hit": true
+  },
+  {
+   "date": "2025-09-07",
+   "name": "紫苑S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-09-07",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2025-09-13",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 28100,
+   "pnl": 18100,
+   "hit": true
+  },
+  {
+   "date": "2025-09-14",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-09-15",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2025-09-21",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 23800,
+   "pnl": 13800,
+   "hit": true
+  },
+  {
+   "date": "2025-09-21",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 14300,
+   "pnl": 4300,
+   "hit": true
+  },
+  {
+   "date": "2025-09-27",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-09-28",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-10-05",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2025-10-05",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-10-11",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2025-10-12",
+   "name": "アイルランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-10-13",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-10-18",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17550,
+   "pnl": 7550,
+   "hit": true
+  },
+  {
+   "date": "2025-10-19",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-10-25",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7500,
+   "pnl": -2500,
+   "hit": true
+  },
+  {
+   "date": "2025-10-26",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 16200,
+   "pnl": 6200,
+   "hit": true
+  },
+  {
+   "date": "2025-11-01",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9250,
+   "pnl": -750,
+   "hit": true
+  },
+  {
+   "date": "2025-11-02",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10750,
+   "pnl": 750,
+   "hit": true
+  },
+  {
+   "date": "2025-11-08",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-11-09",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17000,
+   "pnl": 7000,
+   "hit": true
+  },
+  {
+   "date": "2025-11-09",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11700,
+   "pnl": 1700,
+   "hit": true
+  },
+  {
+   "date": "2025-11-15",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 35050,
+   "pnl": 25050,
+   "hit": true
+  },
+  {
+   "date": "2025-11-15",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 5700,
+   "pnl": -4300,
+   "hit": true
+  },
+  {
+   "date": "2025-11-16",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12200,
+   "pnl": 2200,
+   "hit": true
+  },
+  {
+   "date": "2025-11-22",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12299,
+   "pnl": 2299,
+   "hit": true
+  },
+  {
+   "date": "2025-11-23",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6800,
+   "pnl": -3200,
+   "hit": true
+  },
+  {
+   "date": "2025-11-24",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9600,
+   "pnl": -400,
+   "hit": true
+  },
+  {
+   "date": "2025-11-29",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-11-30",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 25800,
+   "pnl": 15800,
+   "hit": true
+  },
+  {
+   "date": "2025-11-30",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15200,
+   "pnl": 5200,
+   "hit": true
+  },
+  {
+   "date": "2025-12-06",
+   "name": "ステイヤーズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2025-12-06",
+   "name": "鳴尾記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10050,
+   "pnl": 50,
+   "hit": true
+  },
+  {
+   "date": "2025-12-07",
+   "name": "チャンピオンズC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 13650,
+   "pnl": 3650,
+   "hit": true
+  },
+  {
+   "date": "2025-12-13",
+   "name": "中日新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-12-14",
+   "name": "カペラS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12299,
+   "pnl": 2299,
+   "hit": true
+  },
+  {
+   "date": "2025-12-14",
+   "name": "阪神ジュベナイルF",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-12-20",
+   "name": "ターコイズS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-12-21",
+   "name": "朝日杯フューチュリティS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 6899,
+   "pnl": -3101,
+   "hit": true
+  },
+  {
+   "date": "2025-12-27",
+   "name": "ホープフルS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-12-27",
+   "name": "阪神C",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 25450,
+   "pnl": 15450,
+   "hit": true
+  },
+  {
+   "date": "2025-12-28",
+   "name": "有馬記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 4650,
+   "pnl": -5350,
+   "hit": true
+  },
+  {
+   "date": "2025-01-05",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-01-05",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-01-12",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-01-13",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12250,
+   "pnl": 2250,
+   "hit": true
+  },
+  {
+   "date": "2025-01-19",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-01-19",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8500,
+   "pnl": -1500,
+   "hit": true
+  },
+  {
+   "date": "2025-01-26",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 11250,
+   "pnl": 1250,
+   "hit": true
+  },
+  {
+   "date": "2025-01-26",
+   "name": "プロキオンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 6750,
+   "pnl": -3250,
+   "hit": true
+  },
+  {
+   "date": "2025-02-02",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9000,
+   "pnl": -1000,
+   "hit": true
+  },
+  {
+   "date": "2025-02-02",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-02-09",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9300,
+   "pnl": -700,
+   "hit": true
+  },
+  {
+   "date": "2025-02-09",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 23400,
+   "pnl": 13400,
+   "hit": true
+  },
+  {
+   "date": "2025-02-15",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-02-16",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8600,
+   "pnl": -1400,
+   "hit": true
+  },
+  {
+   "date": "2025-02-16",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-02-22",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-02-22",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10650,
+   "pnl": 650,
+   "hit": true
+  },
+  {
+   "date": "2025-02-23",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2025-02-23",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-01",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13000,
+   "pnl": 3000,
+   "hit": true
+  },
+  {
+   "date": "2025-03-02",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 26000,
+   "pnl": 16000,
+   "hit": true
+  },
+  {
+   "date": "2025-03-02",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-08",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14500,
+   "pnl": 4500,
+   "hit": true
+  },
+  {
+   "date": "2025-03-08",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-09",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-16",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12900,
+   "pnl": 2900,
+   "hit": true
+  },
+  {
+   "date": "2025-03-16",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10000,
+   "pnl": 0,
+   "hit": true
+  },
+  {
+   "date": "2025-03-22",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2025-03-22",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-23",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-23",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21000,
+   "pnl": 11000,
+   "hit": true
+  },
+  {
+   "date": "2025-03-29",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2025-03-29",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-03-30",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 17100,
+   "pnl": 7100,
+   "hit": true
+  },
+  {
+   "date": "2025-03-30",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10800,
+   "pnl": 800,
+   "hit": true
+  },
+  {
+   "date": "2025-04-05",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2025-04-05",
+   "name": "チャーチルダウンズC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6000,
+   "pnl": -4000,
+   "hit": true
+  },
+  {
+   "date": "2025-04-06",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2025-04-12",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7200,
+   "pnl": -2800,
+   "hit": true
+  },
+  {
+   "date": "2026-01-04",
+   "name": "中山金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10600,
+   "pnl": 600,
+   "hit": true
+  },
+  {
+   "date": "2026-11-08",
+   "name": "アルゼンチン共和国杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-11-08",
+   "name": "みやこS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-11-14",
+   "name": "武蔵野S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-11-15",
+   "name": "エリザベス女王杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 15750,
+   "pnl": 5750,
+   "hit": true
+  },
+  {
+   "date": "2026-11-22",
+   "name": "マイルチャンピオンシップ",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 47200,
+   "pnl": 37200,
+   "hit": true
+  },
+  {
+   "date": "2026-01-04",
+   "name": "京都金杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-01-11",
+   "name": "フェアリーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-01-12",
+   "name": "シンザン記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2026-01-18",
+   "name": "京成杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2026-01-18",
+   "name": "日経新春杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-01-24",
+   "name": "小倉牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12600,
+   "pnl": 2600,
+   "hit": true
+  },
+  {
+   "date": "2026-01-25",
+   "name": "アメリカJCC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2026-01-25",
+   "name": "プロキオンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-02-01",
+   "name": "根岸S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-02-01",
+   "name": "シルクロードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-02-10",
+   "name": "きさらぎ賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15500,
+   "pnl": 5500,
+   "hit": true
+  },
+  {
+   "date": "2026-02-10",
+   "name": "東京新聞杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 20200,
+   "pnl": 10200,
+   "hit": true
+  },
+  {
+   "date": "2026-02-14",
+   "name": "クイーンC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-02-15",
+   "name": "共同通信杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 8900,
+   "pnl": -1100,
+   "hit": true
+  },
+  {
+   "date": "2026-02-15",
+   "name": "京都記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9750,
+   "pnl": -250,
+   "hit": true
+  },
+  {
+   "date": "2026-02-21",
+   "name": "ダイヤモンドS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 16250,
+   "pnl": 6250,
+   "hit": true
+  },
+  {
+   "date": "2026-02-21",
+   "name": "阪急杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-02-22",
+   "name": "フェブラリーS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 22100,
+   "pnl": 12100,
+   "hit": true
+  },
+  {
+   "date": "2026-02-22",
+   "name": "小倉大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 20000,
+   "pnl": 10000,
+   "hit": true
+  },
+  {
+   "date": "2026-02-28",
+   "name": "オーシャンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-01",
+   "name": "中山記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 10150,
+   "pnl": 150,
+   "hit": true
+  },
+  {
+   "date": "2026-03-01",
+   "name": "チューリップ賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7500,
+   "pnl": -2500,
+   "hit": true
+  },
+  {
+   "date": "2026-03-07",
+   "name": "中山牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-07",
+   "name": "フィリーズレビュー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-08",
+   "name": "弥生賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 15100,
+   "pnl": 5100,
+   "hit": true
+  },
+  {
+   "date": "2026-03-15",
+   "name": "スプリングS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-15",
+   "name": "金鯱賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-21",
+   "name": "フラワーC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-21",
+   "name": "ファルコンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6400,
+   "pnl": -3600,
+   "hit": true
+  },
+  {
+   "date": "2026-03-22",
+   "name": "阪神大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2026-03-22",
+   "name": "愛知杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-28",
+   "name": "日経賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 21850,
+   "pnl": 11850,
+   "hit": true
+  },
+  {
+   "date": "2026-03-29",
+   "name": "マーチS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-03-29",
+   "name": "高松宮記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-04",
+   "name": "ダービー卿チャレンジT",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-04",
+   "name": "チャーチルダウンズC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-05",
+   "name": "大阪杯",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 21800,
+   "pnl": 11800,
+   "hit": true
+  },
+  {
+   "date": "2026-04-11",
+   "name": "ニュージーランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2026-04-11",
+   "name": "阪神牝馬S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9400,
+   "pnl": -600,
+   "hit": true
+  },
+  {
+   "date": "2026-04-12",
+   "name": "桜花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-18",
+   "name": "アンタレスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-19",
+   "name": "皐月賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11600,
+   "pnl": 1600,
+   "hit": true
+  },
+  {
+   "date": "2026-04-19",
+   "name": "福島牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-04-25",
+   "name": "青葉賞",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 25350,
+   "pnl": 15350,
+   "hit": true
+  },
+  {
+   "date": "2026-04-26",
+   "name": "フローラS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 23500,
+   "pnl": 13500,
+   "hit": true
+  },
+  {
+   "date": "2026-04-26",
+   "name": "マイラーズC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-05-02",
+   "name": "京王杯スプリングC",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-05-02",
+   "name": "ユニコーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 4800,
+   "pnl": -5200,
+   "hit": true
+  },
+  {
+   "date": "2026-05-03",
+   "name": "天皇賞（春）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5100,
+   "pnl": -4900,
+   "hit": true
+  },
+  {
+   "date": "2026-05-09",
+   "name": "エプソムC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-05-09",
+   "name": "京都新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-05-10",
+   "name": "NHKマイルC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 15400,
+   "pnl": 5400,
+   "hit": true
+  },
+  {
+   "date": "2026-05-16",
+   "name": "新潟大賞典",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-05-17",
+   "name": "ヴィクトリアマイル",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 30200,
+   "pnl": 20200,
+   "hit": true
+  },
+  {
+   "date": "2026-05-24",
+   "name": "オークス",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 5850,
+   "pnl": -4150,
+   "hit": true
+  },
+  {
+   "date": "2026-05-31",
+   "name": "日本ダービー",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 11000,
+   "pnl": 1000,
+   "hit": true
+  },
+  {
+   "date": "2026-05-31",
+   "name": "目黒記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 19950,
+   "pnl": 9950,
+   "hit": true
+  },
+  {
+   "date": "2026-06-13",
+   "name": "函館スプリントS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10400,
+   "pnl": 400,
+   "hit": true
+  },
+  {
+   "date": "2026-06-14",
+   "name": "宝塚記念",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 22400,
+   "pnl": 12400,
+   "hit": true
+  },
+  {
+   "date": "2026-06-21",
+   "name": "府中牝馬S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-06-21",
+   "name": "しらさぎS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-06-28",
+   "name": "ラジオNIKKEI賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21300,
+   "pnl": 11300,
+   "hit": true
+  },
+  {
+   "date": "2026-06-28",
+   "name": "函館記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-07-05",
+   "name": "北九州記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10600,
+   "pnl": 600,
+   "hit": true
+  },
+  {
+   "date": "2026-07-12",
+   "name": "七夕賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-07-19",
+   "name": "小倉記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-07-19",
+   "name": "函館2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-07-26",
+   "name": "関屋記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-07-26",
+   "name": "東海S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-08-02",
+   "name": "アイビスサマーダッシュ",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-08-02",
+   "name": "クイーンS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 48650,
+   "pnl": 38650,
+   "hit": true
+  },
+  {
+   "date": "2026-08-08",
+   "name": "エルムS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 15050,
+   "pnl": 5050,
+   "hit": true
+  },
+  {
+   "date": "2026-08-09",
+   "name": "レパードS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 6600,
+   "pnl": -3400,
+   "hit": true
+  },
+  {
+   "date": "2026-08-09",
+   "name": "CBC賞",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11250,
+   "pnl": 1250,
+   "hit": true
+  },
+  {
+   "date": "2026-08-16",
+   "name": "中京記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14100,
+   "pnl": 4100,
+   "hit": true
+  },
+  {
+   "date": "2026-08-16",
+   "name": "札幌記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-08-23",
+   "name": "新潟2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 7800,
+   "pnl": -2200,
+   "hit": true
+  },
+  {
+   "date": "2026-08-23",
+   "name": "キーンランドC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 12000,
+   "pnl": 2000,
+   "hit": true
+  },
+  {
+   "date": "2026-08-30",
+   "name": "新潟記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 19850,
+   "pnl": 9850,
+   "hit": true
+  },
+  {
+   "date": "2026-08-30",
+   "name": "中京2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10200,
+   "pnl": 200,
+   "hit": true
+  },
+  {
+   "date": "2026-09-05",
+   "name": "京成杯オータムH",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-09-05",
+   "name": "札幌2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 13700,
+   "pnl": 3700,
+   "hit": true
+  },
+  {
+   "date": "2026-09-06",
+   "name": "紫苑S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8200,
+   "pnl": -1800,
+   "hit": true
+  },
+  {
+   "date": "2026-09-06",
+   "name": "セントウルS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 9900,
+   "pnl": -100,
+   "hit": true
+  },
+  {
+   "date": "2026-09-12",
+   "name": "チャレンジC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-09-13",
+   "name": "セントライト記念",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-09-13",
+   "name": "ローズS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 22000,
+   "pnl": 12000,
+   "hit": true
+  },
+  {
+   "date": "2026-09-20",
+   "name": "オールカマー",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-09-21",
+   "name": "神戸新聞杯",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7000,
+   "pnl": -3000,
+   "hit": true
+  },
+  {
+   "date": "2026-09-26",
+   "name": "シリウスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-09-27",
+   "name": "スプリンターズS",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-10-04",
+   "name": "毎日王冠",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-10-04",
+   "name": "京都大賞典",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-10-10",
+   "name": "サウジアラビアロイヤルC",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9500,
+   "pnl": -500,
+   "hit": true
+  },
+  {
+   "date": "2026-10-11",
+   "name": "アイルランドT",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 20600,
+   "pnl": 10600,
+   "hit": true
+  },
+  {
+   "date": "2026-10-12",
+   "name": "スワンS",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 17100,
+   "pnl": 7100,
+   "hit": true
+  },
+  {
+   "date": "2026-10-17",
+   "name": "富士S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-10-18",
+   "name": "秋華賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 8700,
+   "pnl": -1300,
+   "hit": true
+  },
+  {
+   "date": "2026-10-24",
+   "name": "アルテミスS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 9250,
+   "pnl": -750,
+   "hit": true
+  },
+  {
+   "date": "2026-10-31",
+   "name": "ファンタジーS",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-11-01",
+   "name": "天皇賞（秋）",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 12900,
+   "pnl": 2900,
+   "hit": true
+  },
+  {
+   "date": "2026-11-07",
+   "name": "京王杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 7500,
+   "pnl": -2500,
+   "hit": true
+  },
+  {
+   "date": "2026-11-14",
+   "name": "デイリー杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 12500,
+   "pnl": 2500,
+   "hit": true
+  },
+  {
+   "date": "2026-11-21",
+   "name": "福島記念",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 10600,
+   "pnl": 600,
+   "hit": true
+  },
+  {
+   "date": "2026-11-23",
+   "name": "東スポ杯2歳S",
+   "grade": "G2",
+   "invest": 10000,
+   "return": 8200,
+   "pnl": -1800,
+   "hit": true
+  },
+  {
+   "date": "2026-11-28",
+   "name": "京都2歳S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 21550,
+   "pnl": 11550,
+   "hit": true
+  },
+  {
+   "date": "2026-11-29",
+   "name": "ジャパンC",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 23750,
+   "pnl": 13750,
+   "hit": true
+  },
+  {
+   "date": "2026-11-29",
+   "name": "京阪杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 27400,
+   "pnl": 17400,
+   "hit": true
+  },
+  {
+   "date": "2026-03-28",
+   "name": "毎日杯",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 14050,
+   "pnl": 4050,
+   "hit": true
+  },
+  {
+   "date": "2026-05-23",
+   "name": "平安S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 11400,
+   "pnl": 1400,
+   "hit": true
+  },
+  {
+   "date": "2026-05-30",
+   "name": "葵S",
+   "grade": "G3",
+   "invest": 10000,
+   "return": 0,
+   "pnl": -10000,
+   "hit": false
+  },
+  {
+   "date": "2026-10-25",
+   "name": "菊花賞",
+   "grade": "G1",
+   "invest": 10000,
+   "return": 10500,
+   "pnl": 500,
+   "hit": true
+  }
+ ]
+}

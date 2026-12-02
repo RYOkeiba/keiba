@@ -1,0 +1,1 @@
+task=T-025 audit=第1世代評価台帳 src=main@3f7cc325854cca90410952358f728548f21788cc:ml_pipeline/evolution/ledger_gen1.jsonl 手順=per_race_sha256全文でgroup_by→fitness_log_loss/rank照合 個体=10 異なる指紋=6 共通指紋=2a6cfd45d08492a528c7998d99fe72b2ed240f04d1c2375d72b1670ae0bf24b9 同値=ind-01/02/03/04/09 loss=2.493000449377275 rank=4/5/6/7/8 解釈=同点内順位による性能差は立証不可 用途=探索のみ 生の個別予測再計算=未 多重比較の仮説族縮小=未実施 reviewer=Muse

@@ -2,6 +2,7 @@ import { settleHistory } from "../lib/ticketFormat";
 import { useState } from "react";
 import { formatYen, formatPct } from "../lib/format";
 import CumulativeChart from "../components/CumulativeChart";
+import PayoutHistory from "../components/PayoutHistory";
 
 function Kpi({ label, value, positive }) {
   return (
@@ -53,11 +54,12 @@ export default function BankrollTab({ bankroll, races = [] }) {
 
   return (
     <div className="space-y-4 px-4 py-4">
-      <div className="flex rounded-lg border border-white/10 bg-surface p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-surface p-1">
         {[
           { key: "historical", label: "遡及精算" },
           { key: "live", label: "旧方式の戦績" },
           { key: "backtest", label: "バックテスト検証値" },
+          { key: "payout-history", label: "長期シミュレーション" },
         ].map((s) => (
           <button
             key={s.key}
@@ -73,7 +75,7 @@ export default function BankrollTab({ bankroll, races = [] }) {
         ))}
       </div>
 
-      {segment === "historical" ? <HistoricalSettlement races={races} /> : segment === "live" ? (
+      {segment === "payout-history" ? <PayoutHistory /> : segment === "historical" ? <HistoricalSettlement races={races} /> : segment === "live" ? (
         <>
           <p className="text-[11px] text-slate-500">{bankroll.status}(data/stats/bets_ledger.jsonl 実データ集計)</p>
           <div className="grid grid-cols-2 gap-2">

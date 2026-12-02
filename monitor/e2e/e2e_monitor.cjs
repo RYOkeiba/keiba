@@ -1,6 +1,7 @@
 // 使い方: (monitor/で) npm run build && npx vite preview --port 4173 & node e2e/e2e_monitor.cjs
 // playwrightは環境のグローバルインストール(require('playwright'))を前提とする。
 const { chromium } = require('playwright');
+require("node:child_process").execFileSync(process.execPath, [require("node:path").join(__dirname, "payout_history.cjs")], { stdio: "inherit" });
 
 (async () => {
   const browser = await chromium.launch();
@@ -66,15 +67,16 @@ const { chromium } = require('playwright');
   for (const summary of ['投資 ¥10,000', '払戻 ¥0', '損益 -¥10,000']) {
     if (!(await resultCard.getByText(summary, { exact: true }).isVisible())) throw new Error('Missing result card value: ' + summary);
   }
-  await page.locator('header').getByText('旧方式の戦績', { exact: true }).waitFor();
+  await page.locator('header').getByText('案Fの戦績（再精算）', { exact: true }).waitFor();
   await resultCard.click();
   await page.getByRole('button', { name: '買い目＆結果', exact: true }).click();
   const sheet = page.getByRole('heading', { name: 'AI買い目（仮想）' });
   await sheet.waitFor();
   const table = page.getByRole('table');
-  const trioRows = await table.getByRole('row').filter({ hasText: /3連複/ }).count();
-  if (trioRows !== 5 || !(await table.getByRole('row', { name: /合計.*8.*10,000/ }).isVisible())) {
-    throw new Error('Expected eight tickets totaling ¥10,000, including five distinct trio combinations');
+  // 案F（全期間適用、持ち主追加指示 2026-12-02）: ワイド5点・合計10,000円。
+  const wideRows = await table.getByRole('row').filter({ hasText: /ワイド/ }).count();
+  if (wideRows !== 5 || !(await table.getByRole('row', { name: /合計.*5.*10,000/ }).isVisible())) {
+    throw new Error('Expected five wide tickets totaling ¥10,000 (案F)');
   }
   for (const [label, amount] of [['投資', '¥10,000'], ['払戻', '¥0'], ['損益', '-¥10,000']]) {
     const value = page.getByText(label, { exact: true }).locator('..').getByText(amount, { exact: true });
@@ -89,6 +91,35 @@ const { chromium } = require('playwright');
   await page.click('text=クロード');
   await page.waitForTimeout(200);
   results.companionPopoverOpened = await page.isVisible('text=進捗');
+
+  // 整合性チェック（追加指示10）: 黒字はMISSにならない／的中⇔払戻>0／累計がレース別合計と一致／投資は0か10,000。
+  {
+    const fs = require('fs');
+    const path = require('path');
+    const { pathToFileURL } = require('url');
+    const tf = await import(pathToFileURL(path.join(__dirname, '../src/lib/ticketFormat.js')).href);
+    const pub = path.join(__dirname, '../public');
+    const dash = JSON.parse(fs.readFileSync(path.join(pub, 'dashboard_data.json'), 'utf8'));
+    const sup = JSON.parse(fs.readFileSync(path.join(pub, 'historical_supplement.json'), 'utf8'));
+    const rs = sup.retrospective_settlement || {};
+    const seen = new Set(); const races = [];
+    for (const r of [...(sup.races || []), ...dash.timeline.races, ...dash.results]) {
+      if (seen.has(r.race_id)) continue; seen.add(r.race_id);
+      races.push({ ...r, final_ticket_odds: r.final_ticket_odds ?? rs[r.race_id] });
+    }
+    let sumStake = 0, sumPay = 0;
+    for (const r of races) {
+      const st = tf.stampFor(r); const plan = tf.getTicketPlan(r); const s = tf.settleHistory(r, plan);
+      if (typeof s.profit === 'number' && s.profit > 0 && st.hit !== true) throw new Error('黒字なのにMISS: ' + r.race_name);
+      if (st.hit === true && typeof s.profit === 'number' && s.profit <= 0) throw new Error('的中なのに損益≤0: ' + r.race_name);
+      if (st.hit !== null && (st.hit === true) !== (s.payout > 0)) throw new Error('的中判定と払戻が不一致: ' + r.race_name);
+      if (typeof s.stake === 'number' && s.stake !== 0 && s.stake !== 10000) throw new Error('投資が0/10,000以外: ' + r.race_name);
+      if (typeof s.stake === 'number') { sumStake += s.stake; sumPay += s.payout; }
+    }
+    const t = tf.ladderTotals(races);
+    if (t.total_stake !== sumStake || t.total_payout !== sumPay || t.net_profit !== sumPay - sumStake) throw new Error('累計がレース別合計と不一致');
+    results.integrity = { races: races.length, stake: sumStake, payout: sumPay, net: sumPay - sumStake };
+  }
 
   results.consoleErrors = consoleErrors;
 
