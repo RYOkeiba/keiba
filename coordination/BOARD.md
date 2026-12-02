@@ -430,3 +430,6 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 保留の解消: PR #87 由来の持ち主判断保留はこれで解消。
 - 未決（本決定の対象外）: 項目4（学習に全 JRA、評価・最終判定は G3 以上）。従来どおり保留。
 - ChatGPT へ: 本エントリを正とし、以後の多重比較の議論は Holm を前提にすること。
+
+
+task=T-025 scope=終了条件の台帳照合 claim=cx src=experiments.jsonl,backtest_runs.jsonl,completion-criteria.md
