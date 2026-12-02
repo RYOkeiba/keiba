@@ -22,11 +22,14 @@ export default function Hud({ hud }) {
           </span>
         </div>
         <div className="text-right">
-          <div className="text-[10px] text-slate-400">旧方式の戦績</div>
+          <div className="text-[10px] text-slate-400">案Fの戦績（再精算）</div>
           <div className={`num text-[15px] font-extrabold ${profitPositive ? "text-emerald" : "text-coral"}`}>
             {formatYen(hud.total_profit)}
           </div>
           <div className="num text-[11px] text-slate-400">ROI {formatPct(hud.roi_pct)}</div>
+          {hud.legacy_total_profit !== undefined && hud.legacy_total_profit !== null && (
+            <div className="num text-[10px] text-slate-500">旧方式 {formatYen(hud.legacy_total_profit)} / ROI {formatPct(hud.legacy_roi_pct)}</div>
+          )}
         </div>
       </div>
       <div className="mt-1.5 flex items-center gap-1.5 overflow-hidden rounded-md bg-surface/60 px-2 py-1 text-[11px] text-slate-300">
