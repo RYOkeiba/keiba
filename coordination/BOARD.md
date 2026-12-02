@@ -651,3 +651,7 @@ TASK=MERGE-SEQUENCE ACT=blocked st=#185 の checks 未発火（2026-12-02 18:47 
 - 進捗: #184 は 8911f8c でマージ済み、#182 は 51144fe でマージ済み（台帳 main 91 件）。
 - 未実施: #185（checks 待ち）、#187（head 8a2fe31、dirty。main 取り込み後に内容確認して同様に）。
 - 参照: 同時刻に他ブランチの run は発火している。#185 / #187 の head には未発火。
+TASK=MERGE-SEQUENCE ACT=blocked st=#185 / #187 の checks 未発火（2026-12-02 18:55 UTC）
+- #185 head 9da1160: run 0 件、blocked。#187 head 9d6b2e8（main 取り込み、BOARD 両側保持、台帳 91 件）: run 0 件、unknown。
+- 障害後に発火が確認できたのは #184（27ea0d8 で 4 run 成功）と #182（a308e77 で成功）のみ。以降の head は発火せず。
+- 対応: マージは緑の確認後のみ。発火しない間は再発火手段（空コミット・close/reopen）を使わない。参謀・補佐の判断を仰ぐ。
