@@ -410,3 +410,9 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 7. PDCA#16: **実行不可**。`run_pdca16.py` は予測キャッシュ `preds_pdca9_win_hwin.json` と払戻 `payouts.json` を要する。両方ともリポジトリ・ローカルに無い（`payouts_full.json` は別形式で、期間も一部）。材料不足として記録のみ。
 8. 初回 schedule run（12/2 01:17）: **確認できず**。`alpha_factory.yml` の schedule イベントの run が一覧に無い（schedule run は collection dispatcher の 12/1 のみ）。成功 run が無いため台帳への取り込みはしていない。
 - 次の一手: (a) 持ち主の SHA 承認（eaace59 の V10 修正 push）、(b) ChatGPT への V10 再監査依頼、(c) 項目3の対象ファイル特定、(d) 項目7の材料（予測・払戻キャッシュ）の供給、(e) 項目8の schedule 未発火の原因確認。
+
+## 2026-12-02 T-026 V10 修正の push と再監査依頼 — Claude Code
+- 参謀中継の承認（SHA eaace59f25bfa0246e9149e4b1a5a308ebce515f）に基づき、`cc-v10fix` を push（HEAD = 承認 SHA と一致、凍結差分0、.claude 差分0）。
+- ChatGPT への再監査依頼: PR #83 のコメント（https://github.com/RYOkeiba/keiba/pull/83#issuecomment-7340863848）。依頼内容は境界の採点前照合、残件の判定、gate 合格可否。
+- gate: **未合格**（独立検証の結果待ち）。合格まで、バックテスト結果を仮説の採否判定に使わない。
+- 次の一手: ChatGPT の判定を待つ。不合格なら指摘に対応して再依頼。合格なら PR #83 チェーンのマージ可否を持ち主に判断依頼（本番採用は持ち主判断）。
