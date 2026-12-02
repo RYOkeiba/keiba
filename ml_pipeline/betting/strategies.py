@@ -179,6 +179,38 @@ for _m in ("equal", "ev_prop", "kelly_half"):
     REGISTRY[f"FUKU_STAR_{_m}"] = (make_fuku(_m, star=True), f"◎複勝＋★複勝＋ワイド＋馬連＋三連複の7点を {_m} で配分")
 
 
+# トリガミ回避配分（持ち主指摘 2026-12-02「当たってもトリガミ」）。
+# 買い目の集合を、推定オッズの逆数の和 Σ(1/o) ≤ cap となるように選び（的中確率の高い順に貪欲）、
+# 的中時の払戻を揃える（ダッチング）。単一の的中でも払戻 ≈ 予算/Σ(1/o) ≥ 予算/cap となり、cap<1 なら的中=元本超え。
+# 推定オッズは単勝由来の推定なので、実払戻とのずれは残る（保証ではない）。
+def make_safe(cap: float, star: bool = True, wide_pool: bool = False):
+    def s(ctx, m):
+        cands = sorted(_fuku_pool(ctx, m, star), key=lambda c: (-c["p"], c["type"], c["numbers"]))
+        if wide_pool:  # 拡張プール: ○▲の複勝・ワイド○▲も候補にする
+            b, c3 = m["ranked"][1], m["ranked"][2]
+            for k, n in (("fukusho", (b,)), ("fukusho", (c3,)), ("wide", tuple(sorted((b, c3))))):
+                cands.append({"type": k, "numbers": n, "p": ctx["tp"][k][n], "odds": ctx["est"][k][n]})
+            cands.sort(key=lambda c: (-c["p"], c["type"], c["numbers"]))
+        picked, acc = [], 0.0
+        for c in cands:
+            inv = 1.0 / c["odds"]
+            if acc + inv <= cap:
+                picked.append(c)
+                acc += inv
+        if not picked:  # 1点も入らない場合は最も確率の高い1点（見送り不可の基準）
+            picked = cands[:1]
+        return allocate(picked, "dutching", bankroll=ctx.get("bankroll", 1_000_000.0))
+    return s
+
+
+for _cap in (1.15, 1.30):
+    REGISTRY[f"SAFE_{int(round(_cap * 100))}"] = (make_safe(_cap), f"トリガミ回避ダッチング Σ(1/o)≤{_cap:.2f}（◎★複勝・ワイド・馬連・三連複から選ぶ）")
+for _cap in (1.00, 1.15, 1.30):
+    REGISTRY[f"SAFEX_{int(round(_cap * 100))}"] = (make_safe(_cap, wide_pool=True), f"トリガミ回避ダッチング拡張プール Σ(1/o)≤{_cap:.2f}（○▲の複勝・ワイド○▲も候補）")
+for _cap in (0.70, 0.85, 1.00):
+    REGISTRY[f"SAFE_{int(round(_cap * 100))}"] = (make_safe(_cap), f"トリガミ回避ダッチング Σ(1/o)≤{_cap:.2f}（◎★複勝・ワイド・馬連・三連複から選ぶ）")
+
+
 def build(name: str, ctx: dict, m: dict) -> list[Ticket]:
     raw = REGISTRY[name][0](ctx, m)
     if not raw and name in SKIP_ALLOWED:

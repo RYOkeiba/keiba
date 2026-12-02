@@ -1,6 +1,6 @@
 {
- "generated_commit": "3074bec",
- "generated_at": "2026-12-02T01:35:41+00:00",
+ "generated_commit": "39b2371",
+ "generated_at": "2026-12-02T02:25:08+00:00",
  "labels": {
   "actual": "実際の馬券購入は無い",
   "virtual": "仮想（バックテスト・仮想購入）",
@@ -8,7 +8,7 @@
  },
  "strategy": {
   "engine": "betting-engine v1",
-  "strategies": 30,
+  "strategies": 38,
   "baseline": "V1",
   "baseline_roi_virtual": 70.53571428571429,
   "backtest_races": 126

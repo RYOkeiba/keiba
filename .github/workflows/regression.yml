@@ -19,6 +19,7 @@ jobs:
           for f in probability tickets allocation strategies; do python3 ml_pipeline/betting/$f.py; done
           python3 ml_pipeline/betting/backtest.py --selftest
           python3 ml_pipeline/betting/payouts_full.py --selftest
+          python3 ml_pipeline/betting/plan_builder.py
           python3 ml_pipeline/ops_status.py --selftest
       - name: frozen paths unchanged
         if: github.event_name == 'pull_request'

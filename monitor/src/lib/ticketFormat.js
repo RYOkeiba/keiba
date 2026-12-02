@@ -12,17 +12,17 @@ export function buildTickets(entries, archivedMarks) {
       marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
     return { reason: '公式印不足' };
   }
-  // 階層配分（FUKU_TIER_STAR。持ち主指示 2026-12-02: ◎は複勝・★も複勝・金額分配の再設計）。合計 10,000円:
-  // ◎複勝2,500 / ★複勝500 / ワイド◎○2,000 / ワイド◎▲2,000 / 馬連◎○1,500 / 三連複◎○▲1,500。
-  // ★が無い（☆なし）場合は、★の500円を◎複勝に足して◎複勝3,000円にする。
+  // トリガミ回避の固定配分（持ち主指摘 2026-12-02「当たってもトリガミ」）。バックテスト SAFE_100（Σ(1/推定オッズ)≤1 のダッチング）は
+  // 金額の約8割が◎複勝になるため、◎複勝を厚くして単一の的中でも元本を超えやすくする。全頭のオッズを持つ予想ロック時は
+  // ml_pipeline/betting/plan_builder.py が作る ticket_plan（locked_at つき）が優先される。この固定配分は、オッズが無い遡及表示用。
+  // 合計 10,000円: ◎複勝7,000(★なしは7,500) / ★複勝500 / ワイド◎○1,000 / 馬連◎○1,000 / 三連複◎○▲500。
   const axis = win[0];
   return { tickets: [
-    { type: 'place', numbers: [axis], amount: star.length ? 2500 : 3000 },
+    { type: 'place', numbers: [axis], amount: star.length ? 7000 : 7500 },
     ...(star.length ? [{ type: 'place', numbers: [star[0]], amount: 500 }] : []),
-    { type: 'wide', numbers: [axis, second[0]], amount: 2000 },
-    { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
-    { type: 'umaren', numbers: [axis, second[0]], amount: 1500 },
-    { type: 'trio', numbers: [axis, second[0], third[0]], amount: 1500 },
+    { type: 'wide', numbers: [axis, second[0]], amount: 1000 },
+    { type: 'umaren', numbers: [axis, second[0]], amount: 1000 },
+    { type: 'trio', numbers: [axis, second[0], third[0]], amount: 500 },
   ] };
 }
 
