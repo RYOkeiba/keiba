@@ -2,7 +2,31 @@
 const number = (value) => Number(String(value).match(/^\s*(\d+)/)?.[1]);
 const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).join('-');
 
-export function buildTickets(entries, archivedMarks) {
+// 案F（ワイド梯子）。持ち主発令 2026-12-02。新方式の適用開始日（これより前の表示済み精算は変えない）。
+export const LADDER_START = '2026-12-05';
+
+export function buildTicketsF(entries, archivedMarks) {
+  const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
+  const [win, second, third] = ['◎', '○', '▲'].map(pick);
+  const star = pick('★');
+  const marked = [...win, ...second, ...third, ...star];
+  if ([win, second, third].some((picks) => picks.length !== 1) || star.length !== 1 ||
+      marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
+    return { reason: '公式印不足' };
+  }
+  // 標準買い目 案F（ワイド梯子）。◎○▲★の4頭、1レース10,000円、全てワイド5点。
+  // ◎-○ 3,000 / ◎-▲ 2,500 / ◎-★ 2,000 / ○-▲ 1,500 / ▲-★ 1,000。
+  const [s1] = star;
+  return { tickets: [
+    { type: 'wide', numbers: [win[0], second[0]], amount: 3000 },
+    { type: 'wide', numbers: [win[0], third[0]], amount: 2500 },
+    { type: 'wide', numbers: [win[0], s1], amount: 2000 },
+    { type: 'wide', numbers: [second[0], third[0]], amount: 1500 },
+    { type: 'wide', numbers: [third[0], s1], amount: 1000 },
+  ] };
+}
+
+export function buildTicketsLegacy(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
   const star = pick('★');
@@ -35,7 +59,9 @@ export function getTicketPlan(race) {
     return race.ticket_plan;
   }
   if (race.provisional) return { reason: '買い目未ロック' };
-  return buildTickets(race.entries ?? [], race.final_ticket_odds?.marks);
+  // 過去レースの表示は旧方式のまま（遡って変えない）。LADDER_START 以降の未ロックは案F。
+  const useF = (race.race_date ?? '') >= LADDER_START;
+  return (useF ? buildTicketsF : buildTicketsLegacy)(race.entries ?? [], race.final_ticket_odds?.marks);
 }
 
 export function settleHistory(race, plan = getTicketPlan(race)) {

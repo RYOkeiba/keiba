@@ -15,3 +15,4 @@
 - 2026-12-02 金額配分の設計方針を coordination/specs/allocation-design-policy.md に作成（Museの指示: データ完成までは方針のみ。数値分析は verified=Y の行がそろってから）
 - 2026-12-02 main直接push解禁の規則改訂（AGENTS/PROTOCOL/rules/HANDOVER）、BOARD共有
 - 2026-12-02 多重比較の方法を Holm で確定（backtest-efficiency-design.md 項目3を不採用・現行維持に更新）
+- 2026-12-02 案F（ワイド梯子）を標準買い目に適用（予想側・モニター）、仕様書更新
