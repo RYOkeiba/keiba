@@ -140,17 +140,17 @@ def s_v1_fuku(ctx, m):
     return [Ticket("fukusho", t.numbers, t.amount) if t.type == "tansho" else t for t in v1_tickets(m["v1"])]
 
 
-def _fuku_pool(ctx, m):
+def _fuku_pool(ctx, m, star=False):
     a, b, c = m["ranked"][:3]
-    spec = [("fukusho", (a,)), ("wide", tuple(sorted((a, b)))), ("wide", tuple(sorted((a, c)))),
+    spec = ([("fukusho", (m["by_mark"]["☆"],))] if star else []) + [("fukusho", (a,)), ("wide", tuple(sorted((a, b)))), ("wide", tuple(sorted((a, c)))),
             ("wide", tuple(sorted((b, c)))), ("umaren", tuple(sorted((a, b)))), ("fuku3", tuple(sorted((a, b, c))))]
     return [{"type": k, "numbers": n, "p": ctx["tp"][k][n], "odds": ctx["est"][k][n]} for k, n in spec]
 
 
-def make_fuku(method: str):
-    """◎複勝＋ワイド3組＋馬連◎○＋三連複◎○▲ の6点に、方式だけ変えて配分する（分配の再設計比較）。"""
+def make_fuku(method: str, star=False):
+    """◎複勝（star=True なら★＝☆の複勝も）＋ワイド3組＋馬連◎○＋三連複◎○▲ に、方式だけ変えて配分する（分配の再設計比較）。"""
     def s(ctx, m):
-        return allocate(_fuku_pool(ctx, m), method, bankroll=ctx.get("bankroll", 1_000_000.0))
+        return allocate(_fuku_pool(ctx, m, star), method, bankroll=ctx.get("bankroll", 1_000_000.0))
     return s
 
 
@@ -163,10 +163,20 @@ def s_fuku_tier(ctx, m):
     return [Ticket(k[0], k[1], v) for k, v in w.items() if k in pool]
 
 
+def s_fuku_tier_star(ctx, m):
+    """階層配分＋★複勝: ◎複勝2500・★複勝500（◎複勝を500円削って★へ）。他は FUKU_TIER と同じ。"""
+    base = {(t.type, t.numbers): t.amount for t in s_fuku_tier(ctx, m)}
+    base[("fukusho", (m["ranked"][0],))] -= 500
+    base[("fukusho", (m["by_mark"]["☆"],))] = 500
+    return [Ticket(k[0], k[1], v) for k, v in base.items()]
+
+
 REGISTRY["V1_FUKU"] = (s_v1_fuku, "V1の単勝◎→複勝◎（金額はV1のまま）")
 REGISTRY["FUKU_TIER"] = (s_fuku_tier, "◎複勝3000＋ワイド2000×2＋馬連1500＋三連複1500（階層配分）")
+REGISTRY["FUKU_TIER_STAR"] = (s_fuku_tier_star, "FUKU_TIER＋★複勝500（◎複勝2500）")
 for _m in ("equal", "ev_prop", "kelly_half"):
     REGISTRY[f"FUKU_{_m}"] = (make_fuku(_m), f"◎複勝＋ワイド＋馬連＋三連複の6点を {_m} で配分")
+    REGISTRY[f"FUKU_STAR_{_m}"] = (make_fuku(_m, star=True), f"◎複勝＋★複勝＋ワイド＋馬連＋三連複の7点を {_m} で配分")
 
 
 def build(name: str, ctx: dict, m: dict) -> list[Ticket]:
