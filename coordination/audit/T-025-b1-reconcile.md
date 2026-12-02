@@ -1,0 +1,1 @@
+task=T-025 src=main@3f7cc32:ml_pipeline/alpha_factory/experiments.jsonl B1=killed hypotheses=72 races=3669 survivors=0 completed_batches=1 zero_streak=1 DATA_EXHAUSTED=false B2/B3=preregistered 停止条件=未成立 Lockbox開始=2026-12-06 src2=coordination/specs/completion-criteria.md reviewer=Muse

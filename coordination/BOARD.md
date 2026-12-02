@@ -609,6 +609,9 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
 
 
+task=T-025 claim=cx scope=B1停止照合
+
+task=T-025 src=main@3f7cc32:ml_pipeline/alpha_factory/experiments.jsonl B1=killed hypotheses=72 races=3669 survivors=0 completed_batches=1 zero_streak=1 DATA_EXHAUSTED=false B2/B3=preregistered 停止条件=未成立 Lockbox開始=2026-12-06 src2=coordination/specs/completion-criteria.md reviewer=Muse
 task=T-025 scope=第1世代レース別出力指紋の独立照合 claim=cx
 
 task=T-025 audit=第1世代評価台帳 src=main@3f7cc325854cca90410952358f728548f21788cc:ml_pipeline/evolution/ledger_gen1.jsonl 手順=per_race_sha256全文でgroup_by→fitness_log_loss/rank照合 個体=10 異なる指紋=6 共通指紋=2a6cfd45d08492a528c7998d99fe72b2ed240f04d1c2375d72b1670ae0bf24b9 同値=ind-01/02/03/04/09 loss=2.493000449377275 rank=4/5/6/7/8 解釈=同点内順位による性能差は立証不可 用途=探索のみ 生の個別予測再計算=未 多重比較の仮説族縮小=未実施 reviewer=Muse
@@ -646,6 +649,19 @@ TASK=MERGE-SEQUENCE ACT=blocked st=CI 未発火（2026-12-02 18:27 UTC 時点）
 - 所見: 障害後に同一リポジトリで発火した run（#186）がある一方、本セッションの 18:15 以降の push（56b2d69、783cbe2、30568ef）は未発火。イベント配信の遅延か、head ごとのイベント未着と見られる。原因は確定できない。
 - 未実施: #184 のマージ（緑未確認）、#182（#184 の後に gen2-proposal の競合を #184 側優先で解消）、#185、#187。
 - 次: 数分後に再確認。なお発火しない場合は、新規 PR の作成・close/reopen 等の CI 再発火手段は規則上用いない。参謀・補佐の判断を仰ぐ。
+TASK=MERGE-SEQUENCE ACT=blocked st=#185 の checks 未発火（2026-12-02 18:47 UTC）
+- #185 head 7384dbc（main 取り込み・BOARD 両側保持、台帳 91 件、検証済み）。run 0 件、mergeable_state=blocked。
+- 進捗: #184 は 8911f8c でマージ済み、#182 は 51144fe でマージ済み（台帳 main 91 件）。
+- 未実施: #185（checks 待ち）、#187（head 8a2fe31、dirty。main 取り込み後に内容確認して同様に）。
+- 参照: 同時刻に他ブランチの run は発火している。#185 / #187 の head には未発火。
+TASK=MERGE-SEQUENCE ACT=blocked st=#185 / #187 の checks 未発火（2026-12-02 18:55 UTC）
+- #185 head 9da1160: run 0 件、blocked。#187 head 9d6b2e8（main 取り込み、BOARD 両側保持、台帳 91 件）: run 0 件、unknown。
+- 障害後に発火が確認できたのは #184（27ea0d8 で 4 run 成功）と #182（a308e77 で成功）のみ。以降の head は発火せず。
+- 対応: マージは緑の確認後のみ。発火しない間は再発火手段（空コミット・close/reopen）を使わない。参謀・補佐の判断を仰ぐ。
+TASK=MERGE-SEQUENCE ACT=blocked st=#185 / #187 の checks 未発火（2026-12-02 19:06 UTC 再確認）
+- #185 head d3593a4: run 0 件、blocked。#187 head 9d6b2e8: run 0 件、blocked。
+- 同時刻の main の run は 19:01〜19:03 UTC に発火・成功（51144fe）。発火していないのは head 固有の問題と見られる（paths フィルタは regression.yml に無い）。
+- 再発火手段（空コミット・close/reopen）は使っていない。未マージ。参謀・補佐の判断を仰ぐ。
 
 task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md
 
