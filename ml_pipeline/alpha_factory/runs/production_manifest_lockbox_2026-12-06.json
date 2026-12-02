@@ -1,9 +1,9 @@
 {
-  "code_version": "5f9b49a",
+  "code_version": "d20ea06",
   "correction_method": "holm",
   "hypothesis_family": "仮説 ID と定義の SHA を分割仕様 SHA に固定し、family_size m を含める。実行時の増減は拒否",
   "lockbox_start": "2026-12-06",
-  "manifest_sha256": "9c5a7cc7e42922f74503ec8556ecff0171bd4088eb16868377d034f7ba8e658c",
+  "manifest_sha256": "950f39f462fe72a44b58d7ada8914d020b3f7c2ae7188012300d25c197d0e622",
   "manifest_version": 1,
   "mode": "production",
   "predictor": "IsolatedPredictor（network=False、hidden_paths で探索・採点データのディレクトリを隠す）に限る",
