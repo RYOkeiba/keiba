@@ -531,3 +531,10 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
   - 参謀の GitHub コード検索でも 0 件（パス検索を含む）。BOARD の既存記載（入力不在）とも一致。
 - 代替として存在するもの: `ml_pipeline/.cache/payouts_full.json`（別形式、一部期間のみ）と `ml_pipeline/.cache/historical_races.json`。ただし run_pdca16.py の入力仕様（preds_pdca9・payouts.json）とは一致せず、代用しない（評価の物差しと入力の同一性を崩すため）。
 - 再開条件: 予測キャッシュと払戻キャッシュの供給（持ち主・参謀の判断）。供給された場合は、PDCA#16 の事前登録（PDCA_LOG.md）に従い、新規の実施として扱う。
+
+## 2026-12-02 heartbeat（最優先）と evolve 接続点 — Claude Code
+- heartbeat（PR #177 マージ）: `.github/workflows/schedule_heartbeat.yml`（毎日 02:30 JST）。alpha_factory.yml の schedule 実行が猶予26時間以内に記録されているかを確認し、欠落なら Issue を起票（重複なし・自動修正なし）。権限は actions:read と issues:write のみ。判定は `ml_pipeline/ops/heartbeat.py`（自己テスト付き、CI組込）。
+  - 検証: 判定ロジックは自己テストで確認（猶予内・猶予超過・手動の除外・記録なし）。ワークフローの API 呼び出しと判定をローカルで再現し、直近の schedule 実行（2026-12-02T13:53Z）を検知して OK。
+  - 未検証: 手動 dispatch（このセッションのトークンでは actions:write が無く 403）。初回の定時実行で動作を確認する。欠落時の Issue 起票の経路は、定時実行で欠落が起きた際に初めて実地に通る。
+- evolve 接続点（PR #178 マージ）: `ml_pipeline/alpha_factory/evolve_interface.py`。モデルv1 の predict の入出力（印4つ・確率・model_version）の検査、対数損失、決定的変異（spec 4節の固定の方式と幅）、系統の追記記録（個体・世代・親・変異・適応度、同じ個体・世代の再記録は拒否）。v1 が到着したら predict を差し替えるだけで接続できる。
+- 残り: モデル v1 の到着（Muse）。到着後に evolve.yml を接続し、第1世代を評価する。
