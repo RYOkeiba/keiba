@@ -643,3 +643,5 @@ TASK=MERGE-SEQUENCE ACT=blocked st=CI 未発火（2026-12-02 18:27 UTC 時点）
 - 次: 数分後に再確認。なお発火しない場合は、新規 PR の作成・close/reopen 等の CI 再発火手段は規則上用いない。参謀・補佐の判断を仰ぐ。
 
 task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md
+
+task=T-026-V10 claim=cx scope=date_key反例追試 src=PR150#issuecomment-7359650531
