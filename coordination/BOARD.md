@@ -446,3 +446,20 @@ task=T-025 status=in_review owner=cx reviewer=Muse 終了条件=立証未 探索
 task=T-025 claim=cx scope=SKIPPED_NO_CACHEの停止条件への影響 src=.github/workflows/alpha_factory.yml
 
 task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1 artifact数で停止判定=棄却 src=coordination/audit/T-025-stop-evidence-20261202.md reviewer=Muse
+
+## 2026-12-02 実装の進捗（持ち主発令「段階的に全て完遂」）— Claude Code
+実装済み（全て決定的・自己テスト・CI組込。マージ済み）:
+- L1 誤差分析: `monitor/scripts/error_analysis.mjs`（PR #160）。分類・見送り・的中・決定性。格付け別の深掘りを追加（PR #165）。
+- L2 仮説登録: `ml_pipeline/alpha_factory/loop_register.py` と `loop_candidates.json`（PR #161）。閾値未満は記録のみ、持ち主判断の候補は登録しない、同一IDは冪等。
+- 自己監視: `ml_pipeline/ops/health.py`（PR #162）。工程ごとの最終成功時刻から期限切れ・失敗・欠落を検知。
+- L3 評価: `ml_pipeline/alpha_factory/loop_evaluate.py`（PR #163）。物差しを SHA で固定（変更は中止＝L5）、未使用データ窓のリーク検査、評価器未登録は保留、固定基準の採否。台帳は書き換えない。
+- 安全弁: `ml_pipeline/ops/safety.py`（PR #164）。連続悪化で切り戻し推奨、2回で停止。停止解除は人のみ。
+- 判断の記録・目次: `ml_pipeline/ops/decision_log.py`（PR #165）。判断は追記のみ・理由必須。台帳の目次を自動生成。
+
+未実装（残件。理由つき）:
+- L4 反映（PR 自動作成）: 採用された仮説が出るまで不要。評価器の実装後に着手。
+- 情報見直しの実データ検証（H-PC-01 の脚質代理は Release の通過順位で計算可能）: 評価器の実装が必要。次の段階。
+- 網羅的バックテストの常時実行、収集の完全性の常時検査、全件の遡及収集: 取得経路と使用量の判断を要する（規約・資源）。
+- 常時監視（オッズ軌跡）: H-TRAJ は規約判断が必要。持ち主判断（L5）のまま。
+- 資源の自己管理、教訓の伝播と廃止、横断学習: 使用量の計測手段と、横断取り込みの定型化が必要。
+- 情報見直しの棚卸し（寄与の計測）: 予測モデルの入力特徴量が現状に存在しないため、実装の前にモデル化が必要。
