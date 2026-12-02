@@ -21,8 +21,8 @@ def probe(races, k_checks=5, seed=20261201):
             h["finish_position"] = 99; h["time_diff_sec"] = 77.0; h["last_3f_sec"] = 77.0; h["passage"] = "9-9"
         mut = _key_feats(hf.build(mutated))
         cutoff = tgt["race_date"]
-        changed_at_or_before = [key for key in base if key[0] in {r["race_id"] for r in base_races if r["race_date"] <= cutoff}
-                                and base[key] != mut.get(key)]
+        on_or_before = {r["race_id"] for r in base_races if r["race_date"] <= cutoff}  # 一度だけ作る
+        changed_at_or_before = [key for key in base if key[0] in on_or_before and base[key] != mut.get(key)]
         report.append({"race_id": tgt["race_id"], "race_date": cutoff, "changed_on_or_before": len(changed_at_or_before)})
     return report
 
