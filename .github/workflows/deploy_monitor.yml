@@ -29,6 +29,8 @@ on:
       - "ml_pipeline/ci_deploy_guard.py"
       - "data/races/**"
       - "data/stats/**"
+      - "coordination/TASKS.md"
+      - "ml_pipeline/ops_status.py"
       - ".github/workflows/deploy_monitor.yml"
   workflow_run:
     workflows: ["ml_pipeline collection dispatcher", "alpha factory research", "build alpha historical data"]
@@ -156,6 +158,10 @@ jobs:
           fi
           # No execution of artifact contents; schema-check and attach after fallback.
           python -m ml_pipeline.alpha_factory.monitor_summary --dashboard monitor/public/dashboard_data.json
+
+      - name: Regenerate ops status (offline, best effort)
+        continue-on-error: true
+        run: python3 ml_pipeline/ops_status.py
 
       - uses: actions/setup-node@v4
         with:

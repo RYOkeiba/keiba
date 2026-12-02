@@ -5,29 +5,24 @@ const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).j
 export function buildTickets(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
-  const last = [...pick('★'), ...pick('△')];
+  const star = pick('★');
+  const last = [...star, ...pick('△')];
   const marked = [...win, ...second, ...third, ...last];
   if ([win, second, third].some((picks) => picks.length !== 1) || last.length === 0 ||
       marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
     return { reason: '公式印不足' };
   }
+  // トリガミ回避の固定配分（持ち主指摘 2026-12-02「当たってもトリガミ」）。バックテスト SAFE_100（Σ(1/推定オッズ)≤1 のダッチング）は
+  // 金額の約8割が◎複勝になるため、◎複勝を厚くして単一の的中でも元本を超えやすくする。全頭のオッズを持つ予想ロック時は
+  // ml_pipeline/betting/plan_builder.py が作る ticket_plan（locked_at つき）が優先される。この固定配分は、オッズが無い遡及表示用。
+  // 合計 10,000円: ◎複勝7,000(★なしは7,500) / ★複勝500 / ワイド◎○1,000 / 馬連◎○1,000 / 三連複◎○▲500。
   const axis = win[0];
-  const partners = [second[0], third[0]];
-  const trio = new Map();
-  for (const partner of partners) {
-    for (const other of [...partners, ...last]) {
-      if (other === partner) continue;
-      const numbers = [axis, partner, other].sort((a, b) => a - b);
-      trio.set(key('trio', numbers), numbers);
-    }
-  }
-  const trioStake = Math.floor(2500 / trio.size / 100) * 100;
-  if (trioStake < 100) return { reason: '3連複の点数超過' };
   return { tickets: [
-    { type: 'wide', numbers: [axis, second[0]], amount: 4000 },
-    { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
-    { type: 'win', numbers: [axis], amount: 1500 },
-    ...Array.from(trio.values(), (numbers) => ({ type: 'trio', numbers, amount: trioStake })),
+    { type: 'place', numbers: [axis], amount: star.length ? 7000 : 7500 },
+    ...(star.length ? [{ type: 'place', numbers: [star[0]], amount: 500 }] : []),
+    { type: 'wide', numbers: [axis, second[0]], amount: 1000 },
+    { type: 'umaren', numbers: [axis, second[0]], amount: 1000 },
+    { type: 'trio', numbers: [axis, second[0], third[0]], amount: 500 },
   ] };
 }
 
@@ -52,6 +47,8 @@ export function settleHistory(race, plan = getTicketPlan(race)) {
     return { reason: race.provisional ? '結果未確定' : '精算不可（着順不足）' };
   }
   const winning = plan.tickets.filter(({ type, numbers }) => type === 'win' ? numbers[0] === finish[0] :
+    type === 'place' ? finish.includes(numbers[0]) :
+    type === 'umaren' ? numbers.every((value) => finish.slice(0, 2).includes(value)) :
     numbers.every((value) => finish.includes(value)));
   if (!prices?.source || winning.some(({ type, numbers }) => !(prices.values?.[key(type, numbers)] > 0))) {
     return { reason: '精算不可（オッズなし）' };

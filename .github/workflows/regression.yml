@@ -1,0 +1,32 @@
+name: regression
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  selftests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install beautifulsoup4
+      - name: betting engine selftests (no network)
+        run: |
+          for f in probability tickets allocation strategies; do python3 ml_pipeline/betting/$f.py; done
+          python3 ml_pipeline/betting/backtest.py --selftest
+          python3 ml_pipeline/betting/payouts_full.py --selftest
+          python3 ml_pipeline/betting/plan_builder.py
+          python3 ml_pipeline/ops_status.py --selftest
+      - name: frozen paths unchanged
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin ${{ github.base_ref }}
+          test -z "$(git diff --name-only FETCH_HEAD...HEAD -- methodology/ data/races/ scripts/)"
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: monitor build
+        run: cd monitor && npm ci && npx vite build

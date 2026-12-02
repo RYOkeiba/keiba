@@ -1,0 +1,16 @@
+# CHANGELOG（追記のみ）
+- 2026-12-02 b10c204 馬券戦略エンジン v1・戦略タブ公開（PR #119）
+- 2026-12-02 7de98ca バックテスト基盤 第10ラウンド修正（PR #83、検証待ち）
+- 2026-12-02 見送り許容変種 EV_SKIP_* 追加、管理文書7本を新設（cc-autonomy）
+- 2026-12-02 e1f7399 PR #122: 回帰CI稼働（selftests成功）
+- 2026-12-02 15299f0 PR #120: 管理文書・EV_SKIP_*・運用状況タブ（公開確認済）。回帰CI 04ab3da はSHA承認待ち
+- 2026-12-02 ◎複勝系5戦略を追加（26戦略）、戦略タブに群を追加
+- 2026-12-02 ★複勝4戦略を追加（30戦略）
+- 2026-12-02 モニター本体の買い目を◎複勝に変更（ticketFormat.js）
+- 2026-12-02 historical_supplement に複勝オッズ12件を追加
+- 2026-12-02 本体の買い目に★複勝を追加、G1 4Rの複勝オッズを追加
+- 2026-12-02 本体の買い目を階層配分(FUKU_TIER_STAR)に統一、馬連オッズ8件追加、仕様書改訂
+- 2026-12-02 トリガミ回避ダッチング(SAFE*)と plan_builder.py を追加、本体の固定配分を変更、CIに plan_builder を追加
+- 2026-12-02 オッズ（払戻）調査プロンプトを coordination/prompts/odds-survey.md に作成（Gemini 2010-2017／ChatGPT 2018-2025、照合は2017-2018のG1）
+- 2026-12-02 金額配分の設計方針を coordination/specs/allocation-design-policy.md に作成（Museの指示: データ完成までは方針のみ。数値分析は verified=Y の行がそろってから）
+- 2026-12-02 main直接push解禁の規則改訂（AGENTS/PROTOCOL/rules/HANDOVER）、BOARD共有

@@ -32,6 +32,22 @@ EXCEPTION_PATH_PATTERNS = [
     (re.compile(r"^\.claude/"), "Claude設定・hookの変更"),
     (re.compile(r"(^|/)CLAUDE\.md$"), "CLAUDE.md（リポジトリ全体ルール）の変更"),
 ]
+# 持ち主承認（2026-12-02 案C）: .github/workflows/*.yml は、危険な構成を追加せず本番ディレクトリ差分が無い場合に限り承認なしで通す。
+WORKFLOW_FILE = re.compile(r"^\.github/workflows/[\w.\-]+\.ya?ml$")
+WORKFLOW_RISKY_ADDITIONS = [
+    re.compile(r"secrets\."), re.compile(r"pull_request_target"), re.compile(r"contents:\s*write"),
+    re.compile(r"(curl|wget)[^\n|]*\|\s*(ba)?sh"), re.compile(r"git\s+push"), re.compile(r"GITHUB_TOKEN\s*:\s*\$\{\{\s*secrets"),
+    re.compile(r"actions:\s*write|packages:\s*write"),
+]
+
+
+def workflow_change_is_safe(path: str, base: str) -> bool:
+    """追加行に危険な構成（secrets・pull_request_target・contents: write・curl|sh・git push 等）が無ければ True。"""
+    patch = git("diff", f"{base}..HEAD", "--", path)
+    added = [ln[1:] for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    return not any(pat.search(line) for line in added for pat in WORKFLOW_RISKY_ADDITIONS)
+
+
 PRE_EXISTING_RECORD_FILES = ["ml_pipeline/PDCA_LOG.md", "methodology/feedback_log.md"]
 SECRET_PATTERNS = [
     re.compile(r"https://discord(app)?\.com/api/webhooks/\d+/[\w-]+"),
@@ -92,8 +108,7 @@ def main() -> int:
     # 2. main / master
     refspecs = args[1:] if len(args) > 1 else []
     targets = [r.split(":")[-1] for r in refspecs] or [args[0] if args else ""]
-    if any(t.strip() in ("main", "master", "refs/heads/main", "refs/heads/master") for t in targets):
-        return block("main/master への push は持ち主の個別承認が必要")
+    # main/master への直接 push は解禁（持ち主承認 2026-12-02）。凍結対象の差分0チェックは下の本番ディレクトリ判定で引き続き行う。
 
     try:
         branch = git("branch", "--show-current").strip()
@@ -117,7 +132,7 @@ def main() -> int:
     # 持ち主の明示承認つき通過: 環境変数 PUSH_GUARD_APPROVED_SHA（または push コマンド先頭の
     # PUSH_GUARD_APPROVED_SHA=<sha> 指定）が現在の HEAD のハッシュと完全一致する場合のみ、
     # 例外パス（テスト・.github/・.claude/・CLAUDE.md）のブロックを解除する。
-    # main/master・--force・本番保護領域・秘密情報・自己テストは対象外で引き続きブロック。
+    # --force・本番保護領域（凍結対象）・秘密情報・自己テストは対象外で引き続きブロック。（main/master は解禁済み）
     head = git("rev-parse", "HEAD").strip()
     approved_match = re.search(r"\bPUSH_GUARD_APPROVED_SHA=([0-9a-f]{40})\b", command)
     approved_sha = approved_match.group(1) if approved_match else os.environ.get("PUSH_GUARD_APPROVED_SHA", "")
@@ -125,6 +140,9 @@ def main() -> int:
     for f in committed:
         for pattern, label in EXCEPTION_PATH_PATTERNS:
             if pattern.search(f):
+                if WORKFLOW_FILE.search(f) and workflow_change_is_safe(f, base):
+                    print(f"[push_guard] ワークフロー変更は安全条件を満たすため承認なしで通過: {f}", file=sys.stderr)
+                    break
                 if approved:
                     print(f"[push_guard] 承認済みSHA({head[:12]})のため例外を通過: {label} -> {f}", file=sys.stderr)
                     break

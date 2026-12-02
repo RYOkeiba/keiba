@@ -1,0 +1,147 @@
+{
+  "assumptions": [
+    "時刻は仮置き（fetched 14:00 / decision 14:30 / post 15:00 JST）",
+    "確定オッズが発走前に取得可能かは未検証",
+    "対象 G1〜G3 の平地のみ（学習も同じ集合）",
+    "多重比較の補正は未適用（候補表示のみ）"
+  ],
+  "results": {
+    "H-CAL-POW": [
+      {
+        "n_races": 33,
+        "stats": {
+          "ci95": [
+            -0.02108759827144357,
+            0.05944453708220817
+          ],
+          "mean_diff_model_minus_market": 0.017446178118192292,
+          "n_races": 33,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 34,
+        "stats": {
+          "ci95": [
+            -0.024201635426608387,
+            0.03701141735696405
+          ],
+          "mean_diff_model_minus_market": 0.005452871391317419,
+          "n_races": 34,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 23,
+        "stats": {
+          "ci95": [
+            -0.02210203451093072,
+            0.06821744849611124
+          ],
+          "mean_diff_model_minus_market": 0.02177463002638236,
+          "n_races": 23,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 33,
+        "stats": {
+          "ci95": [
+            -0.029793217467787573,
+            0.016040020609527347
+          ],
+          "mean_diff_model_minus_market": -0.008644844443443055,
+          "n_races": 33,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 5,
+        "stats": {
+          "ci95": [
+            -0.025878152276885214,
+            0.05428059206537528
+          ],
+          "mean_diff_model_minus_market": 0.013140753983279208,
+          "n_races": 5,
+          "satisfied": false
+        },
+        "status": "candidate"
+      }
+    ],
+    "H-MKT": [
+      {
+        "n_races": 33,
+        "stats": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mean_diff_model_minus_market": 0.0,
+          "n_races": 33,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 34,
+        "stats": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mean_diff_model_minus_market": 0.0,
+          "n_races": 34,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 23,
+        "stats": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mean_diff_model_minus_market": 0.0,
+          "n_races": 23,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 33,
+        "stats": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mean_diff_model_minus_market": 0.0,
+          "n_races": 33,
+          "satisfied": false
+        },
+        "status": "candidate"
+      },
+      {
+        "n_races": 5,
+        "stats": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "mean_diff_model_minus_market": 0.0,
+          "n_races": 5,
+          "satisfied": false
+        },
+        "status": "candidate"
+      }
+    ]
+  },
+  "run_id": "9216330cb1e4a5ae",
+  "spec_sha256": "9179b3d7238a9974146e8cee16e4552ce3edbf4d80c6ac13c02b76f8db3b3967",
+  "status": "暫定・未検証（独立検証の合格前。仮説の採否判定に使わない）"
+}
