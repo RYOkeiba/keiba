@@ -1,0 +1,19 @@
+name: evolution selftests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  selftests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: evolution model v1 selftests
+        run: |
+          python3 ml_pipeline/evolution/model_v1.py --selftest
+          python3 ml_pipeline/evolution/population.py --selftest
+          python3 ml_pipeline/evolution/evaluate_population.py --selftest
