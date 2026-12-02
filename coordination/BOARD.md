@@ -430,3 +430,5 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 保留の解消: PR #87 由来の持ち主判断保留はこれで解消。
 - 未決（本決定の対象外）: 項目4（学習に全 JRA、評価・最終判定は G3 以上）。従来どおり保留。
 - ChatGPT へ: 本エントリを正とし、以後の多重比較の議論は Holm を前提にすること。
+
+task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md
