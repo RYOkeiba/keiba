@@ -72,9 +72,10 @@ const { chromium } = require('playwright');
   const sheet = page.getByRole('heading', { name: 'AI買い目（仮想）' });
   await sheet.waitFor();
   const table = page.getByRole('table');
-  const trioRows = await table.getByRole('row').filter({ hasText: /3連複/ }).count();
-  if (trioRows !== 5 || !(await table.getByRole('row', { name: /合計.*8.*10,000/ }).isVisible())) {
-    throw new Error('Expected eight tickets totaling ¥10,000, including five distinct trio combinations');
+  // 案F（全期間適用、持ち主追加指示 2026-12-02）: ワイド5点・合計10,000円。
+  const wideRows = await table.getByRole('row').filter({ hasText: /ワイド/ }).count();
+  if (wideRows !== 5 || !(await table.getByRole('row', { name: /合計.*5.*10,000/ }).isVisible())) {
+    throw new Error('Expected five wide tickets totaling ¥10,000 (案F)');
   }
   for (const [label, amount] of [['投資', '¥10,000'], ['払戻', '¥0'], ['損益', '-¥10,000']]) {
     const value = page.getByText(label, { exact: true }).locator('..').getByText(amount, { exact: true });

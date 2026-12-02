@@ -16,3 +16,4 @@
 - 2026-12-02 main直接push解禁の規則改訂（AGENTS/PROTOCOL/rules/HANDOVER）、BOARD共有
 - 2026-12-02 多重比較の方法を Holm で確定（backtest-efficiency-design.md 項目3を不採用・現行維持に更新）
 - 2026-12-02 案F（ワイド梯子）を標準買い目に適用（予想側・モニター）、仕様書更新
+- 2026-12-02 案Fを全過去レースに適用（LADDER_START撤廃、★なし見送り）、E2E期待値を案Fへ更新、無人運用の棚卸し・設計を文書化
