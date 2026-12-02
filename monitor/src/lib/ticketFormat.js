@@ -130,3 +130,58 @@ export function ladderTotals(races) {
   t.hit_rate_pct = t.n_races ? Math.round((t.n_hit / t.n_races) * 1000) / 10 : null;
   return t;
 }
+
+// 収支タブ用（決定 2026-12-02 項目10）: 案F基準で、推移・月別・券種別（買い目の組）・最大ドローダウンを再計算する。
+// 見送り・未精算は含めない。払戻の計算式は settleHistory と同じ（金額 × 確定倍率、的中時のみ）。
+export function ladderBreakdown(races) {
+  const seen = new Set();
+  const items = [];
+  for (const race of races) {
+    if (!race?.race_id || seen.has(race.race_id)) continue;
+    seen.add(race.race_id);
+    const plan = getTicketPlan(race);
+    if (plan.reason) continue;
+    const s = settleHistory(race, plan);
+    if (typeof s.stake !== 'number' || s.stake <= 0) continue;
+    const prices = race.final_ticket_odds ?? {};
+    const finish = (prices.finish ?? []).map(number).slice(0, 3);
+    const ent = race.entries ?? [];
+    const archived = prices.marks ?? {};
+    const markOf = (u) => {
+      const e = ent.find((x) => Number(x.umaban) === u && x.mark);
+      if (e) return e.mark;
+      for (const m of Object.keys(archived)) if ((archived[m] ?? []).map(Number).includes(u)) return m;
+      return String(u);
+    };
+    const tickets = plan.tickets.map((t) => {
+      const won = t.type === 'wide' && t.numbers.every((u) => finish.includes(u));
+      const mult = won ? prices.values?.[key(t.type, t.numbers)] : 0;
+      return { label: `ワイド ${t.numbers.map(markOf).join('-')}`, stake: t.amount, payout: won ? Math.round(t.amount * (mult ?? 0)) : 0 };
+    });
+    items.push({ race_id: race.race_id, date: race.race_date ?? '', race_name: race.race_name ?? '', stake: s.stake, payout: s.payout, profit: s.profit, tickets });
+  }
+  items.sort((a, b) => (a.date === b.date ? (a.race_id < b.race_id ? -1 : 1) : (a.date < b.date ? -1 : 1)));
+  let cum = 0, peak = 0, maxDd = 0;
+  const chart_series = items.map((it) => {
+    cum += it.profit;
+    peak = Math.max(peak, cum);
+    maxDd = Math.min(maxDd, cum - peak);
+    return { date: it.date, race_name: it.race_name, cumulative_profit: cum };
+  });
+  const byMonth = {};
+  for (const it of items) {
+    const m = it.date.slice(0, 7);
+    const g = (byMonth[m] = byMonth[m] ?? { month: m, n: 0, stake: 0, payout: 0 });
+    g.n += 1; g.stake += it.stake; g.payout += it.payout;
+  }
+  const by_month = Object.values(byMonth).sort((a, b) => (a.month < b.month ? -1 : 1))
+    .map((g) => ({ month: g.month, n: g.n, roi_pct: g.stake ? Math.round((g.payout / g.stake) * 1000) / 10 : null }));
+  const byType = {};
+  for (const it of items) for (const t of it.tickets) {
+    const g = (byType[t.label] = byType[t.label] ?? { bet_type: t.label, n: 0, stake: 0, payout: 0 });
+    g.n += 1; g.stake += t.stake; g.payout += t.payout;
+  }
+  const by_bet_type = Object.values(byType).sort((a, b) => (a.bet_type < b.bet_type ? -1 : 1))
+    .map((g) => ({ bet_type: g.bet_type, n: g.n, stake: g.stake, payout: g.payout, roi_pct: g.stake ? Math.round((g.payout / g.stake) * 1000) / 10 : null }));
+  return { chart_series, by_month, by_bet_type, max_drawdown: maxDd, n_races: items.length };
+}
