@@ -5,6 +5,7 @@ const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).j
 export function buildTickets(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
+  const star = pick('★')[0];
   const last = [...pick('★'), ...pick('△')];
   const marked = [...win, ...second, ...third, ...last];
   if ([win, second, third].some((picks) => picks.length !== 1) || last.length === 0 ||
@@ -26,7 +27,9 @@ export function buildTickets(entries, archivedMarks) {
   return { tickets: [
     { type: 'wide', numbers: [axis, second[0]], amount: 4000 },
     { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
-    { type: 'place', numbers: [axis], amount: 1500 }, // 持ち主指示 2026-12-02: ◎は単勝→複勝
+    // 持ち主指示 2026-12-02: ◎は単勝→複勝、★も複勝。★がいれば ◎1,000＋★500（合計は従来の単勝1,500と同額）
+    ...(star === undefined ? [{ type: 'place', numbers: [axis], amount: 1500 }]
+      : [{ type: 'place', numbers: [axis], amount: 1000 }, { type: 'place', numbers: [star], amount: 500 }]),
     ...Array.from(trio.values(), (numbers) => ({ type: 'trio', numbers, amount: trioStake })),
   ] };
 }
