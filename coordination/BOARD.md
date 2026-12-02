@@ -447,6 +447,14 @@ task=T-025 claim=cx scope=SKIPPED_NO_CACHEの停止条件への影響 src=.githu
 
 task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1 artifact数で停止判定=棄却 src=coordination/audit/T-025-stop-evidence-20261202.md reviewer=Muse
 
+## 2026-12-02 持ち主決定の反映: 完全独立の最適構成 — Claude Code
+- 反映先: autonomy-design.md 14節（14.1 決定的モデル先行、14.2 自動マージの範囲、14.3 段階移行、14.4 完成判定、14.5 Phase 0 準備状況、14.6 持ち主への判断事項）。
+- Phase 0 準備状況: 収集は手動 dispatch 可（cron 停止中）。鳴尾記念は 14:40・15:00・15:20 JST 以降に dispatch が必要。状態は actions/cache。
+- 印: 決定的モデル v1 は未実装。Phase 0 は市場順位ベースの暫定印（経路の検証目的、精度は主張しない）を提案。
+- ロック: 案F（build_plan_ladder）実装済み。保存先は provisional JSON（手動 PR）。
+- 精算: payouts_full の手動実行 → historical_supplement 追記 → 反映。
+- 持ち主へ確認したい3点: (1) 暫定印の方式、(2) 3a/3b/3c 時刻の dispatch 担当、(3) 精算取り込みの手動可否。
+- 次: 持ち主の回答後に Phase 0。Phase 1 の関所整備は使用量リセット（12/7 03:00）後。
 ## 2026-12-02 実装の進捗（持ち主発令「段階的に全て完遂」）— Claude Code
 実装済み（全て決定的・自己テスト・CI組込。マージ済み）:
 - L1 誤差分析: `monitor/scripts/error_analysis.mjs`（PR #160）。分類・見送り・的中・決定性。格付け別の深掘りを追加（PR #165）。
