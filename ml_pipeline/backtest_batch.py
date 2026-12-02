@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -173,6 +174,8 @@ def _check_feats(race_id: str, feats: dict, decision: str, post: str, allowed_fe
 
 def _race_cutoffs(race: dict) -> tuple[str, str]:
     decision, post = race.get("decision_time"), race.get("post_time")
+    if type(race.get("race_id")) is not str or not race["race_id"].strip():
+        raise LeakError(f"漏れ: race_id が空でない文字列でない value={race.get('race_id')!r}")
     for h in race.get("horses", []):
         if type(h.get("umaban")) is not int:
             raise LeakError(f"漏れ: 馬番が int でない race_id={race['race_id']} umaban={h.get('umaban')!r}")
@@ -260,9 +263,28 @@ def _git_version() -> str:
 
 
 def _ledger_append(path: Path, row: dict) -> None:
+    """台帳に1行を追記する。1回の os.write（O_APPEND）で書き、行の途中で他の書込みと混ざらないようにする。"""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    line = (json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+    fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o644)
+    try:
+        os.write(fd, line)
+    finally:
+        os.close(fd)
+
+
+def load_runs(path: Path) -> list[dict]:
+    """台帳を読む。途中で切れた最終行（書込障害の残骸）は無視し、途中の不正行は例外にする。"""
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    rows = []
+    for i, line in enumerate(lines):
+        try:
+            rows.append(json.loads(line))
+        except json.JSONDecodeError:
+            if i == len(lines) - 1:
+                continue  # 最終行のみ許容
+            raise
+    return rows
 
 
 def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_cache: dict, *,
@@ -274,8 +296,10 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
     予測器は採点データ（着順・市場確率）を受け取らない。
     事前照合（期待ハッシュ・データ指紋・Lockbox 境界）の失敗も台帳に failed として残す。"""
     started = datetime.now(timezone.utc).isoformat()
-    run_id = _sha({"spec": spec.get("sha256"), "started": started})[:16]
-    base = {"run_id": run_id, "spec_sha256": spec.get("sha256"), "data_fingerprint": spec.get("data_fingerprint"),
+    spec_ok = isinstance(spec, dict)
+    run_id = _sha({"spec": spec.get("sha256") if spec_ok else None, "started": started})[:16]
+    base = {"run_id": run_id, "spec_sha256": spec.get("sha256") if spec_ok else None,
+            "data_fingerprint": spec.get("data_fingerprint") if spec_ok else None,
             "code_version": _git_version(),
             "family_size": len(hypotheses) if isinstance(hypotheses, dict) else None,
             "correction_method": correction_method,
@@ -285,6 +309,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         _ledger_append(ledger_path, {**base, "event": "start", "started_at": started, "status": "running"})
     try:
         base["feature_cache_sha256"] = cache_fingerprint(feature_cache)  # 失敗しても failed として台帳に残る
+        if not spec_ok:
+            raise ValueError("spec は dict（frozen_split_spec の返り値）に限る")
         if correction_method not in CORRECTION_METHODS:
             raise ValueError(f"未知の補正方法: {correction_method}")
         if type(hypotheses) is not dict or any(type(h) is not str for h in hypotheses):
@@ -308,7 +334,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             raise LeakError(f"漏れ: race_id が重複している（独立レースとして二重計上される） {dup[:3]}")
         # 入力の並び順に結果が依存しないよう、レコード・cache を正規順に並べる
         records = sorted(records, key=lambda r: (r[date_key], _utc(r["decision_time"]), r["race_id"]))
-        feature_cache = dict(sorted(feature_cache.items(), key=lambda kv: (kv[0][0], repr(kv[0][1]))))
+        feature_cache = {k: dict(sorted(v.items())) for k, v in
+                         sorted(feature_cache.items(), key=lambda kv: (kv[0][0], repr(kv[0][1])))}  # 特徴量 dict のキー順も正規化
         verify_cache(feature_cache, records, spec["allowed_features"])
         leak_check(spec, records, date_key=date_key)
         results = {}
@@ -788,6 +815,35 @@ def selftest() -> None:
         nonfinite = lambda view, _v=bad_float: [(h, {"p": _v, "source": "snapshot", "fetched_at": "2022-12-31T23:59:00Z"})
                                                for h in view["horses"]]
         _expect(LeakError, lambda: build_feature_cache(rec0, nonfinite), "非有限")
+
+    # ---- 第9ラウンドの回帰検査（ChatGPT PR #115 の R8-02・04・05）----
+    # R8-02: 特徴量 dict のキー順を変えても、予測器に見える順序と結果が同じ
+    seen_orders = []
+    def order_probe(train, ti, fc):
+        cur = ti[0]["race_id"]
+        seen_orders.append(tuple(next(iter(fc.values())).keys()))
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
+    shuffled = {k: dict(reversed(list(v.items()))) for k, v in reversed(list(cache.items()))}
+    evaluate_batch(spec, records, {"o": order_probe}, cache, expected_sha256=expected, correction_method="none",
+                   lockbox_start="2099-01-01", ledger_path=None)
+    evaluate_batch(spec, records, {"o": order_probe}, shuffled, expected_sha256=expected, correction_method="none",
+                   lockbox_start="2099-01-01", ledger_path=None)
+    half = len(seen_orders) // 2
+    assert seen_orders[:half] == seen_orders[half:], "特徴量 dict のキー順が予測器に残った"
+    # R8-04: race_id は空でない文字列
+    for bad_id in (1, True, ["a"], "", " "):
+        _expect(LeakError, lambda: _race_cutoffs(dict(records[0], race_id=bad_id)), "race_id")
+    # R8-05: spec=None も start→failed。台帳は1回の書込で追記し、途中で切れた最終行は load_runs が無視する
+    none_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    _expect(ValueError, lambda: evaluate_batch(None, records, {"p": truthful}, cache, expected_sha256=expected,
+                                               correction_method="none", lockbox_start="2099-01-01",
+                                               ledger_path=none_ledger), "spec")
+    assert [r["event"] for r in load_runs(none_ledger)] == ["start", "end"], "spec=None が台帳に残らない"
+    torn = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    torn.write_text(json.dumps({"event": "start"}) + "\n" + '{"event": "end", "stat', encoding="utf-8")
+    assert load_runs(torn) == [{"event": "start"}], "途中で切れた最終行が無視されない"
+    torn.write_text('{"broken\n' + json.dumps({"event": "end"}) + "\n", encoding="utf-8")
+    _expect(json.JSONDecodeError, lambda: load_runs(torn), "")
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")

@@ -2,10 +2,11 @@
 """予測器を別プロセスで動かす層（T-026 F3: クロージャ経由で採点元に届く経路の遮断）。
 
 make_isolated_predictor("module:function") は、backtest_batch.evaluate_batch にそのまま渡せる
-fit_predict(train, test_inputs, cache) を返す。予測器は新規プロセス（python -I）で読み込まれ、
-親の records・採点データ・クロージャは存在しない。受け渡しは JSON の行のみ。
-- タイムアウト（1呼び出し）と、ワーカー側の CPU・メモリ上限を付ける。
-- 返り値の型（キーの (str, int)、確率の型）は、親の evaluate_batch が厳密に検査する（JSON は型を保つ）。
+fit_predict(train, test_inputs, cache) を返す。予測器は1呼び出しごとに新規プロセス（python -I）で読み込まれ、
+親の records・採点データ・クロージャは存在しない。呼び出し間で状態は残らない。受け渡しは JSON の1行のみ。
+- 期限（timeout）つきで読み取り、超過・不正出力・出力上限超過・異常終了では、プロセスグループごと強制終了する。
+- ワーカー側で CPU・メモリ・ファイルサイズの上限を設ける。作業ディレクトリは呼び出しごとに作り、終了時に削除する。
+- 返り値の型検査はワーカーが JSON 化の前に行い、親の evaluate_batch も再検査する。
 限界: ファイルシステム・ネットワークは遮断しない。OS 側のサンドボックス（入力だけをマウントしたコンテナ等）が別途必要。
 
 使い方: python3 ml_pipeline/isolated_predictor.py --selftest
@@ -15,13 +16,18 @@ from __future__ import annotations
 import json
 import os
 import select
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 WORKER = Path(__file__).resolve().parent / "isolated_worker.py"
 DEFAULT_TIMEOUT = 120.0
+MAX_REPLY_BYTES = 64 * 1024 ** 2
 
 
 class IsolatedPredictorError(RuntimeError):
@@ -29,47 +35,84 @@ class IsolatedPredictorError(RuntimeError):
 
 
 class IsolatedPredictor:
-    def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT):
-        self.spec, self.timeout = spec, timeout
-        self._cwd = tempfile.mkdtemp(prefix="isolated_predictor_")  # 空のカレント（親の作業ツリーを見せない）
-        cmd = [sys.executable, "-I", str(WORKER), spec] + ([extra_path] if extra_path else [])
-        self._stderr = tempfile.TemporaryFile()
-        self._proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._stderr,
-                                      cwd=self._cwd, env={"PYTHONHASHSEED": "0"}, text=True, bufsize=1)
+    def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
+                 max_reply_bytes: int = MAX_REPLY_BYTES):
+        self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
+        self.last_pid: int | None = None
+        self.last_cwd: str | None = None
 
     def __call__(self, train, test_inputs, cache):
-        payload = {"train": train, "test_inputs": test_inputs,
-                   "cache": [[list(k), v] for k, v in cache.items()]}
+        data = (json.dumps({"train": train, "test_inputs": test_inputs,
+                            "cache": [[list(k), v] for k, v in cache.items()]}, allow_nan=False) + "\n").encode("utf-8")
+        cwd = tempfile.mkdtemp(prefix="isolated_predictor_")  # 空のカレント。呼び出しごとに作り、終了時に削除
+        errfile = tempfile.TemporaryFile()
+        cmd = [sys.executable, "-I", str(WORKER), self.spec] + ([self.extra_path] if self.extra_path else [])
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errfile, cwd=cwd,
+                                env={"PYTHONHASHSEED": "0"}, start_new_session=True)
+        self.last_pid, self.last_cwd = proc.pid, cwd
         try:
-            self._proc.stdin.write(json.dumps(payload, allow_nan=False) + "\n")
-            self._proc.stdin.flush()
-        except (BrokenPipeError, ValueError) as exc:
-            raise IsolatedPredictorError(f"ワーカーへの送信に失敗: {exc}; {self._stderr_tail()}") from exc
-        ready, _, _ = select.select([self._proc.stdout], [], [], self.timeout)
-        if not ready:
-            self.close()
-            raise TimeoutError(f"予測器が {self.timeout} 秒で応答しない: {self.spec}")
-        line = self._proc.stdout.readline()
-        if not line:
-            raise IsolatedPredictorError(f"ワーカーが終了した（返り値なし）: {self._stderr_tail()}")
-        reply = json.loads(line)
-        if "error" in reply:
-            raise IsolatedPredictorError(reply["error"])
-        return {(tuple(k) if isinstance(k, list) else k): v for k, v in reply["out"]}
+            def write():
+                try:
+                    proc.stdin.write(data)
+                    proc.stdin.close()
+                except (BrokenPipeError, OSError, ValueError):
+                    pass
+            threading.Thread(target=write, daemon=True).start()
+            deadline = time.monotonic() + self.timeout
+            buf = bytearray()
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"予測器が {self.timeout} 秒で完了しない: {self.spec}")
+                ready, _, _ = select.select([proc.stdout], [], [], remaining)
+                if not ready:
+                    continue
+                chunk = os.read(proc.stdout.fileno(), 65536)
+                if not chunk:
+                    break
+                buf += chunk
+                if len(buf) > self.max_reply_bytes:
+                    raise IsolatedPredictorError(f"出力が上限 {self.max_reply_bytes} バイトを超えた: {self.spec}")
+            try:
+                proc.wait(timeout=max(deadline - time.monotonic(), 0.1))
+            except subprocess.TimeoutExpired as exc:
+                raise TimeoutError(f"予測器が出力後も終了しない: {self.spec}") from exc
+            text = buf.decode("utf-8", "replace")
+            if not text.endswith("\n") or text.count("\n") != 1:
+                raise IsolatedPredictorError(f"出力が JSON の1行でない（異常終了の可能性）: {self._tail(errfile)}")
+            try:
+                reply = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise IsolatedPredictorError(f"出力が JSON でない: {exc}") from exc
+            if "error" in reply:
+                raise IsolatedPredictorError(reply["error"])
+            return {tuple(k): v for k, v in reply["out"]}
+        finally:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)  # プロセスグループごと終了（子の子も残さない）
+            except (ProcessLookupError, PermissionError):
+                pass
+            proc.wait()
+            for stream in (proc.stdout, proc.stdin):
+                try:
+                    stream.close()
+                except (OSError, ValueError):
+                    pass
+            errfile.close()
+            shutil.rmtree(cwd, ignore_errors=True)
 
-    def _stderr_tail(self) -> str:
-        self._stderr.seek(0)
-        return self._stderr.read().decode("utf-8", "replace")[-400:]
+    @staticmethod
+    def _tail(errfile) -> str:
+        errfile.seek(0)
+        return errfile.read().decode("utf-8", "replace")[-400:]
 
-    def close(self) -> None:
-        if self._proc.poll() is None:
-            self._proc.kill()
-        self._proc.wait()
-        self._stderr.close()
+    def close(self) -> None:  # 互換用。1呼び出しごとに完結するため、後始末は不要
+        return None
 
 
-def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT):
-    return IsolatedPredictor(spec, extra_path, timeout)
+def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
+                            max_reply_bytes: int = MAX_REPLY_BYTES):
+    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes)
 
 
 def selftest() -> None:
@@ -83,7 +126,8 @@ def selftest() -> None:
 
     tmp = Path(tempfile.mkdtemp(prefix="isolated_selftest_"))
     (tmp / "iso_pred_mod.py").write_text('''
-import time
+import sys, time, os
+COUNTER = 0
 def market(train, test_inputs, cache):
     return {(r["race_id"], h["umaban"]): cache[(r["race_id"], h["umaban"])]["q"]
             for r in test_inputs for h in r["horses"]}
@@ -94,10 +138,36 @@ def peek(train, test_inputs, cache):
 def slow(train, test_inputs, cache):
     time.sleep(5)
     return {}
+def partial(train, test_inputs, cache):
+    sys.stdout.write('{"out"'); sys.stdout.flush()   # 改行なしの部分出力のあとで待つ
+    time.sleep(5)
+    return {}
 def boom(train, test_inputs, cache):
     raise ValueError("探索中の失敗")
 def not_dict(train, test_inputs, cache):
     return [1, 2, 3]
+class SneakyDict(dict):
+    pass
+class SneakyFloat(float):
+    pass
+def dict_subclass(train, test_inputs, cache):
+    r = test_inputs[0]
+    return SneakyDict({(r["race_id"], h["umaban"]): 0.5 for h in r["horses"]})
+def float_subclass(train, test_inputs, cache):
+    r = test_inputs[0]
+    return {(r["race_id"], h["umaban"]): SneakyFloat(0.5) for h in r["horses"]}
+def bool_key(train, test_inputs, cache):
+    r = test_inputs[0]
+    return {(r["race_id"], True): 0.5}
+def counter(train, test_inputs, cache):
+    global COUNTER
+    COUNTER += 1
+    return {("x", 1): COUNTER / 10}
+def big(train, test_inputs, cache):
+    return {("x", i): 0.5 for i in range(200000)}
+def cwd_file(train, test_inputs, cache):
+    open("leftover.txt", "w").write("x")
+    return {("x", 1): 0.5}
 ''', encoding="utf-8")
 
     rng = random.Random(3)
@@ -118,7 +188,7 @@ def not_dict(train, test_inputs, cache):
 
     def features(view):
         return [(h, {"q": lookup[view["race_id"]][h["umaban"]], "source": "snapshot",
-                     "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - __import__("datetime").timedelta(minutes=1)).isoformat()})
+                     "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
     spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]})
@@ -128,15 +198,28 @@ def not_dict(train, test_inputs, cache):
         return bb.evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=spec["sha256"],
                                  correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
 
+    def expect(exc_type, fn, must=""):
+        try:
+            fn()
+        except exc_type as exc:
+            if must and must not in str(exc):
+                raise AssertionError(f"例外は出たが期待内容なし: {exc}")
+            return
+        raise AssertionError(f"{exc_type.__name__} が発生しなかった")
+
+    def alive(pid):
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+
     # 1. 別プロセス版と同内容の同一プロセス版の結果が一致（健全性）
     def inproc_market(train, test_inputs, c):
         return {(r["race_id"], h["umaban"]): c[(r["race_id"], h["umaban"])]["q"]
                 for r in test_inputs for h in r["horses"]}
     iso = make_isolated_predictor("iso_pred_mod:market", extra_path=str(tmp))
-    try:
-        a, b = run(inproc_market), run(iso)
-    finally:
-        iso.close()
+    a, b = run(inproc_market), run(iso)
     da = [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in a["results"]["p"]]
     db = [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in b["results"]["p"]]
     assert da == db, f"別プロセス版と同一プロセス版の結果が不一致: {da} {db}"
@@ -145,40 +228,45 @@ def not_dict(train, test_inputs, cache):
     __main__.SECRET_RECORDS = records
     try:
         iso = make_isolated_predictor("iso_pred_mod:peek", extra_path=str(tmp))
-        try:
-            out = iso([], [{"race_id": "x", "race_date": "2023-01-01", "horses": [{"umaban": 1}, {"umaban": 2}]}], {})
-        finally:
-            iso.close()
+        out = iso([], [{"race_id": "x", "race_date": "2023-01-01", "horses": [{"umaban": 1}, {"umaban": 2}]}], {})
     finally:
         del __main__.SECRET_RECORDS
     assert all(abs(v - 0.25) < 1e-12 for v in out.values()), f"親のメモリが予測器から見えた: {out}"
 
-    # 3. タイムアウト・例外・dict でない返り値は、IsolatedPredictorError / TimeoutError で止まる
-    iso = make_isolated_predictor("iso_pred_mod:slow", extra_path=str(tmp), timeout=1.0)
-    try:
-        iso([], [], {})
-        raise AssertionError("タイムアウトが起きなかった")
-    except TimeoutError:
-        pass
-    finally:
-        iso.close()
-    iso = make_isolated_predictor("iso_pred_mod:boom", extra_path=str(tmp))
-    try:
-        iso([], [], {})
-        raise AssertionError("予測器の例外が伝わらなかった")
-    except IsolatedPredictorError as exc:
-        assert "探索中の失敗" in str(exc), exc
-    finally:
-        iso.close()
-    iso = make_isolated_predictor("iso_pred_mod:not_dict", extra_path=str(tmp))
-    try:
-        iso([], [], {})
-        raise AssertionError("dict でない返り値が通った")
-    except IsolatedPredictorError as exc:
-        assert "dict でない" in str(exc), exc
-    finally:
-        iso.close()
-    print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、タイムアウト・例外・不正な返り値の停止）")
+    # 3. 例外・dict でない返り値・派生型・不正キーは、JSON 化の前に拒否される（R8-01）
+    expect(IsolatedPredictorError, lambda: make_isolated_predictor("iso_pred_mod:boom", extra_path=str(tmp))([], [], {}), "")
+    expect(IsolatedPredictorError, lambda: make_isolated_predictor("iso_pred_mod:not_dict", extra_path=str(tmp))([], [], {}), "dict そのもの")
+    ti = [{"race_id": "x", "race_date": "2023-01-01", "horses": [{"umaban": 1}]}]
+    expect(IsolatedPredictorError, lambda: make_isolated_predictor("iso_pred_mod:dict_subclass", extra_path=str(tmp))([], ti, {}), "dict そのもの")
+    expect(IsolatedPredictorError, lambda: make_isolated_predictor("iso_pred_mod:float_subclass", extra_path=str(tmp))([], ti, {}), "型")
+    expect(IsolatedPredictorError, lambda: make_isolated_predictor("iso_pred_mod:bool_key", extra_path=str(tmp))([], ti, {}), "キー")
+
+    # 4. タイムアウト: 無出力・部分出力（改行なし）のどちらも、期限+余裕内に TimeoutError で止まり、子プロセスは残らない（R8-03・R8-07）
+    for name in ("slow", "partial"):
+        iso = make_isolated_predictor(f"iso_pred_mod:{name}", extra_path=str(tmp), timeout=0.5)
+        started = time.monotonic()
+        expect(TimeoutError, lambda: iso([], [], {}))
+        elapsed = time.monotonic() - started
+        assert elapsed < 2.5, f"{name}: 期限を大幅に超えて待った ({elapsed:.2f}s)"
+        time.sleep(0.2)
+        assert not alive(iso.last_pid), f"{name}: タイムアウト後に子プロセスが残った"
+        assert not Path(iso.last_cwd).exists(), f"{name}: 作業ディレクトリが残った"
+
+    # 5. 状態の持ち越しがない（呼び出しごとに新規プロセス）（R8-06）
+    iso = make_isolated_predictor("iso_pred_mod:counter", extra_path=str(tmp))
+    first, second = iso([], [], {}), iso([], [], {})
+    assert first == second == {("x", 1): 0.1}, f"呼び出し間で状態が残った: {first} {second}"
+    # 6. 出力の上限
+    iso = make_isolated_predictor("iso_pred_mod:big", extra_path=str(tmp), max_reply_bytes=1000)
+    expect(IsolatedPredictorError, lambda: iso([], [], {}), "上限")
+    time.sleep(0.2)
+    assert not alive(iso.last_pid), "出力上限超過のあとに子プロセスが残った"
+    # 7. 作業ディレクトリは呼び出しごとに削除される
+    iso = make_isolated_predictor("iso_pred_mod:cwd_file", extra_path=str(tmp))
+    iso([], [], {})
+    assert not Path(iso.last_cwd).exists(), "作業ディレクトリが残った"
+    print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"
+          "タイムアウト・部分出力でのプロセス回収、状態の非持ち越し、出力上限、作業ディレクトリの削除）")
 
 
 if __name__ == "__main__":
