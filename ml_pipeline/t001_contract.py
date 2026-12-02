@@ -56,6 +56,7 @@ def check_no_leak(race: RaceInput) -> None:
 
 
 MIN_CLUSTERS = 12  # 独立単位（暦月）がこれ未満なら判定しない（月単位で12か月以上＝概ね1年分の独立性）
+MAX_ABS_SKEW = 1.0  # 差の分布の歪度の上限。符号反転の前提（対称性）を検証できない歪みは判定しない（保守側）
 
 
 def _norm_cdf(z: float) -> float:
@@ -96,10 +97,15 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     G = len(weeks)
     mean = float(sums.sum() / n)
     reason = None
+    dd = np.array([d for _, d in rows], dtype=float)
+    sd = float(dd.std())
+    skew = float(np.mean(((dd - dd.mean()) / sd) ** 3)) if sd > 0 else 0.0
     if G < MIN_CLUSTERS:
         reason = f"clusters<{MIN_CLUSTERS}"
-    elif np.ptp(sums) == 0.0:
+    elif sd == 0.0 or np.ptp(sums) == 0.0:
         reason = "degenerate: cluster sums identical"
+    elif abs(skew) > MAX_ABS_SKEW:
+        reason = f"asymmetry: |skew|={abs(skew):.2f}>{MAX_ABS_SKEW} (symmetry not verifiable)"
     else:
         cm = sums / cnts
         if np.all(cm > 0) or np.all(cm < 0):
@@ -129,6 +135,7 @@ def primary_comparison(races: list[RaceInput]) -> dict:
         "p_cluster_flip": p_flip,
         "p_cluster_t": p_t,
         "inconclusive": reason,
+        "skewness": skew,
         "method": "intersection of cluster sign-flip and cluster-robust t (cluster = calendar month); cluster bootstrap CI",
         "diffs": [float(d) for _, d in rows],
     }
@@ -195,6 +202,14 @@ def _selftest_pvalue() -> None:
         races = [_fake_race(i, 0.099 if k_pos[i] else -0.001, day=10 * i) for i in range(300)]
         promoted_4 += _promoted(primary_comparison(races))
     assert promoted_4 == 0, f"高歪度の非対称帰無で誤昇格: {promoted_4}/300"
+    # (6) 第4ラウンドの反例: 差 −0.01（95%）・+0.0001（4%）・+0.9496（1%）、母平均 0。100件・約 40 か月に分散。
+    promoted_6 = 0
+    for _ in range(500):
+        u = prng.random(100)
+        vals = np.where(u < 0.95, -0.01, np.where(u < 0.99, 0.0001, 0.9496))
+        races = [_fake_race(i, float(vals[i]), day=12 * i) for i in range(100)]
+        promoted_6 += _promoted(primary_comparison(races))
+    assert promoted_6 == 0, f"第4ラウンド反例（非対称・3点分布）で誤昇格: {promoted_6}/500"
     # (5) 月をまたぐ共通符号（隣接2か月で符号を共有）: 範囲の限界として実測し、上限で固定する（0.05 付近）。
     promoted_5 = 0
     for _ in range(300):
@@ -208,7 +223,7 @@ def _selftest_pvalue() -> None:
     assert promoted_5 / 300 <= 0.08, f"月またぎの共通符号で誤昇格率が上限超過: {promoted_5}/300"
     print(f"FALSE-PROMOTION-EVIDENCE: asymmetric={promoted_1}/500, asymmetric-high-n={promoted_4}/300, "
           f"within-month-common-sign={promoted_2}/400, global-common-sign={promoted_3}/300, "
-          f"cross-month-pair-sign={promoted_5}/300")
+          f"cross-month-pair-sign={promoted_5}/300, three-point-asymmetric={promoted_6}/500")
     rate = rejections / trials
     print(f"TYPE-I-EVIDENCE: null rejection rate at alpha=0.05 over {trials} symmetric trials = {rate:.3f}")
     assert rate <= 0.08, f"帰無での棄却率が名目水準を超える: {rate:.3f}"  # 名目 0.05、標準誤差 ~0.009 の約3倍

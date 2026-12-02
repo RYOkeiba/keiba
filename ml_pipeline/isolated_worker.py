@@ -24,7 +24,7 @@ def _load(spec: str, extra_path: str | None):
     module_name, _, func_name = spec.partition(":")
     if not module_name or not func_name:
         raise SystemExit(f"予測器の指定が不正（module:function）: {spec!r}")
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    # 予測器の import 経路は extra_path（と標準ライブラリ）のみ。リポジトリのモジュールは届かない（依存閉包の前提）。
     if extra_path:
         sys.path.insert(0, extra_path)
     return getattr(importlib.import_module(module_name), func_name)

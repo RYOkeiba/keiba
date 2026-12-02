@@ -61,7 +61,8 @@ def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
                       test_months: int = 3, step_months: int = 3, *, allowed_features: dict,
                       allow_post_time_as_result_proxy: bool = False, lockbox_start: str | None = None,
-                      hypothesis_family: dict | None = None, correction_method: str | None = None) -> dict:
+                      hypothesis_family: dict | None = None, correction_method: str | None = None,
+                      assumptions: dict | None = None) -> dict:
     """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。
     hypothesis_family（仮説 ID -> 定義の SHA 文字列）と correction_method を仕様の SHA に含める。
     族の全 ID と補正方式を事前に固定し、実行時の候補の追加・除外・補正方式の変更は拒否する（判定の反転を防ぐ）。"""
@@ -71,6 +72,11 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
             raise ValueError("hypothesis_family は {仮説ID: 定義SHA} の空でない dict（文字列）に限る")
     if correction_method is not None and correction_method not in CORRECTION_METHODS:
         raise ValueError(f"未知の補正方法: {correction_method}")
+    if assumptions is not None:
+        # 昇格の前提（独立単位・対称性）の宣言。仕様 SHA に固定する。宣言が無ければ昇格は拒否される（保守側）。
+        if (type(assumptions) is not dict or set(assumptions) != {"dependence_unit", "symmetry", "declared_by"}
+                or any(type(v) is not str or not v.strip() for v in assumptions.values())):
+            raise ValueError("assumptions は dependence_unit・symmetry・declared_by（空でない文字列）を持つ dict に限る")
     if type(allow_post_time_as_result_proxy) is not bool:
         raise TypeError("allow_post_time_as_result_proxy は bool 型のみ（文字列 'false' 等は真扱いしない）")
     if lockbox_start is not None:
@@ -96,6 +102,7 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
         "hypothesis_family": (dict(sorted(hypothesis_family.items())) if hypothesis_family is not None else None),
         "family_size": (len(hypothesis_family) * len(windows) if hypothesis_family is not None else None),  # m = |仮説| × |評価窓|。SHA に含める
         "correction_method": correction_method,
+        "assumptions": (dict(sorted(assumptions.items())) if assumptions is not None else None),
         # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
         "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
         "windows": [
@@ -542,8 +549,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             st["p_holm"] = float(p_adj)
             st["holm_family_size"] = m_total
             st["correction_method"] = correction_method
-            st["promotion_pass"] = promotion_gate(results[h][w]["race_ids"], st["mean_diff_model_minus_market"],
-                                                  st["ci95"][1], float(p_adj))
+            refusal = None
+            if spec.get("assumptions") is None:
+                refusal = "assumptions_undeclared (独立単位・対称性の前提が宣言されていない)"
+            elif st.get("inconclusive"):
+                refusal = f"inconclusive: {st['inconclusive']}"
+            st["promotion_refusal"] = refusal
+            st["promotion_pass"] = (refusal is None and promotion_gate(
+                results[h][w]["race_ids"], st["mean_diff_model_minus_market"], st["ci95"][1], float(p_adj)))
     except BaseException as exc:  # KeyboardInterrupt・SystemExit・GeneratorExit でも終了記録を残す
         if ledger_path:
             try:
@@ -562,7 +575,10 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                     "p_holm": st.get("p_holm"), "holm_family_size": st.get("holm_family_size"),
                     "correction_method": st.get("correction_method"),
                     "promotion_pass": st.get("promotion_pass"),
-                    "train_races": w.get("train_races"), "train_races_sha256": w.get("train_races_sha256")}
+                    "train_races": w.get("train_races"), "train_races_sha256": w.get("train_races_sha256"),
+                    "n_clusters": st.get("n_clusters"), "inconclusive": st.get("inconclusive"),
+                    "p_cluster_flip": st.get("p_cluster_flip"), "p_cluster_t": st.get("p_cluster_t"),
+                    "promotion_refusal": st.get("promotion_refusal")}
         window_stats = {h: [_rec(w) for w in v] for h, v in results.items()}
         _ledger_append(ledger_path, {**base, "event": "end", "status": "completed",
                                      "candidates": sorted(results), "window_stats": window_stats,
@@ -1280,6 +1296,12 @@ def selftest() -> None:
                                                correction_method="holm", lockbox_start="2099-01-01",
                                                ledger_path=fam_ledger), "仮説族が分割仕様に固定されていない")
     assert fam_calls == [], "族の不一致で予測器が呼ばれた（採点前に拒否されていない）"
+    # 前提（独立単位・対称性）が宣言されていない限り昇格は拒否され、理由が残る（第4ラウンドの保守側規則）
+    _undecl = evaluate_batch(spec_fam, records, {"A": truthful, "B": market_copy, "C": truthful}, cache,
+                             expected_sha256=spec_fam["sha256"], correction_method="holm",
+                             lockbox_start="2099-01-01", ledger_path=None, mode="selftest")
+    assert all(w["stats"]["promotion_pass"] is False and "assumptions_undeclared" in w["stats"]["promotion_refusal"]
+               for v in _undecl["results"].values() for w in v), "前提未宣言なのに昇格が拒否されていない"
     _fend = [json.loads(x) for x in fam_ledger.read_text(encoding="utf-8").splitlines()][-1]
     assert _fend["event"] == "end" and _fend["status"] == "failed", "族の拒否が台帳に failed として残らない"
     with_fam = _ev_direct(spec_fam, records, {"A": truthful, "B": market_copy, "C": truthful}, cache,
@@ -1347,6 +1369,12 @@ def selftest() -> None:
     (_dep_dir / "dep_bad.py").write_text("import json\nx = eval('1')\n", encoding="utf-8")
     _expect(ValueError, lambda: hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir))), "動的実行")
     (_dep_dir / "dep_bad.py").unlink()
+    # 重みファイル（.py 以外）の差し替えも定義を変える（第4ラウンドの反例: 依存データ経由の差し替え）
+    (_dep_dir / "weights.json").write_text('{"w": 0.4}', encoding="utf-8")
+    _w1 = hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir)))
+    (_dep_dir / "weights.json").write_text('{"w": 0.9}', encoding="utf-8")
+    _w2 = hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir)))
+    assert _w1 != _w2, "重みファイルの差し替えで定義が変わらない"
     print("DEFINITION-INTEGRITY-EVIDENCE: helper swap changes the definition; external import and eval refused")
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
