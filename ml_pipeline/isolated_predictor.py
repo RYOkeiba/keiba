@@ -34,10 +34,58 @@ class IsolatedPredictorError(RuntimeError):
     pass
 
 
+def _no_duplicates(pairs):
+    keys = [k for k, _ in pairs]
+    if len(keys) != len(set(keys)):
+        raise ValueError("重複したキー")
+    return dict(pairs)
+
+
+def _reject_constant(name):
+    raise ValueError(f"非 JSON 定数 {name}")
+
+
+def _parse_reply(raw: bytes) -> dict:
+    """ワーカーの出力を厳密に解釈する（UTF-8・JSON・応答スキーマ）。不正は全て IsolatedPredictorError。"""
+    try:
+        text = raw.decode("utf-8")  # 不正な UTF-8 は置換せず拒否
+        if not text.endswith("\n") or text.count("\n") != 1:
+            raise ValueError("出力が JSON の1行でない")
+        reply = json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_reject_constant)
+        if type(reply) is not dict or set(reply) not in ({"out"}, {"error"}):
+            raise ValueError("応答スキーマが不正（out または error のみ）")
+        if "error" in reply:
+            if type(reply["error"]) is not str:
+                raise ValueError("error が文字列でない")
+            raise IsolatedPredictorError(reply["error"])
+        out = {}
+        if type(reply["out"]) is not list:
+            raise ValueError("out がリストでない")
+        for item in reply["out"]:
+            if type(item) is not list or len(item) != 2 or type(item[0]) is not list or len(item[0]) != 2:
+                raise ValueError("out の要素が [[race_id, umaban], 値] の形でない")
+            (rid, umaban), value = item
+            if type(rid) is not str or type(umaban) is not int or type(value) not in (int, float):
+                raise ValueError(f"out の要素の型が不正 {item!r}")
+            if (rid, umaban) in out:
+                raise ValueError("重複したキー")
+            out[(rid, umaban)] = value
+        return out
+    except IsolatedPredictorError:
+        raise
+    except (ValueError, RecursionError, UnicodeDecodeError, TypeError) as exc:
+        raise IsolatedPredictorError(f"ワーカーの出力が不正: {type(exc).__name__}: {exc}") from exc
+
+
 class IsolatedPredictor:
     def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                 max_reply_bytes: int = MAX_REPLY_BYTES):
+                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = True):
+        """network=False のとき、ワーカーを新しいネットワーク名前空間（unshare -n）で起動し、外部通信を遮断する。
+        unshare が使えない環境では、無言で通信を許すのではなく RuntimeError で止める。"""
         self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
+        self.network = network
+        if not network and shutil.which("unshare") is None:
+            raise RuntimeError("network=False には unshare が必要（無い環境では OS 側のコンテナで遮断する）")
         self.last_pid: int | None = None
         self.last_cwd: str | None = None
 
@@ -46,7 +94,11 @@ class IsolatedPredictor:
                             "cache": [[list(k), v] for k, v in cache.items()]}, allow_nan=False) + "\n").encode("utf-8")
         cwd = tempfile.mkdtemp(prefix="isolated_predictor_")  # 空のカレント。呼び出しごとに作り、終了時に削除
         errfile = tempfile.TemporaryFile()
-        cmd = [sys.executable, "-I", str(WORKER), self.spec] + ([self.extra_path] if self.extra_path else [])
+        # -I は PYTHON* 環境変数（PYTHONHASHSEED）を無視するため使わない。-s（ユーザー site 無し）-P（cwd を path に入れない）-B を使い、
+        # 環境変数は PYTHONHASHSEED=0 のみを渡す（子プロセス間で文字列ハッシュの順序を一致させる）。
+        cmd = [sys.executable, "-s", "-P", "-B", str(WORKER), self.spec] + ([self.extra_path] if self.extra_path else [])
+        if not self.network:
+            cmd = ["unshare", "-n"] + cmd
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errfile, cwd=cwd,
                                 env={"PYTHONHASHSEED": "0"}, start_new_session=True)
         self.last_pid, self.last_cwd = proc.pid, cwd
@@ -77,16 +129,9 @@ class IsolatedPredictor:
                 proc.wait(timeout=max(deadline - time.monotonic(), 0.1))
             except subprocess.TimeoutExpired as exc:
                 raise TimeoutError(f"予測器が出力後も終了しない: {self.spec}") from exc
-            text = buf.decode("utf-8", "replace")
-            if not text.endswith("\n") or text.count("\n") != 1:
-                raise IsolatedPredictorError(f"出力が JSON の1行でない（異常終了の可能性）: {self._tail(errfile)}")
-            try:
-                reply = json.loads(text)
-            except json.JSONDecodeError as exc:
-                raise IsolatedPredictorError(f"出力が JSON でない: {exc}") from exc
-            if "error" in reply:
-                raise IsolatedPredictorError(reply["error"])
-            return {tuple(k): v for k, v in reply["out"]}
+            if proc.returncode != 0:  # 正常な JSON を返しても、異常終了なら成功扱いにしない
+                raise IsolatedPredictorError(f"ワーカーが異常終了 exit={proc.returncode}: {self._tail(errfile)}")
+            return _parse_reply(bytes(buf))
         finally:
             try:
                 os.killpg(proc.pid, signal.SIGKILL)  # プロセスグループごと終了（子の子も残さない）
@@ -111,8 +156,8 @@ class IsolatedPredictor:
 
 
 def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                            max_reply_bytes: int = MAX_REPLY_BYTES):
-    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes)
+                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = True):
+    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network)
 
 
 def selftest() -> None:
@@ -165,6 +210,18 @@ def counter(train, test_inputs, cache):
     return {("x", 1): COUNTER / 10}
 def big(train, test_inputs, cache):
     return {("x", i): 0.5 for i in range(200000)}
+def exit7(train, test_inputs, cache):
+    sys.stdout.write('{"out": [[["x", 1], 0.5]]}\\n'); sys.stdout.flush()   # 正常な JSON を返してから異常終了
+    os._exit(7)
+def hashval(train, test_inputs, cache):
+    return {("h", 1): (hash("abc") % 1000 + 1) / 1000}
+def connect(train, test_inputs, cache):
+    import socket
+    try:
+        socket.create_connection(("127.0.0.1", train[0]["port"]), timeout=2).close()
+        return {("n", 1): 1.0}   # 接続できた
+    except OSError:
+        return {("n", 1): 0.5}   # 接続できない（遮断されている）
 def cwd_file(train, test_inputs, cache):
     open("leftover.txt", "w").write("x")
     return {("x", 1): 0.5}
@@ -191,7 +248,7 @@ def cwd_file(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]})
+    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True)
     cache = bb.build_feature_cache(records, features)
 
     def run(pred):
@@ -265,6 +322,49 @@ def cwd_file(train, test_inputs, cache):
     iso = make_isolated_predictor("iso_pred_mod:cwd_file", extra_path=str(tmp))
     iso([], [], {})
     assert not Path(iso.last_cwd).exists(), "作業ディレクトリが残った"
+
+    # R9-04: 正常な JSON を返しても、子プロセスが異常終了（exit 非0）なら成功扱いにしない
+    iso = make_isolated_predictor("iso_pred_mod:exit7", extra_path=str(tmp))
+    expect(IsolatedPredictorError, lambda: iso([], [], {}), "異常終了")
+    # R9-06: 応答の厳密検査（重複キー・不正UTF-8・不正な形・深すぎるネスト・桁数過多・NaN・余分なキー）は全て IsolatedPredictorError
+    good = b'{"out": [[["a", 1], 0.5]]}\n'
+    assert _parse_reply(good) == {("a", 1): 0.5}
+    bad_replies = {
+        "重複キー": b'{"out": [], "out": []}\n',
+        "不正UTF-8": b'{"out": [[["a\xff", 1], 0.5]]}\n',
+        "不正な形": b'{"out": [[1]]}\n',
+        "out無し": b'{}\n',
+        "余分なキー": b'{"out": [], "x": 1}\n',
+        "深いネスト": b'{"out": ' + b"[" * 10000 + b"]" * 10000 + b"}\n",
+        "桁数過多": b'{"out": [[["a", 1], ' + b"9" * 5001 + b"]]}\n",
+        "NaN": b'{"out": [[["a", 1], NaN]]}\n',
+        "キー重複": b'{"out": [[["a", 1], 0.5], [["a", 1], 0.6]]}\n',
+        "bool馬番": b'{"out": [[["a", true], 0.5]]}\n',
+        "改行無し": b'{"out": []}',
+    }
+    for name, raw in bad_replies.items():
+        expect(IsolatedPredictorError, lambda: _parse_reply(raw), "")
+    # R9-10: 子プロセス間で文字列ハッシュの順序が一致する（PYTHONHASHSEED=0 が効く）
+    iso = make_isolated_predictor("iso_pred_mod:hashval", extra_path=str(tmp))
+    hashes = {iso([], [], {})[("h", 1)] for _ in range(4)}
+    assert len(hashes) == 1, f"子プロセス間でハッシュが一致しない: {hashes}"
+    # ネットワーク遮断（unshare -n）: 親の loopback に接続できる通常実行と、できない遮断実行
+    import socket
+    srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(5)
+    port = srv.getsockname()[1]
+    try:
+        normal = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp))
+        assert normal([{"port": port}], [], {})[("n", 1)] == 1.0, "通常実行で loopback に接続できない（テスト前提の崩れ）"
+        try:
+            sealed = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=False)
+            out = sealed([{"port": port}], [], {})
+        except (RuntimeError, IsolatedPredictorError) as exc:
+            print(f"（ネットワーク遮断の検査は、この環境では実行できないため省略: {exc}）")
+        else:
+            assert out[("n", 1)] == 0.5, "network=False でも親の loopback に接続できた"
+    finally:
+        srv.close()
+
     print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"
           "タイムアウト・部分出力でのプロセス回収、状態の非持ち越し、出力上限、作業ディレクトリの削除）")
 

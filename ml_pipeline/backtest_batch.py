@@ -14,11 +14,13 @@
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
 import subprocess
 import sys
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -51,7 +53,8 @@ def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
 
 
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
-                      test_months: int = 3, step_months: int = 3, *, allowed_features: dict) -> dict:
+                      test_months: int = 3, step_months: int = 3, *, allowed_features: dict,
+                      allow_post_time_as_result_proxy: bool = False) -> dict:
     """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。"""
     if step_months < test_months:
         raise ValueError("step_months が test_months より短い: 窓が重なり同じレースを重複評価する")
@@ -65,6 +68,9 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
         "spec_version": SPEC_VERSION,
         "params": {"min_train_months": min_train_months, "test_months": test_months, "step_months": step_months},
         "data_fingerprint": data_fingerprint(records),
+        # 結果確定時刻(result_time)が無いレースの学習ラベルを、発走時刻(post_time)で代用してよいか。既定は不可。
+        # 代用すると、結果確定が発走後であることの裏付けが無いまま学習に使うことになる。使う場合は仕様に明示して固定する。
+        "allow_post_time_as_result_proxy": bool(allow_post_time_as_result_proxy),
         # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
         "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
         "windows": [
@@ -176,6 +182,8 @@ def _race_cutoffs(race: dict) -> tuple[str, str]:
     decision, post = race.get("decision_time"), race.get("post_time")
     if type(race.get("race_id")) is not str or not race["race_id"].strip():
         raise LeakError(f"漏れ: race_id が空でない文字列でない value={race.get('race_id')!r}")
+    if unicodedata.normalize("NFC", race["race_id"]) != race["race_id"]:
+        raise LeakError(f"漏れ: race_id が NFC 正規形でない（等価な別表記の重複を防ぐ） value={race['race_id']!r}")
     for h in race.get("horses", []):
         if type(h.get("umaban")) is not int:
             raise LeakError(f"漏れ: 馬番が int でない race_id={race['race_id']} umaban={h.get('umaban')!r}")
@@ -227,7 +235,7 @@ def cache_fingerprint(cache: dict) -> str:
     return _sha(sorted([list(k), sorted(v.items())] for k, v in cache.items()))
 
 
-def train_known_before(train: list[dict], cutoff: datetime) -> list[dict]:
+def train_known_before(train: list[dict], cutoff: datetime, allow_proxy: bool = False) -> list[dict]:
     """予測の判断時刻 cutoff より前に結果が確定した学習レースだけ。
     結果確定時刻 result_time、無ければ発走時刻 post_time で代用（確定は発走後のため、保守側の下限）。日付ではなく実時刻で判定する。"""
     kept = []
@@ -242,10 +250,22 @@ def train_known_before(train: list[dict], cutoff: datetime) -> list[dict]:
                 raise LeakError(f"漏れ: 結果確定時刻が発走時刻より前（不整合） race_id={x['race_id']}")
             known = result  # 結果確定は発走後。post_time 以上
         else:
+            if not allow_proxy:
+                raise LeakError(f"漏れ: result_time が無い（結果確定の裏付けが無い）race_id={x['race_id']}。"
+                                f"発走時刻での代用は、仕様で allow_post_time_as_result_proxy を明示した場合のみ")
             known = post
         if known < cutoff:
             kept.append(x)
     return kept
+
+
+def _canon(obj):
+    """辞書のキー順を再帰的に正規化する（リストの順序は保つ）。指紋（sort_keys）と、予測器に見える順序を一致させる。"""
+    if isinstance(obj, dict):
+        return {k: _canon(v) for k, v in sorted(obj.items(), key=lambda kv: repr(kv[0]))}
+    if isinstance(obj, list):
+        return [_canon(v) for v in obj]
+    return obj
 
 
 def _predictor_view(race: dict) -> dict:
@@ -262,28 +282,65 @@ def _git_version() -> str:
         return "unknown"
 
 
+class LedgerError(RuntimeError):
+    """台帳の破損・書込失敗。壊れた台帳には追記せず、明示的な修復（repair_ledger）を要求する。"""
+
+
 def _ledger_append(path: Path, row: dict) -> None:
-    """台帳に1行を追記する。1回の os.write（O_APPEND）で書き、行の途中で他の書込みと混ざらないようにする。"""
+    """台帳に1行を追記する。
+    - 1行を1回の os.write（O_APPEND）で書く。短い書込は残りを書き切り、書き切れなければ LedgerError。
+    - 既存の台帳が改行で終わっていない（途中で切れた行がある）場合は追記せず LedgerError（repair_ledger で修復する）。"""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    line = (json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+    if path.exists() and path.stat().st_size > 0:
+        with path.open("rb") as f:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                raise LedgerError(f"台帳の末尾が改行で終わっていない（途中で切れた行）。repair_ledger で修復してから追記する: {path}")
+    line = (json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
     fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY, 0o644)
     try:
-        os.write(fd, line)
+        view = memoryview(line)
+        while view:
+            written = os.write(fd, view)
+            if written <= 0:
+                raise LedgerError(f"台帳への書込が進まない: {path}")
+            view = view[written:]
+    except OSError as exc:
+        raise LedgerError(f"台帳への書込に失敗（行が途中で切れた可能性）: {exc}") from exc
     finally:
         os.close(fd)
 
 
+def repair_ledger(path: Path) -> str:
+    """途中で切れた末尾の行を取り除き、path + '.torn' に退避する。退避した内容を返す（無ければ空文字）。"""
+    path = Path(path)
+    data = path.read_bytes()
+    if not data or data.endswith(b"\n"):
+        return ""
+    cut = data.rfind(b"\n") + 1
+    torn = data[cut:]
+    with open(str(path) + ".torn", "ab") as f:
+        f.write(torn + b"\n")
+    path.write_bytes(data[:cut])
+    return torn.decode("utf-8", "replace")
+
+
 def load_runs(path: Path) -> list[dict]:
-    """台帳を読む。途中で切れた最終行（書込障害の残骸）は無視し、途中の不正行は例外にする。"""
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    """台帳を厳密に読む。改行で終わらない最終行は「途中で切れた行」として無視する（repair_ledger で除去できる）。
+    改行で終わる行は全て、JSON のオブジェクトで、event と run_id を持つこと（BOM・null・不正行は例外）。"""
+    raw = Path(path).read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raise ValueError("台帳が BOM 付き（BOM は不許可）")
+    text = raw.decode("utf-8")  # 不正な UTF-8 は例外
+    if text and not text.endswith("\n"):
+        text = text[:text.rfind("\n") + 1]  # 途中で切れた最終行を無視
     rows = []
-    for i, line in enumerate(lines):
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            if i == len(lines) - 1:
-                continue  # 最終行のみ許容
-            raise
+    for i, line in enumerate(text.splitlines(), start=1):
+        row = json.loads(line, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"非 JSON 定数 {c}")))
+        if type(row) is not dict or type(row.get("event")) is not str or type(row.get("run_id")) is not str:
+            raise ValueError(f"台帳 {i} 行目が不正（event・run_id を持つオブジェクトでない）")
+        rows.append(row)
     return rows
 
 
@@ -297,9 +354,11 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
     事前照合（期待ハッシュ・データ指紋・Lockbox 境界）の失敗も台帳に failed として残す。"""
     started = datetime.now(timezone.utc).isoformat()
     spec_ok = isinstance(spec, dict)
-    run_id = _sha({"spec": spec.get("sha256") if spec_ok else None, "started": started})[:16]
-    base = {"run_id": run_id, "spec_sha256": spec.get("sha256") if spec_ok else None,
-            "data_fingerprint": spec.get("data_fingerprint") if spec_ok else None,
+    def _s(v):  # 台帳に書く値は文字列か None に限る（非 JSON 値で開始前に落ちない）
+        return v if isinstance(v, str) else None
+    run_id = _sha({"spec": _s(spec.get("sha256")) if spec_ok else None, "started": started})[:16]
+    base = {"run_id": run_id, "spec_sha256": _s(spec.get("sha256")) if spec_ok else None,
+            "data_fingerprint": _s(spec.get("data_fingerprint")) if spec_ok else None,
             "code_version": _git_version(),
             "family_size": len(hypotheses) if isinstance(hypotheses, dict) else None,
             "correction_method": correction_method,
@@ -333,8 +392,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             dup = sorted({i for i in ids if ids.count(i) > 1})
             raise LeakError(f"漏れ: race_id が重複している（独立レースとして二重計上される） {dup[:3]}")
         # 入力の並び順に結果が依存しないよう、レコード・cache を正規順に並べる
-        records = sorted(records, key=lambda r: (r[date_key], _utc(r["decision_time"]), r["race_id"]))
-        feature_cache = {k: dict(sorted(v.items())) for k, v in
+        records = [_canon(r) for r in sorted(records, key=lambda r: (r[date_key], _utc(r["decision_time"]), r["race_id"]))]
+        feature_cache = {k: _canon(v) for k, v in
                          sorted(feature_cache.items(), key=lambda kv: (kv[0][0], repr(kv[0][1])))}  # 特徴量 dict のキー順も正規化
         verify_cache(feature_cache, records, spec["allowed_features"])
         leak_check(spec, records, date_key=date_key)
@@ -355,12 +414,13 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                     cutoff = _utc(r["decision_time"])
                     # 学習に使えるのは、この予測の判断時刻より前に「結果が確定」したレースだけ
                     # （結果確定時刻 result_time、無ければ発走時刻 post_time で代用）。日付ではなく実時刻で判定する。
-                    train_r = train_known_before(train, cutoff)
+                    train_r = train_known_before(train, cutoff, spec["allow_post_time_as_result_proxy"])
                     train_ids = {x["race_id"] for x in train_r}
                     race_cache = {k: v for k, v in feature_cache.items()
                                   if k[0] in train_ids and cache_time[k] < cutoff}
                     race_cache.update({k: v for k, v in feature_cache.items() if k[0] == r["race_id"]})
-                    out = fit_predict(train_r, [_predictor_view(r)], race_cache)
+                    # 呼び出しごとに独立の複製を渡す（予測器が入力を書き換えても、他の呼び出し・他の仮説に影響しない）
+                    out = fit_predict(copy.deepcopy(train_r), [copy.deepcopy(_predictor_view(r))], copy.deepcopy(race_cache))
                     expected_keys = {(r["race_id"], h["umaban"]) for h in r["horses"]}
                     if type(out) is not dict:  # dict 派生型は拒否（items() 等の上書きで検査を迂回できるため）
                         raise LeakError(f"漏れ: 予測の返り値が dict そのものでない type={type(out).__name__} "
@@ -394,7 +454,7 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 _ledger_append(ledger_path, {**base, "event": "end", "status": "failed",
                                              "reason": f"{type(exc).__name__}: {exc}",
                                              "ended_at": datetime.now(timezone.utc).isoformat()})
-            except OSError as write_exc:  # 台帳の書込障害で、元の例外を置き換えない
+            except (OSError, LedgerError) as write_exc:  # 台帳の書込障害で、元の例外を置き換えない
                 print(f"警告: 台帳の終了記録を書けない: {write_exc}", file=sys.stderr)
         raise
     if ledger_path:
@@ -442,9 +502,9 @@ def selftest() -> None:
                         "decision_time": d.isoformat() + "T09:00:00+09:00",
                         "post_time": d.isoformat() + "T15:30:00+09:00"})
 
-    spec = frozen_split_spec(records, allowed_features={"snapshot": ["p"]})
+    spec = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
     expected = spec["sha256"]
-    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_features={"snapshot": ["p"]}), "重複評価")
+    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True), "重複評価")
     _expect(ValueError, lambda: verify_spec(spec, ""), "期待ハッシュ")
     verify_spec(spec, expected)
     tampered = json.loads(json.dumps(spec))
@@ -615,7 +675,8 @@ def selftest() -> None:
     # ---- 第6ラウンドの回帰検査（ChatGPT PR #109 の F1〜F4・M1・M2）----
     # F1: 日付が前でも、予測の判断時刻より後に結果が確定する学習レースは使えない
     tr = [{"race_id": "T1", "post_time": "2024-01-30T10:00:00Z"}, {"race_id": "T2", "post_time": "2024-01-30T06:00:00Z"}]
-    kept = train_known_before(tr, _utc("2024-01-30T07:00:00Z"))
+    _expect(LeakError, lambda: train_known_before(tr, _utc("2024-01-30T07:00:00Z")), "result_time が無い")  # R9-02: 既定は代用不可
+    kept = train_known_before(tr, _utc("2024-01-30T07:00:00Z"), True)
     assert [x["race_id"] for x in kept] == ["T2"], "判断時刻後に確定する学習レースが残った"
     tr2 = [{"race_id": "T3", "post_time": "2024-01-30T06:00:00Z", "result_time": "2024-01-30T08:00:00Z"}]
     assert train_known_before(tr2, _utc("2024-01-30T07:00:00Z")) == [], "result_time が cutoff より後なのに残った"
@@ -763,7 +824,7 @@ def selftest() -> None:
            "レコードの並び順で結果が変わった"
     # R7-04: 重複 race_id は拒否（独立レースとして二重計上しない）
     dup_records = records + [dict(records[500])]
-    dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]})
+    dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
     _expect(LeakError, lambda: evaluate_batch(dup_spec, dup_records, {"p": truthful}, cache, expected_sha256=dup_spec["sha256"],
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "重複")
@@ -840,10 +901,120 @@ def selftest() -> None:
                                                ledger_path=none_ledger), "spec")
     assert [r["event"] for r in load_runs(none_ledger)] == ["start", "end"], "spec=None が台帳に残らない"
     torn = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
-    torn.write_text(json.dumps({"event": "start"}) + "\n" + '{"event": "end", "stat', encoding="utf-8")
-    assert load_runs(torn) == [{"event": "start"}], "途中で切れた最終行が無視されない"
-    torn.write_text('{"broken\n' + json.dumps({"event": "end"}) + "\n", encoding="utf-8")
+    torn.write_text(json.dumps({"event": "start", "run_id": "a"}) + "\n" + '{"event": "end", "stat', encoding="utf-8")
+    assert load_runs(torn) == [{"event": "start", "run_id": "a"}], "途中で切れた最終行が無視されない"
+    torn.write_text('{"broken\n' + json.dumps({"event": "end", "run_id": "a"}) + "\n", encoding="utf-8")
     _expect(json.JSONDecodeError, lambda: load_runs(torn), "")
+
+    # ---- 第10ラウンドの回帰検査（ChatGPT PR #117 の R9-01〜R9-09）----
+    # R9-01: 予測器が入力（学習行・cache）を書き換えても、他の呼び出し・他の仮説に影響しない
+    seen = {}
+    def mutator(train, ti, fc):
+        cur = ti[0]["race_id"]
+        for v in fc.values():
+            v["p"] = 0.99
+        if train:
+            train[0]["horses"][0]["finish_position"] = 99
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
+    def observer(train, ti, fc):
+        cur = ti[0]["race_id"]
+        seen.setdefault("obs", []).append((train[0]["horses"][0]["finish_position"] if train else None,
+                                           round(sum(v["p"] for v in fc.values()), 9)))
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
+    def run_order(hyps):
+        seen.clear()
+        evaluate_batch(spec, records, hyps, cache, expected_sha256=expected, correction_method="none",
+                       lockbox_start="2099-01-01", ledger_path=None)
+        return list(seen["obs"])
+    assert run_order({"m": mutator, "o": observer}) == run_order({"o": observer}), "予測器の書き換えが他の呼び出しに影響した"
+    # R9-02: 既定では result_time が無いレースは学習に使えない。result_time があれば代用なしで動く
+    spec_strict = frozen_split_spec(records, allowed_features={"snapshot": ["p"]})
+    _expect(LeakError, lambda: evaluate_batch(spec_strict, records, {"p": truthful}, cache,
+                                              expected_sha256=spec_strict["sha256"], correction_method="none",
+                                              lockbox_start="2099-01-01", ledger_path=None), "result_time が無い")
+    with_rt = [dict(r, result_time=(_utc(r["post_time"]) + timedelta(hours=1)).isoformat()) for r in records]
+    spec_rt = frozen_split_spec(with_rt, allowed_features={"snapshot": ["p"]})
+    evaluate_batch(spec_rt, with_rt, {"p": truthful}, cache, expected_sha256=spec_rt["sha256"],
+                   correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    # R9-03: 学習レコード内のキー順を変えても、予測器に見える順序は同じ
+    key_orders = []
+    def key_probe(train, ti, fc):
+        cur = ti[0]["race_id"]
+        key_orders.append((list(train[0].keys()), list(train[0]["horses"][0].keys())) if train else None)
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
+    flipped = [dict(reversed(list(dict(r, horses=[dict(reversed(list(h.items()))) for h in r["horses"]]).items())))
+               for r in records]
+    evaluate_batch(spec, records, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
+                   lockbox_start="2099-01-01", ledger_path=None)
+    half = len(key_orders)
+    evaluate_batch(spec, flipped, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
+                   lockbox_start="2099-01-01", ledger_path=None)
+    assert key_orders[:half] == key_orders[half:], "学習レコード内のキー順が予測器に残った"
+    # R9-05: 途中で切れた台帳には追記しない。repair_ledger で修復してから追記できる。短い書込は書き切る
+    tl = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    tl.write_text(json.dumps({"event": "start", "run_id": "a"}) + "\n" + '{"event": "end", "ru', encoding="utf-8")
+    _expect(LedgerError, lambda: _ledger_append(tl, {"event": "x", "run_id": "b"}), "repair_ledger")
+    assert repair_ledger(tl).startswith('{"event": "end"'), "修復で退避された内容が違う"
+    _ledger_append(tl, {"event": "end", "run_id": "a"})
+    assert [r["event"] for r in load_runs(tl)] == ["start", "end"]
+    real_write = os.write
+    def short_write(fd, data):
+        return real_write(fd, bytes(data)[:5])
+    os.write = short_write
+    try:
+        _ledger_append(tl, {"event": "long", "run_id": "c" * 50})
+    finally:
+        os.write = real_write
+    assert load_runs(tl)[-1]["event"] == "long", "短い書込が書き切られなかった"
+    calls = {"n": 0}
+    def failing_write(fd, data):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return real_write(fd, bytes(data)[:7])
+        raise OSError("書込中の障害（テスト）")
+    os.write = failing_write
+    try:
+        _expect(LedgerError, lambda: _ledger_append(tl, {"event": "z", "run_id": "z" * 40}), "途中で切れた")
+    finally:
+        os.write = real_write
+    _expect(LedgerError, lambda: _ledger_append(tl, {"event": "next", "run_id": "n"}), "repair_ledger")
+    # R9-07: BOM・null 行・不正 UTF-8・event/run_id 欠落は拒否。spec の sha256 が非 JSON 値でも start→failed
+    bad = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    bad.write_bytes(b"\xef\xbb\xbf" + json.dumps({"event": "e", "run_id": "r"}).encode() + b"\n")
+    _expect(ValueError, lambda: load_runs(bad), "BOM")
+    bad.write_text("null\n", encoding="utf-8")
+    _expect(ValueError, lambda: load_runs(bad), "不正")
+    bad.write_bytes(b'{"event": "e", "run_id": "\xff"}\n')
+    _expect(UnicodeDecodeError, lambda: load_runs(bad), "")
+    odd_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    _expect(ValueError, lambda: evaluate_batch(dict(spec, sha256=object()), records, {"p": truthful}, cache,
+                                               expected_sha256=expected, correction_method="none",
+                                               lockbox_start="2099-01-01", ledger_path=odd_ledger), "")
+    assert [r["event"] for r in load_runs(odd_ledger)] == ["start", "end"], "非JSON sha256 の失敗が台帳に残らない"
+    # R9-08: NFC でない race_id（等価な別表記）は拒否
+    _expect(LeakError, lambda: _race_cutoffs(dict(records[0], race_id="e\u0301")), "NFC")
+    # R9-09: 同一日内の評価順は decision_time 順、同時刻は race_id 順（判断時刻を無視する変種を検出）
+    day = records[850]["race_date"]
+    def extra_race(rid, hhmm):
+        return dict(records[850], race_id=rid, decision_time=f"{day}T{hhmm}:00+09:00",
+                    post_time=f"{day}T15:30:00+09:00")
+    same_day = [r for r in records if r["race_id"] != records[850]["race_id"]] + [
+        extra_race("zz1", "08:00"), extra_race("aa1", "10:00"), extra_race("bb1", "10:00")]
+    def feats2(view):
+        dec = next(r for r in same_day if r["race_id"] == view["race_id"])["decision_time"]
+        return [(h, {"p": 0.1, "source": "snapshot",
+                     "fetched_at": (_utc(dec) - timedelta(minutes=1)).isoformat()}) for h in view["horses"]]
+    cache2 = build_feature_cache(same_day, feats2)
+    spec2 = frozen_split_spec(same_day, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
+    order_seen = []
+    def order_probe2(train, ti, fc):
+        cur = ti[0]["race_id"]
+        order_seen.append(cur)
+        return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
+    evaluate_batch(spec2, same_day, {"o": order_probe2}, cache2, expected_sha256=spec2["sha256"],
+                   correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    trio = [x for x in order_seen if x in ("zz1", "aa1", "bb1")]
+    assert trio == ["zz1", "aa1", "bb1"], f"同一日内の評価順が decision_time → race_id でない: {trio}"
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")
