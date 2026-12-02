@@ -1,6 +1,7 @@
 // 使い方: (monitor/で) npm run build && npx vite preview --port 4173 & node e2e/e2e_monitor.cjs
 // playwrightは環境のグローバルインストール(require('playwright'))を前提とする。
 const { chromium } = require('playwright');
+require("node:child_process").execFileSync(process.execPath, [require("node:path").join(__dirname, "payout_history.cjs")], { stdio: "inherit" });
 
 (async () => {
   const browser = await chromium.launch();
