@@ -598,3 +598,5 @@ TASK=CI-NOT-FIRING ACT=incident st=異常（朝報告対象）2026-12-02 17:40 U
 - 空コミットでの再 push は、system の禁止規則（CI 発火目的の空コミット禁止）に当たるため実施せず。内容変更ありの 7b20fc1 で代替して確認。
 - 原因候補（未確定）: (1) GitHub 側の pull_request イベント配信遅延・障害、(2) Actions の実行枠/課金上限（確認不可）、(3) リポジトリ側の設定（確認不可）。paths フィルタは regression.yml に無いため原因ではないと判断。
 - 次の手: 回復確認後、#184 → #182 → #185 の順でマージ。回復しなければ朝に持ち主/補佐が Actions の課金・実行枠と GitHub status を確認。
+TASK=CI-NOT-FIRING ACT=recheck st=未回復（17:36 UTC 再確認）
+- 予約再確認（17:35 UTC）の結果: head 6ea2a56 / 46a5d1e / a39386a のいずれも workflow run 0 件。最新の run は依然 17:03 UTC（main push）。#184 は mergeable_state=unknown。マージは未実施（緑未確認）。
