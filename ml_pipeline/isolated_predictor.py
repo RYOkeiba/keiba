@@ -248,7 +248,7 @@ def cwd_file(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True)
+    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
     cache = bb.build_feature_cache(records, features)
 
     def run(pred):

@@ -54,8 +54,12 @@ def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
 
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
                       test_months: int = 3, step_months: int = 3, *, allowed_features: dict,
-                      allow_post_time_as_result_proxy: bool = False) -> dict:
+                      allow_post_time_as_result_proxy: bool = False, lockbox_start: str | None = None) -> dict:
     """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。"""
+    if type(allow_post_time_as_result_proxy) is not bool:
+        raise TypeError("allow_post_time_as_result_proxy は bool 型のみ（文字列 'false' 等は真扱いしない）")
+    if lockbox_start is not None:
+        parse_date(lockbox_start)  # 形式不正は拒否
     if step_months < test_months:
         raise ValueError("step_months が test_months より短い: 窓が重なり同じレースを重複評価する")
     if (type(allowed_features) is not dict or not allowed_features
@@ -70,7 +74,9 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
         "data_fingerprint": data_fingerprint(records),
         # 結果確定時刻(result_time)が無いレースの学習ラベルを、発走時刻(post_time)で代用してよいか。既定は不可。
         # 代用すると、結果確定が発走後であることの裏付けが無いまま学習に使うことになる。使う場合は仕様に明示して固定する。
-        "allow_post_time_as_result_proxy": bool(allow_post_time_as_result_proxy),
+        "allow_post_time_as_result_proxy": allow_post_time_as_result_proxy,
+        # 外部事前登録の Lockbox 境界。仕様（SHA）に固定し、実行時引数との一致を採点前に検査する（V10 指摘の修正）。
+        "lockbox_start": lockbox_start,
         # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
         "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
         "windows": [
@@ -379,6 +385,10 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             raise ValueError("データ指紋が分割仕様と一致しない（データ版が違う）")
         if not lockbox_start:
             raise ValueError("Lockbox 境界(lockbox_start)の明示が必要")
+        if spec.get("lockbox_start") is None:
+            raise ValueError("分割仕様に Lockbox 境界が固定されていない（仕様を lockbox_start 付きで作り直す）")
+        if lockbox_start != spec["lockbox_start"]:
+            raise ValueError(f"Lockbox 境界が仕様と不一致（仕様={spec['lockbox_start']}、引数={lockbox_start}）。採点前に拒否")
         if lockbox_start:
             lb = parse_date(lockbox_start)
             if any(parse_date(r[date_key]) >= lb for w in spec["windows"]
@@ -502,9 +512,9 @@ def selftest() -> None:
                         "decision_time": d.isoformat() + "T09:00:00+09:00",
                         "post_time": d.isoformat() + "T15:30:00+09:00"})
 
-    spec = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
+    spec = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
     expected = spec["sha256"]
-    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True), "重複評価")
+    _expect(ValueError, lambda: frozen_split_spec(records, test_months=3, step_months=2, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01"), "重複評価")
     _expect(ValueError, lambda: verify_spec(spec, ""), "期待ハッシュ")
     verify_spec(spec, expected)
     tampered = json.loads(json.dumps(spec))
@@ -601,9 +611,16 @@ def selftest() -> None:
     _expect(ValueError, lambda: _utc("2023-01-01T09:00:00"), "タイムゾーン")
 
     lb_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
-    _expect(LeakError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
-                                              expected_sha256=expected, correction_method="none",
+    # Lockbox 境界を仕様に固定した上で、評価窓が境界を含むことを検出する（窓の検査）
+    spec_lb = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2023-06-01")
+    _expect(LeakError, lambda: evaluate_batch(spec_lb, records, {"H-true": truthful}, cache,
+                                              expected_sha256=spec_lb["sha256"], correction_method="none",
                                               lockbox_start="2023-06-01", ledger_path=lb_ledger), "Lockbox")
+    # V10 指摘の回帰テスト: 仕様の境界と実行引数が違えば、採点前に拒否する（同一仕様・同一入力で境界だけ変えても通らない）
+    _expect(ValueError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
+                                               expected_sha256=expected, correction_method="none",
+                                               lockbox_start="2023-06-01", ledger_path=None), "不一致")
+    _expect(TypeError, lambda: frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy="false", lockbox_start="2099-01-01"), "bool")
     assert json.loads(lb_ledger.read_text(encoding="utf-8").splitlines()[-1])["status"] == "failed", "Lockbox 失敗が台帳に無い"
 
     pre_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
@@ -760,7 +777,7 @@ def selftest() -> None:
     _expect(LeakError, lambda: evaluate_batch(spec, records, {"p": truthful}, arena, expected_sha256=expected,
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "固定仕様に無い出所")
-    _expect(ValueError, lambda: frozen_split_spec(records, allowed_features={}), "allowed_features")
+    _expect(ValueError, lambda: frozen_split_spec(records, allowed_features={}, lockbox_start="2099-01-01"), "allowed_features")
     # R6-04: 学習馬への追加項目・出走馬の追加でも指紋が変わる
     aux = [dict(r) for r in records]
     aux[0] = dict(aux[0], horses=[dict(h, aux_signal=1.0) for h in aux[0]["horses"]])
@@ -824,7 +841,7 @@ def selftest() -> None:
            "レコードの並び順で結果が変わった"
     # R7-04: 重複 race_id は拒否（独立レースとして二重計上しない）
     dup_records = records + [dict(records[500])]
-    dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
+    dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
     _expect(LeakError, lambda: evaluate_batch(dup_spec, dup_records, {"p": truthful}, cache, expected_sha256=dup_spec["sha256"],
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "重複")
@@ -836,7 +853,7 @@ def selftest() -> None:
         _expect(LeakError, lambda: build_feature_cache([dict(records[0], result_time=bad_rt)], early_utc), "result_time")
     # R7-06: allowed_features は dict のみ（文字列・リストは拒否）
     for bad_af in ("snapshot", ["snapshot"], {"snapshot": "p"}, {"snapshot": ["source"]}, {"": ["p"]}):
-        _expect(ValueError, lambda: frozen_split_spec(records, allowed_features=bad_af), "allowed_features")
+        _expect(ValueError, lambda: frozen_split_spec(records, allowed_features=bad_af, lockbox_start="2099-01-01"), "allowed_features")
     # R7-07: hypotheses=None・SystemExit・GeneratorExit も start→failed。終了記録の書込障害で元の例外を置き換えない
     for label, runner in (("None仮説", lambda lp: evaluate_batch(spec, records, None, cache, expected_sha256=expected,
                                                                   correction_method="none", lockbox_start="2099-01-01",
@@ -928,12 +945,12 @@ def selftest() -> None:
         return list(seen["obs"])
     assert run_order({"m": mutator, "o": observer}) == run_order({"o": observer}), "予測器の書き換えが他の呼び出しに影響した"
     # R9-02: 既定では result_time が無いレースは学習に使えない。result_time があれば代用なしで動く
-    spec_strict = frozen_split_spec(records, allowed_features={"snapshot": ["p"]})
+    spec_strict = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, lockbox_start="2099-01-01")
     _expect(LeakError, lambda: evaluate_batch(spec_strict, records, {"p": truthful}, cache,
                                               expected_sha256=spec_strict["sha256"], correction_method="none",
                                               lockbox_start="2099-01-01", ledger_path=None), "result_time が無い")
     with_rt = [dict(r, result_time=(_utc(r["post_time"]) + timedelta(hours=1)).isoformat()) for r in records]
-    spec_rt = frozen_split_spec(with_rt, allowed_features={"snapshot": ["p"]})
+    spec_rt = frozen_split_spec(with_rt, allowed_features={"snapshot": ["p"]}, lockbox_start="2099-01-01")
     evaluate_batch(spec_rt, with_rt, {"p": truthful}, cache, expected_sha256=spec_rt["sha256"],
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     # R9-03: 学習レコード内のキー順を変えても、予測器に見える順序は同じ
@@ -1005,7 +1022,7 @@ def selftest() -> None:
         return [(h, {"p": 0.1, "source": "snapshot",
                      "fetched_at": (_utc(dec) - timedelta(minutes=1)).isoformat()}) for h in view["horses"]]
     cache2 = build_feature_cache(same_day, feats2)
-    spec2 = frozen_split_spec(same_day, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True)
+    spec2 = frozen_split_spec(same_day, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
     order_seen = []
     def order_probe2(train, ti, fc):
         cur = ti[0]["race_id"]
