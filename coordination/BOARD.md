@@ -550,3 +550,24 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
   - 基準（同じ 9,367 レース）: 一様予想 2.5863、市場オッズ（単勝の逆数の正規化）1.9012。
   - 解釈: v1 の個体はいずれも一様予想より良いが、市場基準には遠い（約0.6 の差）。現在の特徴量はモデルの情報量が少ないことを示す（市場と同じ情報を使っていないことが課題。情報見直しサイクルの対象）。
   - 注意: この結果は探索記録（仮説の採否判定には使わない）。昇格判定は別途、未使用窓（2026-12-06 以降）と 100 レース以上の条件（spec 10節）で行う。
+
+## 2026-12-02 Phase 2 次サイクル（第1世代の実データ評価・誤差分析・第2世代案・Gemini 候補登録）— Claude Code
+1. スナップショット（exploration のみ、Lockbox 不使用）
+   - snapshot_id: `release-exploration-cutoff-2025-10-01`（"lockbox" を含まない）。データ源: alpha-factory-data-v1（B1 と同一）。期間 2023-01-05〜2025-09-28。
+   - レース数: 9,367（探索側 9,381 から同着14件を除外）。B1 の評価窓 3,669 レースは、その中の部分集合（holdout 2024-08-24 以降）。
+   - 特徴量（決定的、各レースより前の成績のみ、オッズ不使用）: recent_form（直近3走の着順の逆数の平均）、class_level（格付け: G1=1.0/G2=0.8/G3=0.6/他=0.3）、jockey_rate・trainer_rate（過去の3着内率）、place_rate_3（馬の過去3着内率）。
+   - 作成: `ml_pipeline/evolution/build_snapshot.py`。スナップショット sha256 = 5e3b5c09…（ローカル保管、約28MB のためリポジトリ外）。
+2. 評価ハーネス（10個体、seed 0、2回実行で対数損失が完全一致）
+   - ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
+   - 基準（同じ9,367レース）: 一様 2.5863、市場オッズ 1.9012。
+   - usage=exploration_only。採否には使わない（T-026 ゲート未通過）。台帳要約は ml_pipeline/evolution/ledger_gen1.jsonl（前回記録）。
+3. 誤差分析と第2世代案（詳細: coordination/specs/evolution-gen2-proposal.md）
+   - 勝った変異: セグメント重み（turf 増で turf のみ改善、dirt 増で dirt のみ改善）。jockey_rate は有用（削除で +0.018 悪化）。
+   - 馬単位: ◎の勝率 23.1%、3着内率 51.1%。予測確率が低めに偏る（0.10〜0.20 帯で実勝率が予測より高い）→ 温度（temperature）の変異が必要だが、現行の変異の種類に無い（spec 改定の承認待ち）。
+   - 第2世代の変異案: G2-A（turf +0.10）、G2-B（dirt +0.10）、G2-C（jockey_rate ×1.10）、G2-D（class_level ×0.90、探索用）。
+   - 解析スクリプト: ml_pipeline/evolution/analysis_gen1_race.py / analysis_gen1_horse.py（入力パスは /tmp を前提。再現用）。
+4. Gemini 回収分の台帳登録（ledger.py の検証を通過、台帳 81 件）
+   - AF-GM-EFF-01: 市場確率オフセットの残差学習（半強度情報の非効率ポケット）。出典 https://gemini.google.com/app/415d76737a78a037
+   - AF-GM-WT-01: 馬体重増減の逆U字（±4kg ピーク）。出典 https://gemini.google.com/app/f437dc366dfecd53
+   - AF-GM-WGT-01: 斤量 1kg ≒ 0.06〜0.07秒（俗説は過大）。出典 https://gemini.google.com/app/ad7604fc69a72f81
+   - 3件とも stage=candidate、status=proposed。rationale に「文献合成、実データ検証は未実施」を明記。
