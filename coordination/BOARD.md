@@ -655,3 +655,7 @@ TASK=MERGE-SEQUENCE ACT=blocked st=#185 / #187 の checks 未発火（2026-12-02
 - #185 head 9da1160: run 0 件、blocked。#187 head 9d6b2e8（main 取り込み、BOARD 両側保持、台帳 91 件）: run 0 件、unknown。
 - 障害後に発火が確認できたのは #184（27ea0d8 で 4 run 成功）と #182（a308e77 で成功）のみ。以降の head は発火せず。
 - 対応: マージは緑の確認後のみ。発火しない間は再発火手段（空コミット・close/reopen）を使わない。参謀・補佐の判断を仰ぐ。
+TASK=MERGE-SEQUENCE ACT=blocked st=#185 / #187 の checks 未発火（2026-12-02 19:06 UTC 再確認）
+- #185 head d3593a4: run 0 件、blocked。#187 head 9d6b2e8: run 0 件、blocked。
+- 同時刻の main の run は 19:01〜19:03 UTC に発火・成功（51144fe）。発火していないのは head 固有の問題と見られる（paths フィルタは regression.yml に無い）。
+- 再発火手段（空コミット・close/reopen）は使っていない。未マージ。参謀・補佐の判断を仰ぐ。
