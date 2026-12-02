@@ -700,3 +700,8 @@ task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合�
 task=T-026-V10 claim=cx scope=date_key反例追試 src=PR150#issuecomment-7359650531
 
 task=T-026-V10 gate=BLOCKED target=eaace59 src=PR150#issuecomment-7359650531 追試=済 合成=68件 実データ=0 spec_sha=6baa2c8a6b42678e1bddbd6329458c7ff951b117585d855b42ef19e370fa5916 race_date=LeakError/予測0 alternate_date=採点38/うちLockbox2件 日付=2026-12-06,2026-12-07 旧PASS範囲=境界引数一致検査 修正担当=cc 条件=正本日付固定・同反例を予測前に拒否 reviewer=Muse
+TASK=T-026 ACT=decision st=参謀判断（符号ガードのトレードオフ）記録
+- 「全クラスター同一符号」ガード（共通ショックの疑い、保守側）は受容する。理由: ゲートの目的は誤昇格の防止であり、安全側に倒すのが原則。
+- 代償: 真に一様で強い効果も判定不能（昇格不可）になりうる。そのような効果が実際に現れた時点で、独立単位の拡大を事前に宣言・記録してから扱う（事後の基準変更はしない）。
+- 対象: PR #191（fix-stat-holm）。評価指標・閾値・Holm・30/100 の役割分離は変更なし。
+- 併せて記録: PR #191 の selftests 失敗の原因は、ubuntu 26.04 runner の非特権 userns 制限による unshare の拒否（fail closed は正しく作動）。対処は隔離 selftest の sudo 実行（regression.yml）。
