@@ -265,12 +265,13 @@ def cwd_file(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True,
-                                lockbox_start="2099-01-01", hypothesis_family={"p": bb._sha("p")}, correction_method="none")
     cache = bb.build_feature_cache(records, features)
 
-    def run(pred):
-        return bb.evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=spec["sha256"],
+    def run(pred):  # 仕様の仮説定義は、実行する予測関数そのものの SHA に固定する
+        sp = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True,
+                                  lockbox_start="2099-01-01", hypothesis_family={"p": bb.hypothesis_definition_sha(pred)},
+                                  correction_method="none")
+        return bb.evaluate_batch(sp, records, {"p": pred}, cache, expected_sha256=sp["sha256"],
                                  correction_method="none", lockbox_start="2099-01-01", ledger_path=None, mode="selftest")
 
     def expect(exc_type, fn, must=""):

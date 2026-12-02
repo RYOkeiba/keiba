@@ -38,6 +38,7 @@ LOCKBOX_START_PRODUCTION = "2026-12-06"  # 本番検証の Lockbox 境界（P0-2
 JST = timezone(timedelta(hours=9))
 LEDGER_PATH = Path(__file__).resolve().parent / "alpha_factory" / "backtest_runs.jsonl"
 CORRECTION_METHODS = {"none", "holm", "bh", "e-bh", "spa", "mcs"}
+IMPLEMENTED_CORRECTIONS = {"holm", "none"}  # 実際に処理を持つ方式のみ（宣言と処理の一致保証）
 
 
 class LeakError(ValueError):
@@ -93,7 +94,7 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
         "lockbox_start": lockbox_start,
         # 仮説族（全 ID と定義の SHA）と補正方式。SHA に含めるため、事後の変更は仕様の照合で検出される。
         "hypothesis_family": (dict(sorted(hypothesis_family.items())) if hypothesis_family is not None else None),
-        "family_size": (len(hypothesis_family) if hypothesis_family is not None else None),  # m。SHA に含め、候補の削除で m を縮めることを拒否
+        "family_size": (len(hypothesis_family) * len(windows) if hypothesis_family is not None else None),  # m = |仮説| × |評価窓|。SHA に含める
         "correction_method": correction_method,
         # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
         "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
@@ -399,6 +400,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             raise ValueError("spec は dict（frozen_split_spec の返り値）に限る")
         if correction_method not in CORRECTION_METHODS:
             raise ValueError(f"未知の補正方法: {correction_method}")
+        if correction_method not in IMPLEMENTED_CORRECTIONS:
+            raise ValueError(f"宣言した補正方式 {correction_method!r} は未実装（宣言と処理を一致させるため拒否）")
         if type(hypotheses) is not dict or any(type(h) is not str for h in hypotheses):
             raise ValueError("hypotheses は dict、仮説 ID は文字列に限る")
         if mode not in ("production", "selftest"):
@@ -419,8 +422,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             raise ValueError(f"補正方式が分割仕様と不一致（仕様={spec.get('correction_method')!r}、引数={correction_method!r}）")
         if set(hypotheses) != set(fam):
             raise ValueError(f"仮説族の変更（候補の追加・除外）は拒否: 仕様={sorted(fam)} 実行={sorted(hypotheses)}")
-        if spec.get("family_size") != len(fam):
-            raise ValueError(f"仮説族の大きさ m が分割仕様と不一致（仕様={spec.get('family_size')!r}、実族={len(fam)}）")
+        for name in sorted(fam):
+            if hypothesis_definition_sha(hypotheses[name]) != fam[name]:
+                raise ValueError(f"仮説定義が事前固定と不一致（予測関数の差し替え）: {name}")
+        m_expected = len(fam) * len(spec["windows"])
+        if spec.get("family_size") != m_expected:
+            raise ValueError(f"多重比較の大きさ m が分割仕様と不一致（仕様={spec.get('family_size')!r}、|仮説|×|窓|={m_expected}）")
+        if mode == "production" and correction_method == "none" and m_expected != 1:
+            raise ValueError("本番では補正方式 none は単一の候補・単一の窓（m=1）に限る")
         base["hypothesis_family_sha256"] = _sha(fam)
         base["mode"] = mode
         if data_fingerprint(records, DATE_KEY) != spec["data_fingerprint"]:
@@ -501,7 +510,7 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                     model = {h["umaban"]: probs[(r["race_id"], h["umaban"])] for h in r["horses"]}
                     market = {h["umaban"]: h["market_prob"] for h in r["horses"]}
                     winner = next(h["umaban"] for h in r["horses"] if h.get("finish_position") == 1)
-                    races.append(RaceInput(r["race_id"], winner, model, market, [], train_end))
+                    races.append(RaceInput(r["race_id"], winner, model, market, [], parse_date(r[DATE_KEY])))  # 独立単位（開催日）をクラスタに使う
                 stats = primary_comparison(races) if races else None
                 # 判定の根拠を実データから作る: 評価レースの race_id 集合（ゲートがこれを数える）と、
                 # 学習側の race_id 集合の指紋。学習の最大日付が評価の最小日付より前であることを確かめる（時点分離）。
@@ -518,21 +527,23 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         # p_one_sided は model−market の平均差 < 0 の片側検定（primary_comparison）。
         # 族は仕様で固定された全仮説。統計量が無い（評価レース0件）仮説は p=1 として族に残す（族を縮めない）。
         fam_keys = sorted(fam)
-        for w in range(max((len(v) for v in results.values()), default=0)):
-            pvals = []
-            for h in fam_keys:
-                st = results[h][w]["stats"] if w < len(results[h]) else None
-                pvals.append(st["p_one_sided"] if st else 1.0)
-            adjusted = holm_adjust(pvals)
-            for h, p_adj in zip(fam_keys, adjusted):
-                st = results[h][w]["stats"] if w < len(results[h]) else None
-                if st is None:
-                    continue
-                st["p_holm"] = float(p_adj)
-                st["holm_family_size"] = len(fam_keys)
-                st["correction_method"] = correction_method
-                st["promotion_pass"] = promotion_gate(results[h][w]["race_ids"], st["mean_diff_model_minus_market"],
-                                                      st["ci95"][1], float(p_adj))
+        n_windows = len(spec["windows"])
+        pairs = [(h, w) for w in range(n_windows) for h in fam_keys]  # 多重比較の範囲 = 仮説 × 窓（事前固定）
+        pvals = []
+        for h, w in pairs:
+            st = results[h][w]["stats"] if w < len(results[h]) else None
+            pvals.append(st["p_one_sided"] if st else 1.0)
+        adjusted = holm_adjust(pvals) if correction_method == "holm" else list(pvals)
+        m_total = len(pairs)
+        for (h, w), p_adj in zip(pairs, adjusted):
+            st = results[h][w]["stats"] if w < len(results[h]) else None
+            if st is None:
+                continue
+            st["p_holm"] = float(p_adj)
+            st["holm_family_size"] = m_total
+            st["correction_method"] = correction_method
+            st["promotion_pass"] = promotion_gate(results[h][w]["race_ids"], st["mean_diff_model_minus_market"],
+                                                  st["ci95"][1], float(p_adj))
     except BaseException as exc:  # KeyboardInterrupt・SystemExit・GeneratorExit でも終了記録を残す
         if ledger_path:
             try:
@@ -586,6 +597,31 @@ def _selftest_holm() -> None:
 _ev_direct = functools.partial(evaluate_batch, mode="selftest")  # selftest 専用（本番既定は production）
 
 
+def hypothesis_definition_sha(fp) -> str:
+    """仮説の定義 SHA（P0-2）: 予測関数そのものの同一性。仕様 SHA に固定し、実行時の差し替えを拒否する。
+    - 隔離 predictor: 予測器の spec（module:function）・ネットワーク遮断・隠すパス・モジュールファイルのバイト列の SHA。
+      モジュールが見つからない場合は定義できないため拒否する（fail closed）。
+    - プロセス内の関数（selftest 専用）: 機械語・定数・名前・閉包の内容の SHA。"""
+    if isinstance(fp, IsolatedPredictor):
+        module_name = fp.spec.split(":", 1)[0]
+        candidates = [Path(fp.extra_path) / f"{module_name}.py"] if fp.extra_path else []
+        mod_file = next((c for c in candidates if c.is_file()), None)
+        if mod_file is None:
+            raise ValueError(f"隔離 predictor のモジュールファイルが見つからず定義を固定できない: {fp.spec}")
+        return _sha({"kind": "isolated", "spec": fp.spec, "network": fp.network,
+                     "hidden_paths": sorted(fp.hidden_paths),
+                     "module_sha256": hashlib.sha256(mod_file.read_bytes()).hexdigest()})
+    code = getattr(fp, "__code__", None)
+    if code is None:
+        # 関数以外の呼び出し可能オブジェクト（selftest 専用の経路）。本番経路は IsolatedPredictor に限られ、ここには来ない。
+        if not callable(fp):
+            raise ValueError("予測関数の定義を取得できない（呼び出し可能なオブジェクトに限る）")
+        return _sha({"kind": "callable_object", "type": type(fp).__qualname__, "repr": repr(fp)})
+    cells = [_sha(repr(c.cell_contents)) for c in (fp.__closure__ or ())]
+    return _sha({"kind": "inprocess", "qualname": fp.__qualname__, "code": code.co_code.hex(),
+                 "consts": repr(code.co_consts), "names": list(code.co_names), "closure": cells})
+
+
 def write_production_manifest(manifest_path: Path, ledger_path: Path) -> dict:
     """本番境界 LOCKBOX_START_PRODUCTION に固定した production manifest を書き、台帳に登録イベントを残す。
     manifest は本番経路の不変条件（境界・補正方式・隔離 predictor・族の固定・評価の拒否条件）を宣言する。
@@ -620,8 +656,8 @@ def _ev(spec, records, hyps, cache, **kw):
     if not (isinstance(spec, dict) and isinstance(hyps, dict) and hyps and all(type(h) is str for h in hyps)):
         return evaluate_batch(spec, records, hyps, cache, **kw)
     pinned = {k: v for k, v in spec.items() if k != "sha256"}
-    pinned["hypothesis_family"] = {h: _sha(h) for h in sorted(hyps)}
-    pinned["family_size"] = len(hyps)
+    pinned["hypothesis_family"] = {h: hypothesis_definition_sha(hyps[h]) for h in sorted(hyps)}
+    pinned["family_size"] = len(hyps) * len(spec["windows"]) if isinstance(spec, dict) and "windows" in spec else len(hyps)
     pinned["correction_method"] = kw.get("correction_method")
     pinned["sha256"] = _sha({k: v for k, v in pinned.items() if k != "sha256"})
     kw = dict(kw, expected_sha256=pinned["sha256"], mode="selftest")
@@ -1217,7 +1253,8 @@ def selftest() -> None:
     assert trio == ["zz1", "aa1", "bb1"], f"同一日内の評価順が decision_time → race_id でない: {trio}"
 
     # 仮説族の固定（P0-1）: 族の全 ID と補正方式を SHA に含め、実行時の追加・除外・方式変更を採点前に拒否する。
-    fam3 = {h: _sha(h) for h in ("A", "B", "C")}
+    fam3 = {"A": hypothesis_definition_sha(truthful), "B": hypothesis_definition_sha(market_copy),
+            "C": hypothesis_definition_sha(truthful)}  # 仮説の定義 SHA（名前ではなく予測関数の同一性）
     spec_fam = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True,
                                  lockbox_start="2099-01-01", hypothesis_family=fam3, correction_method="holm")
     fam_calls = []
@@ -1228,6 +1265,13 @@ def selftest() -> None:
     _expect(ValueError, lambda: _ev_direct(spec_fam, records, {"A": truthful, "B": market_copy}, cache,
                                                expected_sha256=spec_fam["sha256"], correction_method="holm",
                                                lockbox_start="2099-01-01", ledger_path=fam_ledger), "族の変更")
+    def _swapped(train, test_inputs, fc):  # 名前と個数は同じで、中身（予測関数）だけ差し替えた候補
+        fam_calls.append(1)
+        return truthful(train, test_inputs, fc)
+    _expect(ValueError, lambda: _ev_direct(spec_fam, records, {"A": truthful, "B": market_copy, "C": _swapped}, cache,
+                                               expected_sha256=spec_fam["sha256"], correction_method="holm",
+                                               lockbox_start="2099-01-01", ledger_path=fam_ledger), "仮説定義")
+    assert fam_calls == [], "定義の差し替えで予測器が呼ばれた"
     _expect(ValueError, lambda: _ev_direct(spec_fam, records, {"A": _rec, "B": market_copy, "C": truthful, "D": truthful},
                                                cache, expected_sha256=spec_fam["sha256"], correction_method="holm",
                                                lockbox_start="2099-01-01", ledger_path=fam_ledger), "族の変更")
@@ -1240,18 +1284,18 @@ def selftest() -> None:
     assert fam_calls == [], "族の不一致で予測器が呼ばれた（採点前に拒否されていない）"
     _fend = [json.loads(x) for x in fam_ledger.read_text(encoding="utf-8").splitlines()][-1]
     assert _fend["event"] == "end" and _fend["status"] == "failed", "族の拒否が台帳に failed として残らない"
-    with_fam = _ev_direct(spec_fam, records, {"A": _rec, "B": market_copy, "C": truthful}, cache,
+    with_fam = _ev_direct(spec_fam, records, {"A": truthful, "B": market_copy, "C": truthful}, cache,
                               expected_sha256=spec_fam["sha256"], correction_method="holm",
                               lockbox_start="2099-01-01", ledger_path=fam_ledger)
     for h in ("A", "B", "C"):
         for w in with_fam["results"][h]:
             assert len(w["race_ids"]) == w["n_races"] == len(set(w["race_ids"])), "ゲートの数える race_id 集合が評価レースと一致しない"
             st = w["stats"]
-            assert st is not None and st["holm_family_size"] == 3 and st["p_holm"] >= st["p_one_sided"] - 1e-12, "Holm 補正が族全体で行われていない"
+            assert st is not None and st["holm_family_size"] == 3 * len(spec_fam["windows"]) and st["p_holm"] >= st["p_one_sided"] - 1e-12, "Holm 補正が族全体で行われていない"
             assert isinstance(st["promotion_pass"], bool), "統合ゲートの判定が付いていない"
     _last = [json.loads(x) for x in fam_ledger.read_text(encoding="utf-8").splitlines()][-1]
     _ws = _last["window_stats"]["A"][0]
-    assert _last["status"] == "completed" and _ws["holm_family_size"] == 3 and _ws["p_one_sided"] is not None \
+    assert _last["status"] == "completed" and _ws["holm_family_size"] == 3 * len(spec_fam["windows"]) and _ws["p_one_sided"] is not None \
         and _ws["p_holm"] is not None and "promotion_pass" in _ws, "補正前後 p・族サイズ・判定が台帳に残らない（P1）"
 
     # 本番経路（P0-1, P0-2）: クロージャは本番で拒否、Lockbox 境界の食い違いは拒否、隔離 predictor の本番実行は通る。
@@ -1260,7 +1304,8 @@ def selftest() -> None:
         _calls_p.append(1)
         return truthful(train, test_inputs, fc)
     spec_p = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True,
-                               lockbox_start=LOCKBOX_START_PRODUCTION, hypothesis_family={"p": _sha("p")}, correction_method="holm")
+                               lockbox_start=LOCKBOX_START_PRODUCTION, hypothesis_family={"p": hypothesis_definition_sha(truthful)},
+                               correction_method="holm")
     prod_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     _expect(ValueError, lambda: evaluate_batch(spec_p, records, {"p": _closure_p}, cache, expected_sha256=spec_p["sha256"],
                                                correction_method="holm", lockbox_start=LOCKBOX_START_PRODUCTION,
@@ -1281,7 +1326,10 @@ def selftest() -> None:
         "            out[(r['race_id'], h['umaban'])] = 1.0 / n\n"
         "    return out\n", encoding="utf-8")
     _iso_prod = make_isolated_predictor("prod_pred_mod:uniform", extra_path=str(_tmp_mod), hidden_paths=[str(_hidden)])
-    _prod = evaluate_batch(spec_p, records, {"p": _iso_prod}, cache, expected_sha256=spec_p["sha256"],
+    spec_iso = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True,
+                                 lockbox_start=LOCKBOX_START_PRODUCTION,
+                                 hypothesis_family={"p": hypothesis_definition_sha(_iso_prod)}, correction_method="holm")
+    _prod = evaluate_batch(spec_iso, records, {"p": _iso_prod}, cache, expected_sha256=spec_iso["sha256"],
                            correction_method="holm", lockbox_start=LOCKBOX_START_PRODUCTION, ledger_path=prod_ledger)
     _pend = [json.loads(x) for x in prod_ledger.read_text(encoding="utf-8").splitlines()][-1]
     assert _pend["status"] == "completed" and _pend["mode"] == "production", "本番経路の隔離実行が完了しない"
