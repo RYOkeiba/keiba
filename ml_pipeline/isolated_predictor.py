@@ -79,15 +79,33 @@ def _parse_reply(raw: bytes) -> dict:
 
 class IsolatedPredictor:
     def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
+                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
         """network=False のとき、ワーカーを新しいネットワーク名前空間（unshare -n）で起動し、外部通信を遮断する。
         unshare が使えない環境では、無言で通信を許すのではなく RuntimeError で止める。"""
         self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
         self.network = network
-        if not network and shutil.which("unshare") is None:
-            raise RuntimeError("network=False には unshare が必要（無い環境では OS 側のコンテナで遮断する）")
+        if type(hidden_paths) not in (list, tuple) or any(type(x) is not str or not x for x in hidden_paths):
+            raise ValueError("hidden_paths は空でない文字列の一覧に限る")
+        self.hidden_paths = tuple(os.path.abspath(x) for x in hidden_paths)
+        if (not network or self.hidden_paths) and shutil.which("unshare") is None:
+            raise RuntimeError("隔離には unshare が必要（無い環境では fail closed で止める）")
+        for x in self.hidden_paths:
+            if not os.path.isdir(x):
+                raise ValueError(f"隠す対象のディレクトリが無い: {x}")
         self.last_pid: int | None = None
         self.last_cwd: str | None = None
+
+    def _isolate(self, cmd):
+        """ネットワーク遮断（unshare -n）と、ファイルシステム隔離（隠すディレクトリを空の tmpfs で覆う、private 伝播）。
+        どちらも失敗した場合（mount 不可など）はワーカーが起動せず、プロセスは exit 97 で終わる（fail closed）。"""
+        if self.network and not self.hidden_paths:
+            return cmd
+        flags = ["unshare", "-m", "--propagation", "private"] + ([] if self.network else ["-n"])
+        if not self.hidden_paths:
+            return flags + cmd
+        script = ('while [ "$1" != "--" ]; do mount -t tmpfs tmpfs "$1" || exit 97; shift; done; '
+                  'shift; exec "$@"')
+        return flags + ["sh", "-c", script, "sh"] + list(self.hidden_paths) + ["--"] + cmd
 
     def __call__(self, train, test_inputs, cache):
         data = (json.dumps({"train": train, "test_inputs": test_inputs,
@@ -97,8 +115,7 @@ class IsolatedPredictor:
         # -I は PYTHON* 環境変数（PYTHONHASHSEED）を無視するため使わない。-s（ユーザー site 無し）-P（cwd を path に入れない）-B を使い、
         # 環境変数は PYTHONHASHSEED=0 のみを渡す（子プロセス間で文字列ハッシュの順序を一致させる）。
         cmd = [sys.executable, "-s", "-P", "-B", str(WORKER), self.spec] + ([self.extra_path] if self.extra_path else [])
-        if not self.network:
-            cmd = ["unshare", "-n"] + cmd
+        cmd = self._isolate(cmd)
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errfile, cwd=cwd,
                                 env={"PYTHONHASHSEED": "0"}, start_new_session=True)
         self.last_pid, self.last_cwd = proc.pid, cwd
@@ -156,8 +173,8 @@ class IsolatedPredictor:
 
 
 def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
-    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network)
+                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
+    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network, hidden_paths)
 
 
 def selftest() -> None:
@@ -248,12 +265,13 @@ def cwd_file(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
+    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True,
+                                lockbox_start="2099-01-01", hypothesis_family={"p": bb._sha("p")}, correction_method="none")
     cache = bb.build_feature_cache(records, features)
 
     def run(pred):
         return bb.evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=spec["sha256"],
-                                 correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+                                 correction_method="none", lockbox_start="2099-01-01", ledger_path=None, mode="selftest")
 
     def expect(exc_type, fn, must=""):
         try:
@@ -356,7 +374,8 @@ def cwd_file(train, test_inputs, cache):
         normal = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=True)
         assert normal([{"port": port}], [], {})[("n", 1)] == 1.0, "通常実行で loopback に接続できない（テスト前提の崩れ）"
         # 既定は遮断（network=False）。unshare がある環境では省略せず必ず検査する（P0-1(c)）。
-        assert IsolatedPredictor.__init__.__defaults__[-1] is False, "既定の network は False（遮断）であること"
+        import inspect as _insp
+        assert _insp.signature(IsolatedPredictor.__init__).parameters["network"].default is False, "既定の network は False（遮断）であること"
         if shutil.which("unshare") is not None:
             sealed = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp))
             out = sealed([{"port": port}], [], {})
@@ -371,6 +390,25 @@ def cwd_file(train, test_inputs, cache):
                 raise AssertionError("unshare 不在で network=False が無言で通った")
     finally:
         srv.close()
+
+    # ファイルシステム隔離（P0-1）: 隠したディレクトリの秘密は子プロセスから読めない。隠さない対照では読める。
+    import tempfile as _tf
+    secret_dir = _tf.mkdtemp(prefix="iso_secret_")
+    secret_file = os.path.join(secret_dir, "secret.txt")
+    Path(secret_file).write_text("S3CRET", encoding="utf-8")
+    (tmp / "fs_probe_mod.py").write_text(f"""
+def read_secret(train, test_inputs, cache):
+    with open({secret_file!r}, encoding="utf-8") as fh:
+        s = fh.read()
+    return {{("f", 1): 0.5 if s == "S3CRET" else 0.4}}
+""", encoding="utf-8")
+    control = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp))  # 対照: 隠さない
+    assert control([], [], {}) == {("f", 1): 0.5}, "対照で秘密が読めない（前提の崩れ）"
+    iso_fs = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp), hidden_paths=[secret_dir])
+    expect(IsolatedPredictorError, lambda: iso_fs([], [], {}), "")
+    print("FS-DENY-EVIDENCE: hidden_paths masked by tmpfs in a private mount namespace; child could not read the secret")
+    import shutil as _sh
+    _sh.rmtree(secret_dir, ignore_errors=True)
 
     print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"
           "タイムアウト・部分出力でのプロセス回収、状態の非持ち越し、出力上限、作業ディレクトリの削除）")

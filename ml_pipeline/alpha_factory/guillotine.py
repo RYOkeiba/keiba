@@ -81,20 +81,23 @@ def _finite(x, name):
     return float(x)
 
 
-def promotion_gate(n_unique_races, mean_diff, ci95_upper, p_holm) -> bool:
-    """統合の昇格判定（AND）: ユニークレース数 ≥ 100 かつ 平均差 < 0 かつ 95%CI上限 < 0 かつ Holm 補正後 p ≤ ALPHA。
-    不正値（bool・非整数・NaN・無限大・負の p・1 を超える p）は、判定の前に ValueError で拒否する。
-    評価指標・閾値は変更しない（記録用の最小標本 MIN_RACES=30 とは別の判定用下限）。"""
-    if isinstance(n_unique_races, bool) or not isinstance(n_unique_races, int):
-        raise ValueError(f"ユニークレース数は整数に限る（指定={n_unique_races!r}）")
-    if n_unique_races < 0:
-        raise ValueError("ユニークレース数が負")
-    mean = _finite(mean_diff, "平均差")
+def promotion_gate(race_ids, mean_diff, ci95_upper, p_holm) -> bool:
+    """統合の昇格判定（AND）: ユニークレース数 ≥ 100 かつ 平均対数損失差 < 0 かつ 95%CI上限 < 0 かつ Holm 補正後 p ≤ ALPHA。
+    レース数は数値の受け渡しではなく、渡された race_id 集合から本関数が独立に数える（重複は1件として数える）。
+    不正値（race_id が空でない文字列でない・非反復・bool・NaN・無限大・負の p・[0,1] 外の p）は判定前に ValueError で拒否する。
+    記録用の最小標本 MIN_RACES=30 とは別の判定用下限。"""
+    if isinstance(race_ids, (str, bytes, dict)) or not hasattr(race_ids, "__iter__"):
+        raise ValueError("race_ids は race_id の反復可能な集合に限る")
+    ids = list(race_ids)
+    if any(type(x) is not str or not x.strip() for x in ids):
+        raise ValueError("race_id は空でない文字列に限る")
+    n_unique = len(set(ids))
+    mean = _finite(mean_diff, "平均対数損失差")
     ci_hi = _finite(ci95_upper, "95%CI上限")
     p = _finite(p_holm, "Holm 補正後 p")
     if not 0.0 <= p <= 1.0:
         raise ValueError(f"p 値は [0,1] に限る（指定={p!r}）")
-    return (n_unique_races >= PROMOTION_MIN_UNIQUE_RACES and mean < 0.0 and ci_hi < 0.0 and p <= ALPHA)
+    return (n_unique >= PROMOTION_MIN_UNIQUE_RACES and mean < 0.0 and ci_hi < 0.0 and p <= ALPHA)
 
 
 def advance(state, survivors):
@@ -119,23 +122,27 @@ def selftest():
         s = advance(s, 0)
     assert s["DATA_EXHAUSTED"]
     assert advance({"zero_streak": 2, "completed_batches": 2}, 1)["zero_streak"] == 0
-    # P0-4 / 統合 AND ゲート: 各条件を単独で欠くと不合格、全て満たすと合格
-    assert promotion_gate(100, -0.2, -0.05, ALPHA) is True, "境界（100・全条件満たす）は受理"
-    assert promotion_gate(99, -0.2, -0.05, 0.0) is False, "100未満は有意でも棄却"
-    assert promotion_gate(100, -0.2, -0.05, ALPHA * 2) is False, "Holm非有意は棄却"
-    assert promotion_gate(100, -0.2, 0.01, 0.0) is False, "CI上限が0以上は棄却"
-    assert promotion_gate(100, 0.1, -0.05, 0.0) is False, "平均差が0以上は棄却"
-    # 不正値は判定前に拒否
-    for bad in [dict(n_unique_races=100.5), dict(n_unique_races=True), dict(n_unique_races=-1),
-                dict(p_holm=-0.01), dict(p_holm=float("nan")), dict(p_holm=1.5),
-                dict(mean_diff=float("nan")), dict(ci95_upper=float("inf"))]:
-            kw = dict(n_unique_races=100, mean_diff=-0.2, ci95_upper=-0.05, p_holm=0.0)
-            kw.update(bad)
-            try:
-                promotion_gate(**kw)
-            except ValueError:
-                continue
-            raise AssertionError(f"不正値が通った: {bad}")
+    # 統合 AND ゲート（race_id 集合から独立に数える）
+    ids100 = [f"r{i:04d}" for i in range(100)]
+    assert promotion_gate(ids100, -0.2, -0.05, ALPHA) is True, "境界（100・全条件満たす）は受理"
+    assert promotion_gate(ids100[:99], -0.2, -0.05, 0.0) is False, "100未満は有意でも棄却"
+    assert promotion_gate(ids100 + ids100[:50], -0.2, -0.05, 0.0) is True, "重複 race_id は1件として数える（100のまま）"
+    assert promotion_gate(ids100[:50] + ids100[:50], -0.2, -0.05, 0.0) is False, "重複を含めても一意数が100未満なら棄却"
+    assert promotion_gate(ids100, -0.2, -0.05, ALPHA * 2) is False, "Holm非有意は棄却"
+    assert promotion_gate(ids100, -0.2, 0.01, 0.0) is False, "CI上限が0以上は棄却"
+    assert promotion_gate(ids100, 0.1, -0.05, 0.0) is False, "平均対数損失差が0以上は棄却"
+    bad_cases = [dict(race_ids=ids100[:1] + [""]), dict(race_ids=[1, 2]), dict(race_ids="abc"),
+                 dict(race_ids=ids100, mean_diff=float("nan")), dict(race_ids=ids100, ci95_upper=float("inf")),
+                 dict(race_ids=ids100, p_holm=-0.01), dict(race_ids=ids100, p_holm=float("nan")),
+                 dict(race_ids=ids100, p_holm=1.5), dict(race_ids=ids100, mean_diff=True)]
+    for bad in bad_cases:
+        kw = dict(race_ids=ids100, mean_diff=-0.2, ci95_upper=-0.05, p_holm=0.0)
+        kw.update(bad)
+        try:
+            promotion_gate(**kw)
+        except ValueError:
+            continue
+        raise AssertionError(f"不正値が通った: {bad}")
     print("guillotine selftest PASS")
 
 

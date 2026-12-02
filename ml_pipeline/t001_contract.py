@@ -56,6 +56,12 @@ def check_no_leak(race: RaceInput) -> None:
 
 
 def primary_comparison(races: list[RaceInput]) -> dict:
+    """主比較（モデル−市場の対数損失差）。
+    p 値の根拠: 片側の符号反転置換検定。帰無 H0「差の分布が0を中心に対称」の下では、各レースの差の符号を
+    独立に反転した標本も同じ確率で出るため、観測平均以下になった反転の割合が妥当な p 値になる（有効）。
+    ブートストラップ分布（観測平均中心）は帰無の分布ではないため、p 値に使わない（真の差0でも小さく出る）。
+    区間推定（ci95）はブートストラップのパーセンタイルで別に作る。検証: selftest の帰無棄却率（TYPE-I-EVIDENCE）と、
+    対称な帰無での p の一様性（平均 0.5 近傍）。"""
     if not races:
         raise ValueError("対象レースが0件")
     diffs = []
@@ -99,6 +105,19 @@ def _selftest_pvalue() -> None:
     assert res0["p_one_sided"] > 0.3, f"帰無（差0）で p が小さい: {res0['p_one_sided']}"
     better = [_fake_race(i, -0.3) for i in range(200)]  # モデルが常に良い
     assert primary_comparison(better)["p_one_sided"] < 0.01, "明確な改善で p が大きい"
+    # 第1種の過誤の実測: 帰無（対称な差）で、片側 5% 検定の棄却率が名目水準を超えないこと。
+    # 乱数は固定種。試行ごとに差の大きさと符号を独立に抽出する（帰無: 平均0・対称）。
+    trng = np.random.default_rng(20261202)
+    trials, rejections = 600, 0
+    for _ in range(trials):
+        mags = np.abs(trng.normal(0.0, 0.25, size=60)).clip(0.0, 0.6)
+        sgn = trng.choice(np.array([-1.0, 1.0]), size=60)
+        races = [_fake_race(i, float(m * g)) for i, (m, g) in enumerate(zip(mags, sgn))]
+        if primary_comparison(races)["p_one_sided"] <= 0.05:
+            rejections += 1
+    rate = rejections / trials
+    print(f"TYPE-I-EVIDENCE: null rejection rate at alpha=0.05 over {trials} symmetric trials = {rate:.3f}")
+    assert rate <= 0.08, f"帰無での棄却率が名目水準を超える: {rate:.3f}"  # 名目 0.05、標準誤差 ~0.009 の約3倍
 
 
 def _fake_race(i: int, diff: float) -> RaceInput:
