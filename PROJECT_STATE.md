@@ -6,7 +6,7 @@
 |---|---|---|
 | 仮想運用の予想サイクル | 稼働（クラウド単一系） | 馬券は買わない。判定日 2027-04-30 |
 | 馬券戦略エンジン v1 | 実装済・公開済 | `ml_pipeline/betting/`、18戦略、仮想のみ。PR #119 |
-| ダッシュボード | 公開中 | https://ryokeiba.github.io/keiba/ （戦略タブあり） |
+| ダッシュボード | 公開中 | https://ryokeiba.github.io/keiba/ （戦略・運用タブ、15299f0 で公開確認済） |
 | バックテスト基盤 (T-026) | 検証待ち | PR #83 head 7de98ca、第10ラウンドの独立検証待ち。採用判断への利用は検証通過まで禁止 |
 | データ | Release alpha-factory-data-v1 | 10,221 R、G1-G3 平地382 R が使用可 |
 | 払戻キャッシュ | 取得済 | `ml_pipeline/.cache/payouts_full.json`（gitignore） |
