@@ -5,6 +5,7 @@ const TABS = [
   { key: "bankroll", label: "収支", icon: "💰" },
   { key: "strategy", label: "戦略", icon: "📊" },
   { key: "evolution", label: "進化", icon: "🧬" },
+  { key: "ops", label: "運用", icon: "🛠" },
 ];
 
 export default function BottomNav({ active, onChange }) {

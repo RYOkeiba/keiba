@@ -1,0 +1,211 @@
+{
+ "generated_commit": "7c6691c",
+ "generated_at": "2026-12-02T01:21:04+00:00",
+ "labels": {
+  "actual": "実際の馬券購入は無い",
+  "virtual": "仮想（バックテスト・仮想購入）",
+  "estimate": "推定（単勝オッズ由来の期待値）"
+ },
+ "strategy": {
+  "engine": "betting-engine v1",
+  "strategies": 21,
+  "baseline": "V1",
+  "baseline_roi_virtual": 70.53571428571429,
+  "backtest_races": 126
+ },
+ "data": {
+  "ledger_entries": 77,
+  "release": "alpha-factory-data-v1",
+  "usable_graded_races": 382
+ },
+ "tasks": {
+  "counts": {
+   "claimed": 6,
+   "open": 13,
+   "in_review": 15,
+   "blocked": 2,
+   "done": 8,
+   "cancelled": 1
+  },
+  "unfinished": [
+   {
+    "id": "T-001",
+    "title": "【epic】完全独立した競馬予測システムの構築",
+    "owner": "Claude Code",
+    "status": "claimed"
+   },
+   {
+    "id": "T-001-1",
+    "title": "オッズ軌跡特徴量の設計とリーク監査",
+    "owner": "ChatGPT WORK（監査着手）",
+    "status": "claimed"
+   },
+   {
+    "id": "T-001-2",
+    "title": "探索エンジン構築(Lockbox隔離＋統計的ガードレール)",
+    "owner": "Claude Code",
+    "status": "claimed"
+   },
+   {
+    "id": "T-001-3",
+    "title": "最終検証ハーネス(未使用将来データ、対数損失基準)",
+    "owner": "Claude Code",
+    "status": "claimed"
+   },
+   {
+    "id": "T-001-4",
+    "title": "出力層の統合(5頭＋印＋理論)",
+    "owner": "未定",
+    "status": "open"
+   },
+   {
+    "id": "T-020",
+    "title": "【常設】自己改善サイクル（観察→選択→実行→別系統検証→台帳記録→手順改訂→次へ）",
+    "owner": "Claude Code（指揮官）",
+    "status": "claimed"
+   },
+   {
+    "id": "T-022",
+    "title": "過去レースへの新システム適用（事後生成のバックテスト）と旧実績との別枠表示（表示は coordination/specs/backtest-dashboard.",
+    "owner": "Claude Code（生成・表示）／ChatGPT WOR",
+    "status": "blocked"
+   },
+   {
+    "id": "T-002",
+    "title": "【epic】モニター用 育成ゲーム風アプリの発展",
+    "owner": "Claude Code",
+    "status": "claimed"
+   },
+   {
+    "id": "T-001-5",
+    "title": "12/5–6 JRA重賞の暫定予想・ロック・事後精算",
+    "owner": "Claude Code（生成・実装）／ChatGPT WOR",
+    "status": "open"
+   },
+   {
+    "id": "T-024",
+    "title": "【運用原則】On-the-Job Training（実務の結果を振り返り、仮説・仕様の改訂へ直結させる）",
+    "owner": "全核（指揮官が運用）",
+    "status": "open"
+   },
+   {
+    "id": "T-025",
+    "title": "バックテスト駆動の進化（常設。JRA・G3以上、一巡: 事前登録→実行→評価→誤差分析→次仮説）",
+    "owner": "Claude Code（指揮・実装）／ChatGPT WOR",
+    "status": "blocked"
+   },
+   {
+    "id": "T-026-V3",
+    "title": "バックテスト基盤 第3ラウンド修正の再々検証",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V4",
+    "title": "バックテスト基盤 第4ラウンド修正の検証",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-G1",
+    "title": "リーク防止パターンの調査（特徴量の時刻束縛・データ指紋・cache 検証の設計）",
+    "owner": "Gemini",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V5",
+    "title": "バックテスト基盤 第5ラウンド修正の検証（評価窓内の時点分離）",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-027",
+    "title": "ChatGPT通常チャット4件の仮説本文を収集箱 Doc に列挙して追記（季節・開催周期、データ工学、馬場・血統、騎手・調教師）",
+    "owner": "ChatGPT WORK／参謀",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V6",
+    "title": "バックテスト基盤 第6ラウンド修正の検証（PR #109 の F1〜F4・M1・M2 への対応）",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V7",
+    "title": "バックテスト基盤 第7ラウンド修正の検証（PR #111 の R6-01〜07 への対応）",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V8",
+    "title": "バックテスト基盤 第8ラウンド修正の検証（PR #113 の R7-01〜08 への対応）＋F3 プロセス分離",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V9",
+    "title": "バックテスト基盤 第9ラウンド修正の検証（PR #115 の R8-01〜07 への対応）",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   },
+   {
+    "id": "T-026-V10",
+    "title": "バックテスト基盤 第10ラウンド修正の検証（PR #117 の R9-01〜10 への対応）＋OS隔離の設計",
+    "owner": "ChatGPT WORK",
+    "status": "open"
+   }
+  ]
+ },
+ "ai": [
+  {
+   "name": "Claude Code",
+   "role": "統括・実装・テスト・運用",
+   "state": "稼働"
+  },
+  {
+   "name": "ChatGPT WORK",
+   "role": "独立検証・監査（cx-* ブランチ）",
+   "state": "稼働（T-026 第10ラウンド判定待ち）"
+  },
+  {
+   "name": "Gemini",
+   "role": "調査・仮説",
+   "state": "接続断（MCP）"
+  },
+  {
+   "name": "Muse（参謀）",
+   "role": "調整・承認の中継",
+   "state": "制限中（解除待ち）"
+  }
+ ],
+ "incidents": [
+  {
+   "id": "I-60",
+   "what": "build_alpha_data Run #84 失敗・連鎖停止",
+   "status": "復旧済",
+   "ref": "Issue #60"
+  },
+  {
+   "id": "I-78",
+   "what": "build_alpha_data run #94 Failure",
+   "status": "原因特定済・Release公開で解消",
+   "ref": "Issue #78/#89"
+  },
+  {
+   "id": "I-pf",
+   "what": "払戻取得の並行実行でキャッシュ上書き（単一プロセス規則違反）",
+   "status": "再取得で復旧・規則を再徹底",
+   "ref": "PDCA.md"
+  },
+  {
+   "id": "I-pf2",
+   "what": "payouts_full.py を引数なしで実行し取得が走った",
+   "status": "停止・キャッシュ無事・HANDOVERに注意追記",
+   "ref": "PDCA.md"
+  }
+ ],
+ "gates": [
+  "バックテスト基盤(T-026)の独立検証通過まで、結果を仮説採用の根拠にしない",
+  "実馬券・外部支払い・新規有料契約・認証情報公開・不可逆なデータ破壊は自律対象外"
+ ]
+}
