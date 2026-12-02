@@ -5,32 +5,24 @@ const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).j
 export function buildTickets(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
-  const star = pick('★')[0];
-  const last = [...pick('★'), ...pick('△')];
+  const star = pick('★');
+  const last = [...star, ...pick('△')];
   const marked = [...win, ...second, ...third, ...last];
   if ([win, second, third].some((picks) => picks.length !== 1) || last.length === 0 ||
       marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
     return { reason: '公式印不足' };
   }
+  // 階層配分（FUKU_TIER_STAR。持ち主指示 2026-12-02: ◎は複勝・★も複勝・金額分配の再設計）。合計 10,000円:
+  // ◎複勝2,500 / ★複勝500 / ワイド◎○2,000 / ワイド◎▲2,000 / 馬連◎○1,500 / 三連複◎○▲1,500。
+  // ★が無い（☆なし）場合は、★の500円を◎複勝に足して◎複勝3,000円にする。
   const axis = win[0];
-  const partners = [second[0], third[0]];
-  const trio = new Map();
-  for (const partner of partners) {
-    for (const other of [...partners, ...last]) {
-      if (other === partner) continue;
-      const numbers = [axis, partner, other].sort((a, b) => a - b);
-      trio.set(key('trio', numbers), numbers);
-    }
-  }
-  const trioStake = Math.floor(2500 / trio.size / 100) * 100;
-  if (trioStake < 100) return { reason: '3連複の点数超過' };
   return { tickets: [
-    { type: 'wide', numbers: [axis, second[0]], amount: 4000 },
+    { type: 'place', numbers: [axis], amount: star.length ? 2500 : 3000 },
+    ...(star.length ? [{ type: 'place', numbers: [star[0]], amount: 500 }] : []),
+    { type: 'wide', numbers: [axis, second[0]], amount: 2000 },
     { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
-    // 持ち主指示 2026-12-02: ◎は単勝→複勝、★も複勝。★がいれば ◎1,000＋★500（合計は従来の単勝1,500と同額）
-    ...(star === undefined ? [{ type: 'place', numbers: [axis], amount: 1500 }]
-      : [{ type: 'place', numbers: [axis], amount: 1000 }, { type: 'place', numbers: [star], amount: 500 }]),
-    ...Array.from(trio.values(), (numbers) => ({ type: 'trio', numbers, amount: trioStake })),
+    { type: 'umaren', numbers: [axis, second[0]], amount: 1500 },
+    { type: 'trio', numbers: [axis, second[0], third[0]], amount: 1500 },
   ] };
 }
 
@@ -56,6 +48,7 @@ export function settleHistory(race, plan = getTicketPlan(race)) {
   }
   const winning = plan.tickets.filter(({ type, numbers }) => type === 'win' ? numbers[0] === finish[0] :
     type === 'place' ? finish.includes(numbers[0]) :
+    type === 'umaren' ? numbers.every((value) => finish.slice(0, 2).includes(value)) :
     numbers.every((value) => finish.includes(value)));
   if (!prices?.source || winning.some(({ type, numbers }) => !(prices.values?.[key(type, numbers)] > 0))) {
     return { reason: '精算不可（オッズなし）' };
