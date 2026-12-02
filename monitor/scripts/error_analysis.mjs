@@ -60,7 +60,23 @@ export function analyze(races) {
     return Object.fromEntries(Object.keys(g).sort().map((k) => [k, { ...g[k], sufficient: g[k].n >= MIN_N }]));
   };
   const byGrade = seg((x) => x.grade ?? '不明');
-  return { method: 'ladder_F', n_races: rows.length, causes: sorted, by_grade: byGrade, min_n_for_segment: MIN_N, rows };
+  // 馬単位（決定 2026-12-02 項目5）: 印を付けた各馬が3着内だったか、印ごとの的中率。標本が MIN_N 未満は「標本不足」。
+  const horses = [];
+  for (const r of races) {
+    const finish = (r.final_ticket_odds?.finish ?? []).map(Number).slice(0, 3);
+    const ent = r.entries ?? [];
+    const marksByUma = Object.fromEntries(ent.filter((e) => e.mark).map((e) => [e.umaban, e.mark]));
+    for (const [uma, mark] of Object.entries(marksByUma)) {
+      const u = Number(uma);
+      if (finish.length < 3) continue;
+      horses.push({ race_id: r.race_id, mark, umaban: u, finish_pos: finish.includes(u) ? finish.indexOf(u) + 1 : null, in3: finish.includes(u) });
+    }
+  }
+  horses.sort((a, b) => (a.race_id < b.race_id ? -1 : a.race_id > b.race_id ? 1 : a.umaban - b.umaban));
+  const byMark = {};
+  for (const h of horses) { const g = (byMark[h.mark] = byMark[h.mark] ?? { n: 0, in3: 0 }); g.n += 1; if (h.in3) g.in3 += 1; }
+  for (const k of Object.keys(byMark)) byMark[k].sufficient = byMark[k].n >= MIN_N;
+  return { method: 'ladder_F', n_races: rows.length, causes: sorted, by_grade: byGrade, by_mark_in3: Object.fromEntries(Object.keys(byMark).sort().map((k) => [k, byMark[k]])), horses, min_n_for_segment: MIN_N, rows };
 }
 
 function loadRaces() {
@@ -86,7 +102,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (JSON.stringify(again) !== JSON.stringify(out)) throw new Error('非決定的');
     const sum = out.rows.reduce((a, x) => a + x.profit, 0);
     if (sum !== -23600) throw new Error('損益合計が不一致: ' + sum);
-    console.log('error_analysis selftest OK（分類・見送り・的中・決定性・損益合計）');
+    if (!out.horses || out.horses.length === 0) throw new Error('馬単位の集計が空');
+    if (out.horses.some((h) => h.in3 !== (h.finish_pos !== null))) throw new Error('馬単位の3着内判定が不一致');
+    console.log('error_analysis selftest OK（分類・見送り・的中・決定性・損益合計・馬単位）');
   } else {
     const out = analyze(loadRaces());
     const dir = path.join(monitorRoot, 'public', 'loop');
