@@ -30,6 +30,7 @@ from time_series_split import parse_date, walk_forward_windows  # noqa: E402
 from t001_contract import RaceInput, primary_comparison  # noqa: E402
 
 SPEC_VERSION = 3
+DATE_KEY = "race_date"  # 日付列は正規の race_date に固定（V10 修正: 代替日付列による Lockbox 迂回を防ぐ）
 JST = timezone(timedelta(hours=9))
 LEDGER_PATH = Path(__file__).resolve().parent / "alpha_factory" / "backtest_runs.jsonl"
 CORRECTION_METHODS = {"none", "holm", "bh", "e-bh", "spa", "mcs"}
@@ -369,11 +370,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             "family_size": len(hypotheses) if isinstance(hypotheses, dict) else None,
             "correction_method": correction_method,
             "hypotheses": sorted(map(str, hypotheses)) if isinstance(hypotheses, dict) else None,
-            "lockbox_start": lockbox_start}
+            "lockbox_start": lockbox_start,
+            "date_key": date_key if isinstance(date_key, str) else None}
     if ledger_path:
         _ledger_append(ledger_path, {**base, "event": "start", "started_at": started, "status": "running"})
     try:
         base["feature_cache_sha256"] = cache_fingerprint(feature_cache)  # 失敗しても failed として台帳に残る
+        if date_key != DATE_KEY:
+            raise ValueError(f"日付列は {DATE_KEY} に固定（指定={date_key!r}）。代替日付列は Lockbox を迂回するため拒否")
         if not spec_ok:
             raise ValueError("spec は dict（frozen_split_spec の返り値）に限る")
         if correction_method not in CORRECTION_METHODS:
@@ -381,7 +385,7 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         if type(hypotheses) is not dict or any(type(h) is not str for h in hypotheses):
             raise ValueError("hypotheses は dict、仮説 ID は文字列に限る")
         verify_spec(spec, expected_sha256)
-        if data_fingerprint(records, date_key) != spec["data_fingerprint"]:
+        if data_fingerprint(records, DATE_KEY) != spec["data_fingerprint"]:
             raise ValueError("データ指紋が分割仕様と一致しない（データ版が違う）")
         if not lockbox_start:
             raise ValueError("Lockbox 境界(lockbox_start)の明示が必要")
@@ -391,10 +395,15 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             raise ValueError(f"Lockbox 境界が仕様と不一致（仕様={spec['lockbox_start']}、引数={lockbox_start}）。採点前に拒否")
         if lockbox_start:
             lb = parse_date(lockbox_start)
-            if any(parse_date(r[date_key]) >= lb for w in spec["windows"]
-                   for r in records if parse_date(r[date_key]) < parse_date(w["test_end"])
-                   and parse_date(r[date_key]) >= parse_date(w["train_end"])):
+            if any(parse_date(r[DATE_KEY]) >= lb for w in spec["windows"]
+                   for r in records if parse_date(r[DATE_KEY]) < parse_date(w["test_end"])
+                   and parse_date(r[DATE_KEY]) >= parse_date(w["train_end"])):
                 raise LeakError(f"漏れ: 評価窓が Lockbox 開始 {lockbox_start} を含む")
+            # 学習・評価の両方から Lockbox 以降のレースを排除する（台帳に件数を残す）
+            post = [r for r in records if parse_date(r[DATE_KEY]) >= lb]
+            records = [r for r in records if parse_date(r[DATE_KEY]) < lb]
+            base["excluded_post_lockbox_races"] = len(post)
+            feature_cache = {k: v for k, v in feature_cache.items() if k[0] not in {x["race_id"] for x in post}}
         for race in records:
             _race_cutoffs(race)  # 時刻・馬番型・result_time の整合を全レースで検査
         ids = [r["race_id"] for r in records]
@@ -402,19 +411,19 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             dup = sorted({i for i in ids if ids.count(i) > 1})
             raise LeakError(f"漏れ: race_id が重複している（独立レースとして二重計上される） {dup[:3]}")
         # 入力の並び順に結果が依存しないよう、レコード・cache を正規順に並べる
-        records = [_canon(r) for r in sorted(records, key=lambda r: (r[date_key], _utc(r["decision_time"]), r["race_id"]))]
+        records = [_canon(r) for r in sorted(records, key=lambda r: (r[DATE_KEY], _utc(r["decision_time"]), r["race_id"]))]
         feature_cache = {k: _canon(v) for k, v in
                          sorted(feature_cache.items(), key=lambda kv: (kv[0][0], repr(kv[0][1])))}  # 特徴量 dict のキー順も正規化
         verify_cache(feature_cache, records, spec["allowed_features"])
-        leak_check(spec, records, date_key=date_key)
+        leak_check(spec, records, date_key=DATE_KEY)
         results = {}
         for hid, fit_predict in hypotheses.items():
             per_window = []
             for w in spec["windows"]:
                 train_end = parse_date(w["train_end"])
                 test_end = parse_date(w["test_end"])
-                train = [r for r in records if parse_date(r[date_key]) < train_end]
-                test = [r for r in records if train_end <= parse_date(r[date_key]) < test_end]
+                train = [r for r in records if parse_date(r[DATE_KEY]) < train_end]
+                test = [r for r in records if train_end <= parse_date(r[DATE_KEY]) < test_end]
                 # 時点分離: 評価窓内のレースを判断時刻順に、1レースずつ予測する。
                 # 各予測で見せる cache は「学習期間のレース」と「そのレース自身」だけ。
                 # 同じ窓の他の評価レース（特に後のレース）の特徴量は見せない。
@@ -622,6 +631,24 @@ def selftest() -> None:
                                                lockbox_start="2023-06-01", ledger_path=None), "不一致")
     _expect(TypeError, lambda: frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy="false", lockbox_start="2099-01-01"), "bool")
     assert json.loads(lb_ledger.read_text(encoding="utf-8").splitlines()[-1])["status"] == "failed", "Lockbox 失敗が台帳に無い"
+    # V10 残件の回帰テスト（参謀指摘）: 同一仕様・同一入力・同一 Lockbox 境界でも、代替日付列を指定すると予測呼出0回・failed。
+    # 使った日付列は台帳に残る（検知できること）。正規日付列で Lockbox 窓に入る場合も予測呼出0回。
+    _calls = []
+    def _counting(train, test_inputs, fc):
+        _calls.append(len(test_inputs))
+        return truthful(train, test_inputs, fc)
+    alt_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    _alt_records = [dict(r, alt_date=r["race_date"]) for r in records]  # 代替列を実在させる（旧実装なら通ってしまう形）
+    _expect(ValueError, lambda: evaluate_batch(spec, _alt_records, {"H-true": _counting}, cache,
+                                               expected_sha256=expected, correction_method="none",
+                                               lockbox_start="2099-01-01", date_key="alt_date", ledger_path=alt_ledger), "日付列")
+    assert _calls == [], "代替日付列で予測器が呼ばれた（Lockbox 迂回）"
+    _alt_end = json.loads(alt_ledger.read_text(encoding="utf-8").splitlines()[-1])
+    assert _alt_end["status"] == "failed" and _alt_end["date_key"] == "alt_date", "代替日付列が台帳に残らない"
+    _expect(LeakError, lambda: evaluate_batch(spec_lb, records, {"H-true": _counting}, cache,
+                                              expected_sha256=spec_lb["sha256"], correction_method="none",
+                                              lockbox_start="2023-06-01", ledger_path=None), "Lockbox")
+    assert _calls == [], "正規日付列でも Lockbox 窓で予測器が呼ばれた"
 
     pre_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     _expect(ValueError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
