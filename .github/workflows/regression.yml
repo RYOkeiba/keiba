@@ -30,6 +30,8 @@ jobs:
         with: { node-version: "20" }
       - name: monitor build
         run: cd monitor && npm ci && npx vite build
+      - name: heartbeat selftest
+        run: python3 ml_pipeline/ops/heartbeat.py --selftest
       - name: safety valve selftest
         run: python3 ml_pipeline/ops/safety.py --selftest
       - name: loop registration selftest (L2)
