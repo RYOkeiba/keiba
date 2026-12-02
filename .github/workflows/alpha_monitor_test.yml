@@ -11,15 +11,8 @@ on:
       - '.github/workflows/autonomous_issue_agent.yml'
       - '.github/workflows/deploy_monitor.yml'
       - '.github/workflows/alpha_monitor_test.yml'
-  pull_request:
-    paths:
-      - 'ml_pipeline/alpha_factory/monitor_summary.py'
-      - 'ml_pipeline/export_monitor_data.py'
-      - 'monitor/**'
-      - '.github/alpha/**'
-      - '.github/workflows/autonomous_issue_agent.yml'
-      - '.github/workflows/deploy_monitor.yml'
-      - '.github/workflows/alpha_monitor_test.yml'
+  # pull_request: paths フィルタは外す（必須チェック化のため、全 PR で必ず走らせる。決定 2026-12-02 23:35 項目2）
+  pull_request: {}
   workflow_dispatch: {}
 permissions:
   contents: read
