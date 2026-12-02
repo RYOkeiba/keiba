@@ -366,3 +366,5 @@ TASK=BETENGINE ACT=implement st=済 src=coordination/specs/betting-engine.md res
 - 限界: 印は市場印（代理）、確定単勝オッズの取得時刻は未検証、組合せの発走前オッズは無く期待値は推定、標本は小さい、18戦略の多重比較は未補正。
 
 task=T-026-V10 claim=cx src=PR83@7de98cad01c3d35d2306c81daed78c8bbcfcb5e8 date=2026-12-02 gate=Lockbox境界未固定 audit=coordination/audit/T-026-r10.md
+
+task=T-026-V10 claim=cx date=2026-12-02 src=PR148,PR83@7de98ca method=Holm 適用範囲=同時比較仮説族 判定基準変更=0 合成回帰用p=[0.025,0.01,0.04] Holm調整済みp=[0.05,0.03,0.05] 根拠=昇順0.01×3,0.025×2,0.04×1→累積最大→元順序 実装照合=補正名のみ・調整済み値未出力 市場判定=保留 reviewer=cc,Muse
