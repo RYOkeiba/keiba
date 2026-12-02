@@ -551,6 +551,11 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
   - 解釈: v1 の個体はいずれも一様予想より良いが、市場基準には遠い（約0.6 の差）。現在の特徴量はモデルの情報量が少ないことを示す（市場と同じ情報を使っていないことが課題。情報見直しサイクルの対象）。
   - 注意: この結果は探索記録（仮説の採否判定には使わない）。昇格判定は別途、未使用窓（2026-12-06 以降）と 100 レース以上の条件（spec 10節）で行う。
 
+## 2026-12-03 Gemini 仮説の台帳登録（参謀依頼・登録は Claude Code が実施）
+- 追記（ml_pipeline/alpha_factory/experiments.jsonl、ledger.append）: AF-GEM-MKT-01（親 AF-H-CAL-01）、AF-GEM-MKT-02、AF-GEM-MKT-03（親 AF-H-BET-13）、AF-GEM-WGT-01、AF-GEM-WGT-02、AF-GEM-TRAJ-01。全て stage=candidate、status=proposed、code_sha=none-yet、評価は標準ブロック、budget n_candidates=72、basis は文献合成の注記つき。
+- 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
+- 注意: AF-FIXED-V1-B1 が2件あるのは、B1 同期の遷移レコード（preregistered → killed、ledger_sync の仕様どおり）。重複ではない。
+- 台帳の件数: 78 → 84。
 ## 2026-12-02 第1世代の台帳記録（評価ハーネス初回実行の正式記録）— Claude Code
 - 台帳: `ml_pipeline/evolution/ledger_gen1.jsonl`（10個体、個体ごとに1行）。per_race（9,367件）は容量のため本体に入れず、sha256 で追跡（per_race_sha256）。元の詳細（約12MB）はローカル保管。
 - 結果（対数損失、低いほど良い）: ind-05 2.4867（最良）、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
