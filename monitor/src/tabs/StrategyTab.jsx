@@ -5,6 +5,7 @@ import CumulativeChart from "../components/CumulativeChart";
 const TYPE_LABEL = { tansho: "単勝", fukusho: "複勝", umaren: "馬連", wide: "ワイド", fuku3: "三連複" };
 const GROUPS = [
   ["現行 V1", (n) => n === "V1"],
+  ["◎複勝（再設計）", (n) => n === "V1_FUKU" || n.startsWith("FUKU_")],
   ["BOX・単勝", (n) => ["UMAREN_BOX4", "WIDE_BOX4", "TRIO_BOX5", "WIN_SPLIT3"].includes(n)],
   ["ポートフォリオ", (n) => ["PORTFOLIO", "ODDS_LINK"].includes(n)],
   ["期待値選別", (n) => n.startsWith("EV_")],
