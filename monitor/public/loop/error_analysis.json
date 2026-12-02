@@ -28,6 +28,329 @@
    "sufficient": true
   }
  },
+ "by_mark_in3": {
+  "▲": {
+   "n": 8,
+   "in3": 3,
+   "sufficient": true
+  },
+  "△": {
+   "n": 14,
+   "in3": 2,
+   "sufficient": true
+  },
+  "○": {
+   "n": 8,
+   "in3": 1,
+   "sufficient": true
+  },
+  "◎": {
+   "n": 8,
+   "in3": 1,
+   "sufficient": true
+  },
+  "★": {
+   "n": 4,
+   "in3": 3,
+   "sufficient": true
+  }
+ },
+ "horses": [
+  {
+   "race_id": "202605050311",
+   "mark": "▲",
+   "umaban": 6,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "▲",
+   "umaban": 6,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "◎",
+   "umaban": 7,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "◎",
+   "umaban": 7,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 10,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 10,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "○",
+   "umaban": 11,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "○",
+   "umaban": 11,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 15,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 15,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 16,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202605050311",
+   "mark": "△",
+   "umaban": 16,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "△",
+   "umaban": 4,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "△",
+   "umaban": 4,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "○",
+   "umaban": 5,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "○",
+   "umaban": 5,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "◎",
+   "umaban": 10,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "◎",
+   "umaban": 10,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "▲",
+   "umaban": 11,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "▲",
+   "umaban": 11,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "△",
+   "umaban": 15,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "202608050211",
+   "mark": "△",
+   "umaban": 15,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "mark": "★",
+   "umaban": 7,
+   "finish_pos": 2,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "mark": "◎",
+   "umaban": 9,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "mark": "▲",
+   "umaban": 13,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "mark": "○",
+   "umaban": 15,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "mark": "△",
+   "umaban": 17,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "mark": "◎",
+   "umaban": 2,
+   "finish_pos": 2,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "mark": "△",
+   "umaban": 5,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "mark": "★",
+   "umaban": 8,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "mark": "▲",
+   "umaban": 11,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "mark": "○",
+   "umaban": 12,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "mark": "○",
+   "umaban": 1,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "mark": "◎",
+   "umaban": 4,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "mark": "△",
+   "umaban": 6,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "mark": "▲",
+   "umaban": 8,
+   "finish_pos": 3,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "mark": "★",
+   "umaban": 12,
+   "finish_pos": 1,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "mark": "○",
+   "umaban": 6,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "mark": "◎",
+   "umaban": 7,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "mark": "▲",
+   "umaban": 12,
+   "finish_pos": null,
+   "in3": false
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "mark": "★",
+   "umaban": 16,
+   "finish_pos": 3,
+   "in3": true
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "mark": "△",
+   "umaban": 17,
+   "finish_pos": null,
+   "in3": false
+  }
+ ],
  "min_n_for_segment": 3,
  "rows": [
   {
