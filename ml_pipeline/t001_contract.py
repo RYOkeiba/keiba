@@ -70,8 +70,13 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     boot_means = d[idx].mean(axis=1)
     ci_low, ci_high = (float(x) for x in np.percentile(boot_means, [2.5, 97.5]))
     mean = float(d.mean())
-    # 片側 p 値（H1: 平均差 < 0 = モデルが市場より良い）。ブートストラップ平均が 0 以上になった割合（+1 補正）。
-    p_one_sided = float((1 + np.count_nonzero(boot_means >= 0.0)) / (BOOTSTRAP_B + 1))
+    # 片側 p 値（H1: 平均差 < 0 = モデルが市場より良い）。符号反転置換検定:
+    # 帰無（差の分布が0を中心に対称）の下で、各レースの差の符号を独立に反転しても標本は同じ確率で出る。
+    # 観測平均以下になった反転の割合（+1 補正）。ブートストラップ分布を帰無の下の分布として使うことはしない
+    # （ブートストラップは観測平均を中心にするため、真の差0でも p が小さく出る: V10 監査の反例）。
+    signs = rng.choice(np.array([-1.0, 1.0]), size=(BOOTSTRAP_B, n))
+    flip_means = (signs * d).mean(axis=1)
+    p_one_sided = float((1 + np.count_nonzero(flip_means <= mean)) / (BOOTSTRAP_B + 1))
     return {
         "n_races": n,
         "mean_diff_model_minus_market": mean,
@@ -82,7 +87,36 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     }
 
 
+def _selftest_pvalue() -> None:
+    """真の差0（対称な差）で p 値が小さく出ないこと、明確な改善で p が小さいこと（符号反転検定）。"""
+    null_races = []
+    for i in range(200):  # 勝者の対数損失差が ±x で対称（平均0）になる構成
+        x = 0.05 + 0.01 * ((i // 2) % 7)  # 対の両方で同じ大きさ（平均が正確に0になる）
+        sign = 1 if i % 2 == 0 else -1
+        null_races.append(_fake_race(i, sign * x))
+    res0 = primary_comparison(null_races)
+    assert abs(res0["mean_diff_model_minus_market"]) < 1e-9, "構成の前提（平均0）が崩れている"
+    assert res0["p_one_sided"] > 0.3, f"帰無（差0）で p が小さい: {res0['p_one_sided']}"
+    better = [_fake_race(i, -0.3) for i in range(200)]  # モデルが常に良い
+    assert primary_comparison(better)["p_one_sided"] < 0.01, "明確な改善で p が大きい"
+
+
+def _fake_race(i: int, diff: float) -> RaceInput:
+    """model_loss - market_loss == diff になる1レース（勝者は馬番1）。"""
+    from math import exp
+    # 市場確率 p_m=0.5（勝者）、モデル確率 p_w を exp(-loss) に合わせる: loss_model = loss_market + diff
+    p_m = 0.5
+    loss_m = -math.log(p_m)
+    p_w = exp(-(loss_m + diff))
+    p_w = min(max(p_w, 1e-9), 0.999999)
+    model = {1: p_w, 2: 1 - p_w}
+    market = {1: p_m, 2: 1 - p_m}
+    cutoff = datetime(2026, 1, 1, 12, 0)
+    return RaceInput(f"f{i:04d}", 1, model, market, [datetime(2026, 1, 1, 11, 0)], cutoff)
+
+
 def selftest() -> None:
+    _selftest_pvalue()
     rng = np.random.default_rng(1)
     cutoff = datetime(2026, 1, 1, 12, 0)
     before = datetime(2026, 1, 1, 11, 59)

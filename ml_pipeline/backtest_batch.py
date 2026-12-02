@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from time_series_split import parse_date, walk_forward_windows  # noqa: E402
 from t001_contract import RaceInput, primary_comparison  # noqa: E402
-from alpha_factory.guillotine import holm as holm_adjust  # noqa: E402  (T-026 経路の Holm 補正)
+from alpha_factory.guillotine import holm as holm_adjust, promotion_gate  # noqa: E402  (T-026 経路の Holm 補正と統合 AND ゲート)
 
 SPEC_VERSION = 3
 DATE_KEY = "race_date"  # 日付列は正規の race_date に固定（V10 修正: 代替日付列による Lockbox 迂回を防ぐ）
@@ -57,8 +57,17 @@ def data_fingerprint(records: list[dict], date_key: str = "race_date") -> str:
 
 def frozen_split_spec(records: list[dict], min_train_months: int = 24,
                       test_months: int = 3, step_months: int = 3, *, allowed_features: dict,
-                      allow_post_time_as_result_proxy: bool = False, lockbox_start: str | None = None) -> dict:
-    """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。"""
+                      allow_post_time_as_result_proxy: bool = False, lockbox_start: str | None = None,
+                      hypothesis_family: dict | None = None, correction_method: str | None = None) -> dict:
+    """窓を一度だけ作り、仕様とそのハッシュ・データ指紋を返す。step が評価幅より短い（重複評価になる）場合は拒否する。
+    hypothesis_family（仮説 ID -> 定義の SHA 文字列）と correction_method を仕様の SHA に含める。
+    族の全 ID と補正方式を事前に固定し、実行時の候補の追加・除外・補正方式の変更は拒否する（判定の反転を防ぐ）。"""
+    if hypothesis_family is not None:
+        if (type(hypothesis_family) is not dict or not hypothesis_family
+                or any(type(k) is not str or not k or type(v) is not str or not v for k, v in hypothesis_family.items())):
+            raise ValueError("hypothesis_family は {仮説ID: 定義SHA} の空でない dict（文字列）に限る")
+    if correction_method is not None and correction_method not in CORRECTION_METHODS:
+        raise ValueError(f"未知の補正方法: {correction_method}")
     if type(allow_post_time_as_result_proxy) is not bool:
         raise TypeError("allow_post_time_as_result_proxy は bool 型のみ（文字列 'false' 等は真扱いしない）")
     if lockbox_start is not None:
@@ -80,6 +89,9 @@ def frozen_split_spec(records: list[dict], min_train_months: int = 24,
         "allow_post_time_as_result_proxy": allow_post_time_as_result_proxy,
         # 外部事前登録の Lockbox 境界。仕様（SHA）に固定し、実行時引数との一致を採点前に検査する（V10 指摘の修正）。
         "lockbox_start": lockbox_start,
+        # 仮説族（全 ID と定義の SHA）と補正方式。SHA に含めるため、事後の変更は仕様の照合で検出される。
+        "hypothesis_family": (dict(sorted(hypothesis_family.items())) if hypothesis_family is not None else None),
+        "correction_method": correction_method,
         # 外部固定する仕様に含める。出所ごとに許可する特徴量キーを宣言し、未宣言のキー・ネスト・非スカラーは拒否する。
         "allowed_features": {k: sorted(set(v)) for k, v in sorted(allowed_features.items())},
         "windows": [
@@ -387,6 +399,14 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         if type(hypotheses) is not dict or any(type(h) is not str for h in hypotheses):
             raise ValueError("hypotheses は dict、仮説 ID は文字列に限る")
         verify_spec(spec, expected_sha256)
+        fam = spec.get("hypothesis_family")
+        if not isinstance(fam, dict) or not fam:
+            raise ValueError("仮説族が分割仕様に固定されていない（全 ID と定義・補正方式を仕様 SHA に含める）")
+        if spec.get("correction_method") != correction_method:
+            raise ValueError(f"補正方式が分割仕様と不一致（仕様={spec.get('correction_method')!r}、引数={correction_method!r}）")
+        if set(hypotheses) != set(fam):
+            raise ValueError(f"仮説族の変更（候補の追加・除外）は拒否: 仕様={sorted(fam)} 実行={sorted(hypotheses)}")
+        base["hypothesis_family_sha256"] = _sha(fam)
         if data_fingerprint(records, DATE_KEY) != spec["data_fingerprint"]:
             raise ValueError("データ指紋が分割仕様と一致しない（データ版が違う）")
         if not lockbox_start:
@@ -471,14 +491,23 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
             results[hid] = per_window
         # 窓ごとに、仮説族（同一窓で p 値を持つ仮説）を一つの族として Holm 補正（step-down）。
         # p_one_sided は model−market の平均差 < 0 の片側検定（primary_comparison）。
+        # 族は仕様で固定された全仮説。統計量が無い（評価レース0件）仮説は p=1 として族に残す（族を縮めない）。
+        fam_keys = sorted(fam)
         for w in range(max((len(v) for v in results.values()), default=0)):
-            fam = [(h, v[w]) for h, v in results.items()
-                   if w < len(v) and v[w].get("stats") and v[w]["stats"].get("p_one_sided") is not None]
-            adjusted = holm_adjust([e["stats"]["p_one_sided"] for _, e in fam]) if fam else []
-            for (_, entry), p_adj in zip(fam, adjusted):
-                entry["stats"]["p_holm"] = float(p_adj)
-                entry["stats"]["holm_family_size"] = len(fam)
-                entry["stats"]["correction_method"] = correction_method
+            pvals = []
+            for h in fam_keys:
+                st = results[h][w]["stats"] if w < len(results[h]) else None
+                pvals.append(st["p_one_sided"] if st else 1.0)
+            adjusted = holm_adjust(pvals)
+            for h, p_adj in zip(fam_keys, adjusted):
+                st = results[h][w]["stats"] if w < len(results[h]) else None
+                if st is None:
+                    continue
+                st["p_holm"] = float(p_adj)
+                st["holm_family_size"] = len(fam_keys)
+                st["correction_method"] = correction_method
+                st["promotion_pass"] = promotion_gate(st["n_races"], st["mean_diff_model_minus_market"],
+                                                      st["ci95"][1], float(p_adj))
     except BaseException as exc:  # KeyboardInterrupt・SystemExit・GeneratorExit でも終了記録を残す
         if ledger_path:
             try:
@@ -489,10 +518,15 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 print(f"警告: 台帳の終了記録を書けない: {write_exc}", file=sys.stderr)
         raise
     if ledger_path:
-        window_stats = {h: [{"n_races": w["n_races"],
-                             "mean_diff_model_minus_market": (w["stats"] or {}).get("mean_diff_model_minus_market"),
-                             "p_holm": (w["stats"] or {}).get("p_holm")}
-                            for w in v] for h, v in results.items()}
+        def _rec(w):
+            st = w["stats"] or {}
+            return {"n_races": w["n_races"],
+                    "mean_diff_model_minus_market": st.get("mean_diff_model_minus_market"),
+                    "ci95": st.get("ci95"), "p_one_sided": st.get("p_one_sided"),
+                    "p_holm": st.get("p_holm"), "holm_family_size": st.get("holm_family_size"),
+                    "correction_method": st.get("correction_method"),
+                    "promotion_pass": st.get("promotion_pass")}
+        window_stats = {h: [_rec(w) for w in v] for h, v in results.items()}
         _ledger_append(ledger_path, {**base, "event": "end", "status": "completed",
                                      "candidates": sorted(results), "window_stats": window_stats,
                                      "ended_at": datetime.now(timezone.utc).isoformat()})
@@ -521,6 +555,20 @@ def _selftest_holm() -> None:
     assert all(a >= b - 1e-12 and a <= 1.0 for a, b in zip(got, [0.01, 0.03, 0.04]))
     # 大きな p は 1 で頭打ち
     assert holm_adjust([0.5, 0.9]) == [1.0, 1.0]
+
+
+def _ev(spec, records, hyps, cache, **kw):
+    """selftest 用: 仕様の仮説族を、この実行で走らせる仮説 ID に固定し直してから評価する。
+    族の固定そのものは専用の検査（族の追加・除外・補正方式の変更を拒否する）で確かめる。
+    入力が dict として不正な場合は、そのまま evaluate_batch に渡して本来の拒否理由を出させる。"""
+    if not (isinstance(spec, dict) and isinstance(hyps, dict) and hyps and all(type(h) is str for h in hyps)):
+        return evaluate_batch(spec, records, hyps, cache, **kw)
+    pinned = {k: v for k, v in spec.items() if k != "sha256"}
+    pinned["hypothesis_family"] = {h: _sha(h) for h in sorted(hyps)}
+    pinned["correction_method"] = kw.get("correction_method")
+    pinned["sha256"] = _sha({k: v for k, v in pinned.items() if k != "sha256"})
+    kw = dict(kw, expected_sha256=pinned["sha256"])
+    return evaluate_batch(pinned, records, hyps, cache, **kw)
 
 
 def selftest() -> None:
@@ -600,7 +648,7 @@ def selftest() -> None:
     assert truthful([], view_a, cache) == truthful([], view_b, cache), "着順の入れ替えで予測が変わった（漏れ）"
 
     ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
-    out = evaluate_batch(spec, records, {"H-true": truthful, "H-market": market_copy}, cache,
+    out = _ev(spec, records, {"H-true": truthful, "H-market": market_copy}, cache,
                          expected_sha256=expected, correction_method="holm", lockbox_start="2099-01-01",
                          ledger_path=ledger)
     true_w = [w["stats"] for w in out["results"]["H-true"] if w["stats"]]
@@ -609,7 +657,7 @@ def selftest() -> None:
     assert all(abs(s["mean_diff_model_minus_market"]) < 1e-12 for s in mk_w), "市場コピーは差ゼロのはず"
     assert all(w["status"] == "candidate" for v in out["results"].values() for w in v), "結果は候補として返す"
     # P0-2: 本番境界（2026-12-06）と仕様の Lockbox（2099）が食い違えば、採点前に拒否される
-    _expect(ValueError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
+    _expect(ValueError, lambda: _ev(spec, records, {"H-true": truthful}, cache,
                                                expected_sha256=expected, correction_method="holm",
                                                lockbox_start=LOCKBOX_START_PRODUCTION, ledger_path=None),
             "Lockbox")
@@ -625,7 +673,7 @@ def selftest() -> None:
                 assert tr["race_date"] < test_min, "訓練データが試験期間より後（リーク）"
         fit_seen.append(len(train))
         return truthful(train, test_inputs, fc)
-    evaluate_batch(spec, records, {"H-fit": fit_recorder}, cache, expected_sha256=expected,
+    _ev(spec, records, {"H-fit": fit_recorder}, cache, expected_sha256=expected,
                    correction_method="holm", lockbox_start="2099-01-01", ledger_path=None)
     assert fit_seen and all(n >= 0 for n in fit_seen), "fit の検査が走っていない"
     # Holm 補正が窓ごとの族に対して付与されていること（P0-3）
@@ -647,7 +695,7 @@ def selftest() -> None:
     bad_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     def boom(train, test_inputs, fc):
         raise RuntimeError("探索中の失敗（テスト）")
-    _expect(RuntimeError, lambda: evaluate_batch(spec, records, {"H-boom": boom}, cache,
+    _expect(RuntimeError, lambda: _ev(spec, records, {"H-boom": boom}, cache,
                                                  expected_sha256=expected, correction_method="none",
                                                  lockbox_start="2099-01-01", ledger_path=bad_ledger), "探索中の失敗")
     last = json.loads(bad_ledger.read_text(encoding="utf-8").splitlines()[-1])
@@ -673,11 +721,11 @@ def selftest() -> None:
     lb_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     # Lockbox 境界を仕様に固定した上で、評価窓が境界を含むことを検出する（窓の検査）
     spec_lb = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2023-06-01")
-    _expect(LeakError, lambda: evaluate_batch(spec_lb, records, {"H-true": truthful}, cache,
+    _expect(LeakError, lambda: _ev(spec_lb, records, {"H-true": truthful}, cache,
                                               expected_sha256=spec_lb["sha256"], correction_method="none",
                                               lockbox_start="2023-06-01", ledger_path=lb_ledger), "Lockbox")
     # V10 指摘の回帰テスト: 仕様の境界と実行引数が違えば、採点前に拒否する（同一仕様・同一入力で境界だけ変えても通らない）
-    _expect(ValueError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
+    _expect(ValueError, lambda: _ev(spec, records, {"H-true": truthful}, cache,
                                                expected_sha256=expected, correction_method="none",
                                                lockbox_start="2023-06-01", ledger_path=None), "不一致")
     _expect(TypeError, lambda: frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy="false", lockbox_start="2099-01-01"), "bool")
@@ -690,13 +738,13 @@ def selftest() -> None:
         return truthful(train, test_inputs, fc)
     alt_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     _alt_records = [dict(r, alt_date=r["race_date"]) for r in records]  # 代替列を実在させる（旧実装なら通ってしまう形）
-    _expect(ValueError, lambda: evaluate_batch(spec, _alt_records, {"H-true": _counting}, cache,
+    _expect(ValueError, lambda: _ev(spec, _alt_records, {"H-true": _counting}, cache,
                                                expected_sha256=expected, correction_method="none",
                                                lockbox_start="2099-01-01", date_key="alt_date", ledger_path=alt_ledger), "日付列")
     assert _calls == [], "代替日付列で予測器が呼ばれた（Lockbox 迂回）"
     _alt_end = json.loads(alt_ledger.read_text(encoding="utf-8").splitlines()[-1])
     assert _alt_end["status"] == "failed" and _alt_end["date_key"] == "alt_date", "代替日付列が台帳に残らない"
-    _expect(LeakError, lambda: evaluate_batch(spec_lb, records, {"H-true": _counting}, cache,
+    _expect(LeakError, lambda: _ev(spec_lb, records, {"H-true": _counting}, cache,
                                               expected_sha256=spec_lb["sha256"], correction_method="none",
                                               lockbox_start="2023-06-01", ledger_path=None), "Lockbox")
     assert _calls == [], "正規日付列でも Lockbox 窓で予測器が呼ばれた"
@@ -718,16 +766,16 @@ def selftest() -> None:
         seen["keys"] = set(fc)
         return {(r["race_id"], h["umaban"]): 1 / 6 for r in test_inputs for h in r["horses"]}
     cache_plus = dict(cache); cache_plus[("FUTURE-RACE", 1)] = {"p": 0.9, "source": "snapshot", "fetched_at": "2000-01-01T00:00:00Z"}
-    evaluate_batch(spec, records, {"probe": probe}, cache_plus, expected_sha256=expected,
+    _ev(spec, records, {"probe": probe}, cache_plus, expected_sha256=expected,
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     assert ("FUTURE-RACE", 1) not in seen["keys"], "窓外の cache キーが予測器に見えた"
-    _expect(ValueError, lambda: evaluate_batch(spec, records, {"probe": probe}, cache, expected_sha256=expected,
+    _expect(ValueError, lambda: _ev(spec, records, {"probe": probe}, cache, expected_sha256=expected,
                                                correction_method="none", lockbox_start="", ledger_path=None), "Lockbox")
 
 
     # N1: build_feature_cache を通らない偽装 cache は evaluate_batch が拒否する
     forged = {k: dict(v, fetched_at="2030-01-01T00:00:00Z") for k, v in cache.items()}
-    _expect(LeakError, lambda: evaluate_batch(spec, records, {"probe": probe}, forged, expected_sha256=expected,
+    _expect(LeakError, lambda: _ev(spec, records, {"probe": probe}, forged, expected_sha256=expected,
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "判断時刻以降")
     # N2: decision_time が post_time より後のレースは拒否
@@ -762,7 +810,7 @@ def selftest() -> None:
         seen_ids = {k[0] for k in fc}
         calls.append((cur, seen_ids - train_ids))
         return {(cur, h["umaban"]): 1 / 6 for h in test_inputs[0]["horses"]}
-    evaluate_batch(spec, records, {"iso": iso_probe}, cache, expected_sha256=expected,
+    _ev(spec, records, {"iso": iso_probe}, cache, expected_sha256=expected,
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     assert calls and all(extra_ids == {cur} for cur, extra_ids in calls), "窓内の他レースの cache が見えた"
 
@@ -777,7 +825,7 @@ def selftest() -> None:
     assert train_known_before(tr2, _utc("2024-01-30T07:00:00Z")) == [], "result_time が cutoff より後なのに残った"
     # F2: 返り値のキーは当該レースの出走馬と完全一致。余剰（前レースのキー）・欠落・不正確率は拒否
     def run_pred(pred):
-        return lambda: evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=expected,
+        return lambda: _ev(spec, records, {"p": pred}, cache, expected_sha256=expected,
                                       correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     def pred_extra(train, ti, fc):
         cur = ti[0]["race_id"]
@@ -808,13 +856,13 @@ def selftest() -> None:
     shifted2 = [dict(r) for r in records]
     shifted2[0] = dict(shifted2[0], decision_time="2023-01-01T08:00:00+09:00")
     assert data_fingerprint(shifted2) != data_fingerprint(records), "判断時刻の変更が指紋に出ない"
-    _expect(ValueError, lambda: evaluate_batch(spec, shifted, {"p": truthful}, cache, expected_sha256=expected,
+    _expect(ValueError, lambda: _ev(spec, shifted, {"p": truthful}, cache, expected_sha256=expected,
                                                correction_method="none", lockbox_start="2099-01-01",
                                                ledger_path=None), "データ指紋")
     # M1: cache 指紋の計算失敗（直列化できない値）も、開始・失敗として台帳に残る
     m1_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     bad_cache = dict(cache); bad_cache[("X", 1)] = {"p": object(), "fetched_at": "2000-01-01T00:00:00Z", "source": "snapshot"}
-    _expect(TypeError, lambda: evaluate_batch(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
+    _expect(TypeError, lambda: _ev(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=m1_ledger), "")
     m1_rows = [json.loads(x) for x in m1_ledger.read_text(encoding="utf-8").splitlines()]
@@ -852,7 +900,7 @@ def selftest() -> None:
         _expect(LeakError, run_pred(mk(fn)), "")
     # R6-03: 固定仕様に無い出所は、過去の取得時刻でも拒否（出所名の後出し偽装を防ぐ）
     arena = {k: dict(v, source="arena_feed") for k, v in cache.items()}
-    _expect(LeakError, lambda: evaluate_batch(spec, records, {"p": truthful}, arena, expected_sha256=expected,
+    _expect(LeakError, lambda: _ev(spec, records, {"p": truthful}, arena, expected_sha256=expected,
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "固定仕様に無い出所")
     _expect(ValueError, lambda: frozen_split_spec(records, allowed_features={}, lockbox_start="2099-01-01"), "allowed_features")
@@ -862,7 +910,7 @@ def selftest() -> None:
     assert data_fingerprint(aux) != data_fingerprint(records), "追加項目が指紋に出ない"
     # R6-06: 仮説 ID の型違いも開始・失敗として台帳に残る。KeyboardInterrupt も終了記録を残す
     mixed_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
-    _expect(ValueError, lambda: evaluate_batch(spec, records, {"a": truthful, 1: truthful}, cache,
+    _expect(ValueError, lambda: _ev(spec, records, {"a": truthful, 1: truthful}, cache,
                                                expected_sha256=expected, correction_method="none",
                                                lockbox_start="2099-01-01", ledger_path=mixed_ledger), "仮説 ID")
     mixed_rows = [json.loads(x) for x in mixed_ledger.read_text(encoding="utf-8").splitlines()]
@@ -870,7 +918,7 @@ def selftest() -> None:
     ki_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
     def interrupt(train, ti, fc):
         raise KeyboardInterrupt()
-    _expect(KeyboardInterrupt, lambda: evaluate_batch(spec, records, {"i": interrupt}, cache, expected_sha256=expected,
+    _expect(KeyboardInterrupt, lambda: _ev(spec, records, {"i": interrupt}, cache, expected_sha256=expected,
                                                       correction_method="none", lockbox_start="2099-01-01",
                                                       ledger_path=ki_ledger), "")
     ki_rows = [json.loads(x) for x in ki_ledger.read_text(encoding="utf-8").splitlines()]
@@ -902,7 +950,7 @@ def selftest() -> None:
     # R7-02: 未宣言の特徴量キー・ネスト・非スカラーは拒否（出所が許可済みでも）
     for bad_feats in ({"p": 0.1, "signal": 1.0}, {"p": 0.1, "nested": {"source": "final_result"}}, {"p": [1, 2]}):
         bad_cache = {k: dict(v, **bad_feats) for k, v in cache.items()}
-        _expect(LeakError, lambda: evaluate_batch(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
+        _expect(LeakError, lambda: _ev(spec, records, {"p": truthful}, bad_cache, expected_sha256=expected,
                                                   correction_method="none", lockbox_start="2099-01-01",
                                                   ledger_path=None), "")
     # R7-03: レコードの並び順で結果が変わらない（順序依存の予測器でも同一）
@@ -910,9 +958,9 @@ def selftest() -> None:
         cur = ti[0]["race_id"]
         p = 0.1 + 0.05 * (len(train) % 3) + (0.2 if train and train[0]["race_id"] < "r0300" else 0.0)
         return {(cur, h["umaban"]): min(p, 1.0) for h in ti[0]["horses"]}
-    fwd = evaluate_batch(spec, records, {"o": order_dependent}, cache, expected_sha256=expected,
+    fwd = _ev(spec, records, {"o": order_dependent}, cache, expected_sha256=expected,
                          correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
-    rev = evaluate_batch(spec, list(reversed(records)), {"o": order_dependent}, cache, expected_sha256=expected,
+    rev = _ev(spec, list(reversed(records)), {"o": order_dependent}, cache, expected_sha256=expected,
                          correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     assert [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in fwd["results"]["o"]] == \
            [(w["n_races"], (w["stats"] or {}).get("mean_diff_model_minus_market")) for w in rev["results"]["o"]], \
@@ -920,7 +968,7 @@ def selftest() -> None:
     # R7-04: 重複 race_id は拒否（独立レースとして二重計上しない）
     dup_records = records + [dict(records[500])]
     dup_spec = frozen_split_spec(dup_records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
-    _expect(LeakError, lambda: evaluate_batch(dup_spec, dup_records, {"p": truthful}, cache, expected_sha256=dup_spec["sha256"],
+    _expect(LeakError, lambda: _ev(dup_spec, dup_records, {"p": truthful}, cache, expected_sha256=dup_spec["sha256"],
                                               correction_method="none", lockbox_start="2099-01-01",
                                               ledger_path=None), "重複")
     # R7-05: result_time は None だけが欠損。False・0・空文字は拒否
@@ -933,7 +981,7 @@ def selftest() -> None:
     for bad_af in ("snapshot", ["snapshot"], {"snapshot": "p"}, {"snapshot": ["source"]}, {"": ["p"]}):
         _expect(ValueError, lambda: frozen_split_spec(records, allowed_features=bad_af, lockbox_start="2099-01-01"), "allowed_features")
     # R7-07: hypotheses=None・SystemExit・GeneratorExit も start→failed。終了記録の書込障害で元の例外を置き換えない
-    for label, runner in (("None仮説", lambda lp: evaluate_batch(spec, records, None, cache, expected_sha256=expected,
+    for label, runner in (("None仮説", lambda lp: _ev(spec, records, None, cache, expected_sha256=expected,
                                                                   correction_method="none", lockbox_start="2099-01-01",
                                                                   ledger_path=lp)),):
         lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
@@ -944,7 +992,7 @@ def selftest() -> None:
         lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
         def raiser(train, ti, fc, _e=exc_type):
             raise _e()
-        _expect(exc_type, lambda: evaluate_batch(spec, records, {"r": raiser}, cache, expected_sha256=expected,
+        _expect(exc_type, lambda: _ev(spec, records, {"r": raiser}, cache, expected_sha256=expected,
                                                  correction_method="none", lockbox_start="2099-01-01",
                                                  ledger_path=lp), "")
         rows_ = [json.loads(x) for x in lp.read_text(encoding="utf-8").splitlines()]
@@ -960,7 +1008,7 @@ def selftest() -> None:
         lp = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
         def failing(train, ti, fc):
             raise ValueError("元の例外")
-        _expect(ValueError, lambda: evaluate_batch(spec, records, {"f": failing}, cache, expected_sha256=expected,
+        _expect(ValueError, lambda: _ev(spec, records, {"f": failing}, cache, expected_sha256=expected,
                                                    correction_method="none", lockbox_start="2099-01-01",
                                                    ledger_path=lp), "元の例外")
     finally:
@@ -980,9 +1028,9 @@ def selftest() -> None:
         seen_orders.append(tuple(next(iter(fc.values())).keys()))
         return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
     shuffled = {k: dict(reversed(list(v.items()))) for k, v in reversed(list(cache.items()))}
-    evaluate_batch(spec, records, {"o": order_probe}, cache, expected_sha256=expected, correction_method="none",
+    _ev(spec, records, {"o": order_probe}, cache, expected_sha256=expected, correction_method="none",
                    lockbox_start="2099-01-01", ledger_path=None)
-    evaluate_batch(spec, records, {"o": order_probe}, shuffled, expected_sha256=expected, correction_method="none",
+    _ev(spec, records, {"o": order_probe}, shuffled, expected_sha256=expected, correction_method="none",
                    lockbox_start="2099-01-01", ledger_path=None)
     half = len(seen_orders) // 2
     assert seen_orders[:half] == seen_orders[half:], "特徴量 dict のキー順が予測器に残った"
@@ -1018,18 +1066,18 @@ def selftest() -> None:
         return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
     def run_order(hyps):
         seen.clear()
-        evaluate_batch(spec, records, hyps, cache, expected_sha256=expected, correction_method="none",
+        _ev(spec, records, hyps, cache, expected_sha256=expected, correction_method="none",
                        lockbox_start="2099-01-01", ledger_path=None)
         return list(seen["obs"])
     assert run_order({"m": mutator, "o": observer}) == run_order({"o": observer}), "予測器の書き換えが他の呼び出しに影響した"
     # R9-02: 既定では result_time が無いレースは学習に使えない。result_time があれば代用なしで動く
     spec_strict = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, lockbox_start="2099-01-01")
-    _expect(LeakError, lambda: evaluate_batch(spec_strict, records, {"p": truthful}, cache,
+    _expect(LeakError, lambda: _ev(spec_strict, records, {"p": truthful}, cache,
                                               expected_sha256=spec_strict["sha256"], correction_method="none",
                                               lockbox_start="2099-01-01", ledger_path=None), "result_time が無い")
     with_rt = [dict(r, result_time=(_utc(r["post_time"]) + timedelta(hours=1)).isoformat()) for r in records]
     spec_rt = frozen_split_spec(with_rt, allowed_features={"snapshot": ["p"]}, lockbox_start="2099-01-01")
-    evaluate_batch(spec_rt, with_rt, {"p": truthful}, cache, expected_sha256=spec_rt["sha256"],
+    _ev(spec_rt, with_rt, {"p": truthful}, cache, expected_sha256=spec_rt["sha256"],
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     # R9-03: 学習レコード内のキー順を変えても、予測器に見える順序は同じ
     key_orders = []
@@ -1039,10 +1087,10 @@ def selftest() -> None:
         return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
     flipped = [dict(reversed(list(dict(r, horses=[dict(reversed(list(h.items()))) for h in r["horses"]]).items())))
                for r in records]
-    evaluate_batch(spec, records, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
+    _ev(spec, records, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
                    lockbox_start="2099-01-01", ledger_path=None)
     half = len(key_orders)
-    evaluate_batch(spec, flipped, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
+    _ev(spec, flipped, {"k": key_probe}, cache, expected_sha256=expected, correction_method="none",
                    lockbox_start="2099-01-01", ledger_path=None)
     assert key_orders[:half] == key_orders[half:], "学習レコード内のキー順が予測器に残った"
     # R9-05: 途中で切れた台帳には追記しない。repair_ledger で修復してから追記できる。短い書込は書き切る
@@ -1106,10 +1154,47 @@ def selftest() -> None:
         cur = ti[0]["race_id"]
         order_seen.append(cur)
         return {(cur, h["umaban"]): 1 / 6 for h in ti[0]["horses"]}
-    evaluate_batch(spec2, same_day, {"o": order_probe2}, cache2, expected_sha256=spec2["sha256"],
+    _ev(spec2, same_day, {"o": order_probe2}, cache2, expected_sha256=spec2["sha256"],
                    correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
     trio = [x for x in order_seen if x in ("zz1", "aa1", "bb1")]
     assert trio == ["zz1", "aa1", "bb1"], f"同一日内の評価順が decision_time → race_id でない: {trio}"
+
+    # 仮説族の固定（P0-1）: 族の全 ID と補正方式を SHA に含め、実行時の追加・除外・方式変更を採点前に拒否する。
+    fam3 = {h: _sha(h) for h in ("A", "B", "C")}
+    spec_fam = frozen_split_spec(records, allowed_features={"snapshot": ["p"]}, allow_post_time_as_result_proxy=True,
+                                 lockbox_start="2099-01-01", hypothesis_family=fam3, correction_method="holm")
+    fam_calls = []
+    def _rec(train, test_inputs, fc):
+        fam_calls.append(1)
+        return truthful(train, test_inputs, fc)
+    fam_ledger = Path(__import__("tempfile").mkdtemp()) / "runs.jsonl"
+    _expect(ValueError, lambda: evaluate_batch(spec_fam, records, {"A": truthful, "B": market_copy}, cache,
+                                               expected_sha256=spec_fam["sha256"], correction_method="holm",
+                                               lockbox_start="2099-01-01", ledger_path=fam_ledger), "族の変更")
+    _expect(ValueError, lambda: evaluate_batch(spec_fam, records, {"A": _rec, "B": market_copy, "C": truthful, "D": truthful},
+                                               cache, expected_sha256=spec_fam["sha256"], correction_method="holm",
+                                               lockbox_start="2099-01-01", ledger_path=fam_ledger), "族の変更")
+    _expect(ValueError, lambda: evaluate_batch(spec_fam, records, {"A": _rec, "B": market_copy, "C": truthful}, cache,
+                                               expected_sha256=spec_fam["sha256"], correction_method="bh",
+                                               lockbox_start="2099-01-01", ledger_path=fam_ledger), "補正方式")
+    _expect(ValueError, lambda: evaluate_batch(spec, records, {"A": _rec}, cache, expected_sha256=spec["sha256"],
+                                               correction_method="holm", lockbox_start="2099-01-01",
+                                               ledger_path=fam_ledger), "仮説族が分割仕様に固定されていない")
+    assert fam_calls == [], "族の不一致で予測器が呼ばれた（採点前に拒否されていない）"
+    _fend = [json.loads(x) for x in fam_ledger.read_text(encoding="utf-8").splitlines()][-1]
+    assert _fend["event"] == "end" and _fend["status"] == "failed", "族の拒否が台帳に failed として残らない"
+    with_fam = evaluate_batch(spec_fam, records, {"A": _rec, "B": market_copy, "C": truthful}, cache,
+                              expected_sha256=spec_fam["sha256"], correction_method="holm",
+                              lockbox_start="2099-01-01", ledger_path=fam_ledger)
+    for h in ("A", "B", "C"):
+        for w in with_fam["results"][h]:
+            st = w["stats"]
+            assert st is not None and st["holm_family_size"] == 3 and st["p_holm"] >= st["p_one_sided"] - 1e-12, "Holm 補正が族全体で行われていない"
+            assert isinstance(st["promotion_pass"], bool), "統合ゲートの判定が付いていない"
+    _last = [json.loads(x) for x in fam_ledger.read_text(encoding="utf-8").splitlines()][-1]
+    _ws = _last["window_stats"]["A"][0]
+    assert _last["status"] == "completed" and _ws["holm_family_size"] == 3 and _ws["p_one_sided"] is not None \
+        and _ws["p_holm"] is not None and "promotion_pass" in _ws, "補正前後 p・族サイズ・判定が台帳に残らない（P1）"
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")

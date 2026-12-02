@@ -75,12 +75,26 @@ def adjudicate(results):
 PROMOTION_MIN_UNIQUE_RACES = 100  # 昇格用の下限（記録用 MIN_RACES=30 とは別）
 
 
-def promotion_gate(n_unique_races, p_holm):
-    """昇格判定（P0-4）: ユニークレース ≥ 100 AND Holm 補正後 p ≤ ALPHA の両方が必要（AND）。
-    どちらか一方でも満たさなければ不合格。p_holm が無い（None）場合も不合格。"""
-    if n_unique_races is None or n_unique_races < PROMOTION_MIN_UNIQUE_RACES:
-        return False
-    return p_holm is not None and p_holm <= ALPHA
+def _finite(x, name):
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+        raise ValueError(f"{name} は有限の数に限る（指定={x!r}）")
+    return float(x)
+
+
+def promotion_gate(n_unique_races, mean_diff, ci95_upper, p_holm) -> bool:
+    """統合の昇格判定（AND）: ユニークレース数 ≥ 100 かつ 平均差 < 0 かつ 95%CI上限 < 0 かつ Holm 補正後 p ≤ ALPHA。
+    不正値（bool・非整数・NaN・無限大・負の p・1 を超える p）は、判定の前に ValueError で拒否する。
+    評価指標・閾値は変更しない（記録用の最小標本 MIN_RACES=30 とは別の判定用下限）。"""
+    if isinstance(n_unique_races, bool) or not isinstance(n_unique_races, int):
+        raise ValueError(f"ユニークレース数は整数に限る（指定={n_unique_races!r}）")
+    if n_unique_races < 0:
+        raise ValueError("ユニークレース数が負")
+    mean = _finite(mean_diff, "平均差")
+    ci_hi = _finite(ci95_upper, "95%CI上限")
+    p = _finite(p_holm, "Holm 補正後 p")
+    if not 0.0 <= p <= 1.0:
+        raise ValueError(f"p 値は [0,1] に限る（指定={p!r}）")
+    return (n_unique_races >= PROMOTION_MIN_UNIQUE_RACES and mean < 0.0 and ci_hi < 0.0 and p <= ALPHA)
 
 
 def advance(state, survivors):
@@ -105,11 +119,23 @@ def selftest():
         s = advance(s, 0)
     assert s["DATA_EXHAUSTED"]
     assert advance({"zero_streak": 2, "completed_batches": 2}, 1)["zero_streak"] == 0
-    # P0-4: AND ゲートの受理/棄却（100未満は有意でも不合格、100以上でも Holm 非有意は不合格）
-    assert promotion_gate(99, 0.0) is False, "100未満は有意でも棄却"
-    assert promotion_gate(100, ALPHA * 2) is False, "Holm非有意は100以上でも棄却"
-    assert promotion_gate(100, ALPHA) is True, "境界（100かつ p=ALPHA）は受理"
-    assert promotion_gate(500, None) is False, "p 値なしは棄却"
+    # P0-4 / 統合 AND ゲート: 各条件を単独で欠くと不合格、全て満たすと合格
+    assert promotion_gate(100, -0.2, -0.05, ALPHA) is True, "境界（100・全条件満たす）は受理"
+    assert promotion_gate(99, -0.2, -0.05, 0.0) is False, "100未満は有意でも棄却"
+    assert promotion_gate(100, -0.2, -0.05, ALPHA * 2) is False, "Holm非有意は棄却"
+    assert promotion_gate(100, -0.2, 0.01, 0.0) is False, "CI上限が0以上は棄却"
+    assert promotion_gate(100, 0.1, -0.05, 0.0) is False, "平均差が0以上は棄却"
+    # 不正値は判定前に拒否
+    for bad in [dict(n_unique_races=100.5), dict(n_unique_races=True), dict(n_unique_races=-1),
+                dict(p_holm=-0.01), dict(p_holm=float("nan")), dict(p_holm=1.5),
+                dict(mean_diff=float("nan")), dict(ci95_upper=float("inf"))]:
+            kw = dict(n_unique_races=100, mean_diff=-0.2, ci95_upper=-0.05, p_holm=0.0)
+            kw.update(bad)
+            try:
+                promotion_gate(**kw)
+            except ValueError:
+                continue
+            raise AssertionError(f"不正値が通った: {bad}")
     print("guillotine selftest PASS")
 
 
