@@ -8,6 +8,27 @@
   "的中": 1,
   "見送り（★なし）": 4
  },
+ "by_grade": {
+  "G1": {
+   "n": 5,
+   "hit": 0,
+   "profit": -30000,
+   "sufficient": true
+  },
+  "G2": {
+   "n": 4,
+   "hit": 1,
+   "profit": 6400,
+   "sufficient": true
+  },
+  "G3": {
+   "n": 3,
+   "hit": 0,
+   "profit": 0,
+   "sufficient": true
+  }
+ },
+ "min_n_for_segment": 3,
  "rows": [
   {
    "race_id": "202605050211",
@@ -24,7 +45,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G2"
   },
   {
    "race_id": "202605050311",
@@ -41,7 +63,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G3"
   },
   {
    "race_id": "202606050111",
@@ -54,7 +77,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G2"
   },
   {
    "race_id": "202607040211",
@@ -67,7 +91,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G1"
   },
   {
    "race_id": "202608040911",
@@ -80,7 +105,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G1"
   },
   {
    "race_id": "202608050211",
@@ -97,7 +123,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G3"
   },
   {
    "race_id": "202608050311",
@@ -114,7 +141,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G2"
   },
   {
    "race_id": "202609050111",
@@ -127,7 +155,8 @@
    "honmei_in_top3": false,
    "stake": 0,
    "payout": 0,
-   "profit": 0
+   "profit": 0,
+   "grade": "G3"
   },
   {
    "race_id": "owner-provided-2026-11-15-elizabeth",
@@ -144,7 +173,8 @@
    "honmei_in_top3": false,
    "stake": 10000,
    "payout": 0,
-   "profit": -10000
+   "profit": -10000,
+   "grade": "G1"
   },
   {
    "race_id": "owner-provided-2026-11-22-milecs",
@@ -161,7 +191,8 @@
    "honmei_in_top3": true,
    "stake": 10000,
    "payout": 0,
-   "profit": -10000
+   "profit": -10000,
+   "grade": "G1"
   },
   {
    "race_id": "owner-provided-2026-11-23-tokyosports",
@@ -178,7 +209,8 @@
    "honmei_in_top3": false,
    "stake": 10000,
    "payout": 16400,
-   "profit": 6400
+   "profit": 6400,
+   "grade": "G2"
   },
   {
    "race_id": "owner-provided-2026-11-29-japancup",
@@ -195,7 +227,8 @@
    "honmei_in_top3": false,
    "stake": 10000,
    "payout": 0,
-   "profit": -10000
+   "profit": -10000,
+   "grade": "G1"
   }
  ]
 }
