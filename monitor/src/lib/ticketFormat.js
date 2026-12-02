@@ -2,18 +2,16 @@
 const number = (value) => Number(String(value).match(/^\s*(\d+)/)?.[1]);
 const key = (type, numbers) => type + ':' + [...numbers].sort((a, b) => a - b).join('-');
 
-// 案F（ワイド梯子）。持ち主発令 2026-12-02。新方式の適用開始日（これより前の表示済み精算は変えない）。
-export const LADDER_START = '2026-12-05';
-
 export function buildTicketsF(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
   const star = pick('★');
   const marked = [...win, ...second, ...third, ...star];
-  if ([win, second, third].some((picks) => picks.length !== 1) || star.length !== 1 ||
+  if ([win, second, third].some((picks) => picks.length !== 1) || star.length > 1 ||
       marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
     return { reason: '公式印不足' };
   }
+  if (star.length === 0) return { reason: '見送り（★なし）' };
   // 標準買い目 案F（ワイド梯子）。◎○▲★の4頭、1レース10,000円、全てワイド5点。
   // ◎-○ 3,000 / ◎-▲ 2,500 / ◎-★ 2,000 / ○-▲ 1,500 / ▲-★ 1,000。
   const [s1] = star;
@@ -29,24 +27,29 @@ export function buildTicketsF(entries, archivedMarks) {
 export function buildTicketsLegacy(entries, archivedMarks) {
   const pick = (mark) => (archivedMarks?.[mark] ?? entries.filter((entry) => entry.mark === mark).map((entry) => entry.umaban)).map(number);
   const [win, second, third] = ['◎', '○', '▲'].map(pick);
-  const star = pick('★');
-  const last = [...star, ...pick('△')];
+  const last = [...pick('★'), ...pick('△')];
   const marked = [...win, ...second, ...third, ...last];
   if ([win, second, third].some((picks) => picks.length !== 1) || last.length === 0 ||
       marked.some((value) => !Number.isInteger(value) || value <= 0) || new Set(marked).size !== marked.length) {
     return { reason: '公式印不足' };
   }
-  // トリガミ回避の固定配分（持ち主指摘 2026-12-02「当たってもトリガミ」）。バックテスト SAFE_100（Σ(1/推定オッズ)≤1 のダッチング）は
-  // 金額の約8割が◎複勝になるため、◎複勝を厚くして単一の的中でも元本を超えやすくする。全頭のオッズを持つ予想ロック時は
-  // ml_pipeline/betting/plan_builder.py が作る ticket_plan（locked_at つき）が優先される。この固定配分は、オッズが無い遡及表示用。
-  // 合計 10,000円: ◎複勝7,000(★なしは7,500) / ★複勝500 / ワイド◎○1,000 / 馬連◎○1,000 / 三連複◎○▲500。
   const axis = win[0];
+  const partners = [second[0], third[0]];
+  const trio = new Map();
+  for (const partner of partners) {
+    for (const other of [...partners, ...last]) {
+      if (other === partner) continue;
+      const numbers = [axis, partner, other].sort((a, b) => a - b);
+      trio.set(key('trio', numbers), numbers);
+    }
+  }
+  const trioStake = Math.floor(2500 / trio.size / 100) * 100;
+  if (trioStake < 100) return { reason: '3連複の点数超過' };
   return { tickets: [
-    { type: 'place', numbers: [axis], amount: star.length ? 7000 : 7500 },
-    ...(star.length ? [{ type: 'place', numbers: [star[0]], amount: 500 }] : []),
-    { type: 'wide', numbers: [axis, second[0]], amount: 1000 },
-    { type: 'umaren', numbers: [axis, second[0]], amount: 1000 },
-    { type: 'trio', numbers: [axis, second[0], third[0]], amount: 500 },
+    { type: 'wide', numbers: [axis, second[0]], amount: 4000 },
+    { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
+    { type: 'win', numbers: [axis], amount: 1500 },
+    ...Array.from(trio.values(), (numbers) => ({ type: 'trio', numbers, amount: trioStake })),
   ] };
 }
 
@@ -59,13 +62,13 @@ export function getTicketPlan(race) {
     return race.ticket_plan;
   }
   if (race.provisional) return { reason: '買い目未ロック' };
-  // 過去レースの表示は旧方式のまま（遡って変えない）。LADDER_START 以降の未ロックは案F。
-  const useF = (race.race_date ?? '') >= LADDER_START;
-  return (useF ? buildTicketsF : buildTicketsLegacy)(race.entries ?? [], race.final_ticket_odds?.marks);
+  // 標準は全レース案F（持ち主追加指示 2026-12-02）。★が無いレースは見送り（投資0）。旧方式は buildTicketsLegacy で比較用に残す。
+  return buildTicketsF(race.entries ?? [], race.final_ticket_odds?.marks);
 }
 
 export function settleHistory(race, plan = getTicketPlan(race)) {
   const prices = race.final_ticket_odds;
+  if (plan.reason === '見送り（★なし）') return { stake: 0, payout: 0, profit: 0, skipped: true, reason: plan.reason };
   if (plan.reason) return { reason: '精算不可（' + plan.reason + '）', missingOdds: !prices?.source };
   const finals = (race.bets_and_results ?? []).find((bet) => bet.settled && bet.finish_3);
   const finish = (prices?.finish ?? [finals?.finish_1, finals?.finish_2, finals?.finish_3]).map(number);
