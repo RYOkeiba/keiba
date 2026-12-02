@@ -1,0 +1,201 @@
+{
+ "method": "ladder_F",
+ "n_races": 12,
+ "causes": {
+  "◎が3着外（印の誤り）": 2,
+  "◎は3着内だが買い目の相手が3着外（相手の選択）": 1,
+  "未精算": 4,
+  "的中": 1,
+  "見送り（★なし）": 4
+ },
+ "rows": [
+  {
+   "race_id": "202605050211",
+   "race_name": "アルゼンチン共和国杯",
+   "race_date": "2026-11-08",
+   "status": "skipped",
+   "cause": "見送り（★なし）",
+   "honmei": 4,
+   "top3": [
+    6,
+    15,
+    12
+   ],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202605050311",
+   "race_name": "武蔵野S",
+   "race_date": "2026-11-14",
+   "status": "skipped",
+   "cause": "見送り（★なし）",
+   "honmei": 7,
+   "top3": [
+    15,
+    1,
+    13
+   ],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202606050111",
+   "race_name": "ステイヤーズS",
+   "race_date": "2026-12-05",
+   "status": "unsettled",
+   "cause": "未精算",
+   "honmei": null,
+   "top3": [],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202607040211",
+   "race_name": "チャンピオンズC",
+   "race_date": "2026-12-06",
+   "status": "unsettled",
+   "cause": "未精算",
+   "honmei": null,
+   "top3": [],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202608040911",
+   "race_name": "菊花賞",
+   "race_date": "2026-10-25",
+   "status": "unsettled",
+   "cause": "未精算",
+   "honmei": null,
+   "top3": [],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202608050211",
+   "race_name": "みやこS",
+   "race_date": "2026-11-08",
+   "status": "skipped",
+   "cause": "見送り（★なし）",
+   "honmei": 10,
+   "top3": [
+    11,
+    8,
+    3
+   ],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202608050311",
+   "race_name": "デイリー杯2歳S",
+   "race_date": "2026-11-14",
+   "status": "skipped",
+   "cause": "見送り（★なし）",
+   "honmei": 8,
+   "top3": [
+    5,
+    11,
+    7
+   ],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "202609050111",
+   "race_name": "鳴尾記念",
+   "race_date": "2026-12-05",
+   "status": "unsettled",
+   "cause": "未精算",
+   "honmei": null,
+   "top3": [],
+   "honmei_in_top3": false,
+   "stake": 0,
+   "payout": 0,
+   "profit": 0
+  },
+  {
+   "race_id": "owner-provided-2026-11-15-elizabeth",
+   "race_name": "エリザベス女王杯",
+   "race_date": "2026-11-15",
+   "status": "miss",
+   "cause": "◎が3着外（印の誤り）",
+   "honmei": 9,
+   "top3": [
+    15,
+    7,
+    16
+   ],
+   "honmei_in_top3": false,
+   "stake": 10000,
+   "payout": 0,
+   "profit": -10000
+  },
+  {
+   "race_id": "owner-provided-2026-11-22-milecs",
+   "race_name": "マイルチャンピオンシップ",
+   "race_date": "2026-11-22",
+   "status": "miss",
+   "cause": "◎は3着内だが買い目の相手が3着外（相手の選択）",
+   "honmei": 2,
+   "top3": [
+    1,
+    2,
+    14
+   ],
+   "honmei_in_top3": true,
+   "stake": 10000,
+   "payout": 0,
+   "profit": -10000
+  },
+  {
+   "race_id": "owner-provided-2026-11-23-tokyosports",
+   "race_name": "東京スポーツ杯2歳S",
+   "race_date": "2026-11-23",
+   "status": "hit",
+   "cause": "的中",
+   "honmei": 4,
+   "top3": [
+    12,
+    10,
+    8
+   ],
+   "honmei_in_top3": false,
+   "stake": 10000,
+   "payout": 16400,
+   "profit": 6400
+  },
+  {
+   "race_id": "owner-provided-2026-11-29-japancup",
+   "race_name": "ジャパンカップ",
+   "race_date": "2026-11-29",
+   "status": "miss",
+   "cause": "◎が3着外（印の誤り）",
+   "honmei": 7,
+   "top3": [
+    8,
+    9,
+    16
+   ],
+   "honmei_in_top3": false,
+   "stake": 10000,
+   "payout": 0,
+   "profit": -10000
+  }
+ ]
+}
