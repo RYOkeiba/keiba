@@ -148,7 +148,7 @@ function BetsView({ race }) {
   for (const [index, number] of (race.final_ticket_odds?.finish ?? []).entries()) {
     if (parseInt(finish[index], 10) !== number) finish[index] = number;
   }
-  const labels = { wide: 'ワイド', win: '単勝', trio: '3連複' };
+  const labels = { wide: 'ワイド', win: '単勝', place: '複勝', trio: '3連複' };
   return (
     <>
       {race.final_status === "settled" && (
