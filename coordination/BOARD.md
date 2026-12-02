@@ -551,6 +551,26 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
   - 解釈: v1 の個体はいずれも一様予想より良いが、市場基準には遠い（約0.6 の差）。現在の特徴量はモデルの情報量が少ないことを示す（市場と同じ情報を使っていないことが課題。情報見直しサイクルの対象）。
   - 注意: この結果は探索記録（仮説の採否判定には使わない）。昇格判定は別途、未使用窓（2026-12-06 以降）と 100 レース以上の条件（spec 10節）で行う。
 
+## 2026-12-02 Phase 2 次サイクル（第1世代の実データ評価・誤差分析・第2世代案・Gemini 候補登録）— Claude Code
+1. スナップショット（exploration のみ、Lockbox 不使用）
+   - snapshot_id: `release-exploration-cutoff-2025-10-01`（"lockbox" を含まない）。データ源: alpha-factory-data-v1（B1 と同一）。期間 2023-01-05〜2025-09-28。
+   - レース数: 9,367（探索側 9,381 から同着14件を除外）。B1 の評価窓 3,669 レースは、その中の部分集合（holdout 2024-08-24 以降）。
+   - 特徴量（決定的、各レースより前の成績のみ、オッズ不使用）: recent_form（直近3走の着順の逆数の平均）、class_level（格付け: G1=1.0/G2=0.8/G3=0.6/他=0.3）、jockey_rate・trainer_rate（過去の3着内率）、place_rate_3（馬の過去3着内率）。
+   - 作成: `ml_pipeline/evolution/build_snapshot.py`。スナップショット sha256 = 5e3b5c09…（ローカル保管、約28MB のためリポジトリ外）。
+2. 評価ハーネス（10個体、seed 0、2回実行で対数損失が完全一致）
+   - ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
+   - 基準（同じ9,367レース）: 一様 2.5863、市場オッズ 1.9012。
+   - usage=exploration_only。採否には使わない（T-026 ゲート未通過）。台帳要約は ml_pipeline/evolution/ledger_gen1.jsonl（前回記録）。
+3. 誤差分析と第2世代案（詳細: coordination/specs/evolution-gen2-proposal.md）
+   - 勝った変異: セグメント重み（turf 増で turf のみ改善、dirt 増で dirt のみ改善）。jockey_rate は有用（削除で +0.018 悪化）。
+   - 馬単位: ◎の勝率 23.1%、3着内率 51.1%。予測確率が低めに偏る（0.10〜0.20 帯で実勝率が予測より高い）→ 温度（temperature）の変異が必要だが、現行の変異の種類に無い（spec 改定の承認待ち）。
+   - 第2世代の変異案: G2-A（turf +0.10）、G2-B（dirt +0.10）、G2-C（jockey_rate ×1.10）、G2-D（class_level ×0.90、探索用）。
+   - 解析スクリプト: ml_pipeline/evolution/analysis_gen1_race.py / analysis_gen1_horse.py（入力パスは /tmp を前提。再現用）。
+4. Gemini 回収分の台帳登録: **取り下げ**（参謀が登録を担当するため、本 PR からは台帳に一切触れない。前回の登録分は PR 内で取り消し済み）。以下は参謀への引き継ぎ用の候補内容（登録は未実施）。
+   - AF-GM-EFF-01: 市場確率オフセットの残差学習（半強度情報の非効率ポケット）。出典 https://gemini.google.com/app/415d76737a78a037
+   - AF-GM-WT-01: 馬体重増減の逆U字（±4kg ピーク）。出典 https://gemini.google.com/app/f437dc366dfecd53
+   - AF-GM-WGT-01: 斤量 1kg ≒ 0.06〜0.07秒（俗説は過大）。出典 https://gemini.google.com/app/ad7604fc69a72f81
+   - 3件とも stage=candidate、status=proposed。rationale に「文献合成、実データ検証は未実施」を明記。
 ## 2026-12-03 Gemini 仮説の台帳登録（参謀依頼・登録は Claude Code が実施）
 - 追記（ml_pipeline/alpha_factory/experiments.jsonl、ledger.append）: AF-GEM-MKT-01（親 AF-H-CAL-01）、AF-GEM-MKT-02、AF-GEM-MKT-03（親 AF-H-BET-13）、AF-GEM-WGT-01、AF-GEM-WGT-02、AF-GEM-TRAJ-01。全て stage=candidate、status=proposed、code_sha=none-yet、評価は標準ブロック、budget n_candidates=72、basis は文献合成の注記つき。
 - 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
@@ -587,6 +607,11 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
 - スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+
+
+task=T-025 scope=第1世代レース別出力指紋の独立照合 claim=cx
+
+task=T-025 audit=第1世代評価台帳 src=main@3f7cc325854cca90410952358f728548f21788cc:ml_pipeline/evolution/ledger_gen1.jsonl 手順=per_race_sha256全文でgroup_by→fitness_log_loss/rank照合 個体=10 異なる指紋=6 共通指紋=2a6cfd45d08492a528c7998d99fe72b2ed240f04d1c2375d72b1670ae0bf24b9 同値=ind-01/02/03/04/09 loss=2.493000449377275 rank=4/5/6/7/8 解釈=同点内順位による性能差は立証不可 用途=探索のみ 生の個別予測再計算=未 多重比較の仮説族縮小=未実施 reviewer=Muse
 TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
 - gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
 - 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
@@ -611,3 +636,24 @@ TASK=GEN2-PRINCIPLES ACT=approval st=補佐承認・記録（2026-12-02）
 - 原則2（承認済み）: gen2 の変異軸に温度を含める。根拠: 誤差分析（最大勝率の平均 0.10 対 市場 0.34、温度 0.2〜0.3 が Train で最良）。spec 改訂は PR #186（evolution-model.md §4、L5 扱いのため持ち主レビュー要）。
 - 馬単位特徴（SPEED・L3F・FIT・WT・PACE・BASIC）の組み込みは時点分離を厳守（当該日より前の成績のみ）。実装は cc-feat-class（horse_features.py）。
 - 本件は探索記録のみ。仮説の採否には使わない（T-026 ゲート BLOCKED）。
+TASK=CI-RECOVERY ACT=merge-sequence st=回復検知・マージ列の再開（2026-12-02 18:15 UTC〜）
+- 回復の確認: PR #186（head 9a7ca01）に 18:11 UTC の checks が 3 件（success）。#186 は補佐の L5 クリアランス済み・CI 緑・clean のため、head 指定の squash マージを実施 → main 0fade93。台帳は変更なし（main 84 件）。
+- 次の順序: #184 → #182 → #185 → #187。各 PR は内容のある push で synchronize を発火させ、CI 緑を確認してからマージ。本記録の push が #184 の再発火を兼ねる。
+- 台帳の総件数: main 84 件（#186 は仕様のみ）。#184 のマージ後は 91 件（AF-EVO-FEAT 系 7 件を含む）の見込み。
+TASK=PR186-L5 ACT=clearance st=補佐クリアランス（記録）
+- 対象: PR #186（gen2 の変異軸に温度を追加。evolution-model.md §4、摂動 ×[0.8, 1.25]、範囲 [0.05, 2.0]）。
+- 判断者: 補佐（指揮官）。根拠: 持ち主の全面委任。温度の変異幅は探索設計のパラメータで、評価基準・昇格閾値・Lockbox 境界の変更には当たらない。
+- 条件: (1) 本記録を残す。(2) マージは CI 回復後の緑確認が前提（従来どおり）。(3) 温度は探索専用の変異軸とし、昇格ゲート（n>=100・Holm・対数損失の判定基準）に影響させない（spec に明記済み）。
+- 本件は探索記録のみ。仮説の採否には使わない（T-026 ゲート BLOCKED）。
+TASK=MERGE-SEQUENCE ACT=blocked st=CI 未発火（2026-12-02 18:27 UTC 時点）
+- 対象: #184 head 783cbe2（main 取り込み・BOARD 競合は両側保持で解消、台帳 91 件を ledger.load で検証済み）、#182 head 30568ef（main 取り込み、clean）。いずれも checks の run が 0 件、mergeable_state=blocked。
+- 対照: 同時刻に他ブランチ（cx-gen1-ledger-identity）の run は発火している（18:19 UTC）。#186（9a7ca01）は 18:11 UTC に発火し、緑でマージ済み（0fade93）。
+- 所見: 障害後に同一リポジトリで発火した run（#186）がある一方、本セッションの 18:15 以降の push（56b2d69、783cbe2、30568ef）は未発火。イベント配信の遅延か、head ごとのイベント未着と見られる。原因は確定できない。
+- 未実施: #184 のマージ（緑未確認）、#182（#184 の後に gen2-proposal の競合を #184 側優先で解消）、#185、#187。
+- 次: 数分後に再確認。なお発火しない場合は、新規 PR の作成・close/reopen 等の CI 再発火手段は規則上用いない。参謀・補佐の判断を仰ぐ。
+
+task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md
+
+task=T-026-V10 claim=cx scope=date_key反例追試 src=PR150#issuecomment-7359650531
+
+task=T-026-V10 gate=BLOCKED target=eaace59 src=PR150#issuecomment-7359650531 追試=済 合成=68件 実データ=0 spec_sha=6baa2c8a6b42678e1bddbd6329458c7ff951b117585d855b42ef19e370fa5916 race_date=LeakError/予測0 alternate_date=採点38/うちLockbox2件 日付=2026-12-06,2026-12-07 旧PASS範囲=境界引数一致検査 修正担当=cc 条件=正本日付固定・同反例を予測前に拒否 reviewer=Muse
