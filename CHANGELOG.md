@@ -12,3 +12,4 @@
 - 2026-12-02 本体の買い目を階層配分(FUKU_TIER_STAR)に統一、馬連オッズ8件追加、仕様書改訂
 - 2026-12-02 トリガミ回避ダッチング(SAFE*)と plan_builder.py を追加、本体の固定配分を変更、CIに plan_builder を追加
 - 2026-12-02 オッズ（払戻）調査プロンプトを coordination/prompts/odds-survey.md に作成（Gemini 2010-2017／ChatGPT 2018-2025、照合は2017-2018のG1）
+- 2026-12-02 金額配分の設計方針を coordination/specs/allocation-design-policy.md に作成（Museの指示: データ完成までは方針のみ。数値分析は verified=Y の行がそろってから）
