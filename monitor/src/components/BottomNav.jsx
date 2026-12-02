@@ -3,6 +3,7 @@ const TABS = [
   { key: "picks", label: "予想", icon: "🎯" },
   { key: "results", label: "戦績", icon: "🏆" },
   { key: "bankroll", label: "収支", icon: "💰" },
+  { key: "strategy", label: "戦略", icon: "📊" },
   { key: "evolution", label: "進化", icon: "🧬" },
 ];
 
