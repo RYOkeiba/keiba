@@ -26,7 +26,7 @@ export function buildTickets(entries, archivedMarks) {
   return { tickets: [
     { type: 'wide', numbers: [axis, second[0]], amount: 4000 },
     { type: 'wide', numbers: [axis, third[0]], amount: 2000 },
-    { type: 'win', numbers: [axis], amount: 1500 },
+    { type: 'place', numbers: [axis], amount: 1500 }, // 持ち主指示 2026-12-02: ◎は単勝→複勝
     ...Array.from(trio.values(), (numbers) => ({ type: 'trio', numbers, amount: trioStake })),
   ] };
 }
@@ -52,6 +52,7 @@ export function settleHistory(race, plan = getTicketPlan(race)) {
     return { reason: race.provisional ? '結果未確定' : '精算不可（着順不足）' };
   }
   const winning = plan.tickets.filter(({ type, numbers }) => type === 'win' ? numbers[0] === finish[0] :
+    type === 'place' ? finish.includes(numbers[0]) :
     numbers.every((value) => finish.includes(value)));
   if (!prices?.source || winning.some(({ type, numbers }) => !(prices.values?.[key(type, numbers)] > 0))) {
     return { reason: '精算不可（オッズなし）' };
