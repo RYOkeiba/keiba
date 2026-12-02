@@ -15,11 +15,14 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install beautifulsoup4 numpy
       - name: T-026 isolation and statistics selftests (evidence in log)
+        # ubuntu-latest（26.04）は非特権の user namespace を AppArmor で制限するため、unshare（隔離の前提）が
+        # Operation not permitted になる。隔離のための名前空間作成は特権が必要なので sudo で実行する（fail closed の挙動は不変）。
         run: |
-          python3 ml_pipeline/isolated_predictor.py --selftest
+          echo "privilege preflight:"; id -u; sudo -n unshare -n -m true && echo "unshare under sudo: OK"
+          sudo -E env PATH="$PATH" python3 ml_pipeline/isolated_predictor.py --selftest
           python3 ml_pipeline/alpha_factory/guillotine.py --selftest
           python3 ml_pipeline/t001_contract.py --selftest
-          python3 ml_pipeline/backtest_batch.py --selftest
+          sudo -E env PATH="$PATH" python3 ml_pipeline/backtest_batch.py --selftest
       - name: betting engine selftests (no network)
         run: |
           for f in probability tickets allocation strategies; do python3 ml_pipeline/betting/$f.py; done
