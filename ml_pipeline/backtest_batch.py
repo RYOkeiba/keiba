@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from time_series_split import parse_date, walk_forward_windows  # noqa: E402
 from t001_contract import RaceInput, primary_comparison  # noqa: E402
 from alpha_factory.guillotine import holm as holm_adjust, promotion_gate  # noqa: E402  (T-026 経路の Holm 補正と統合 AND ゲート)
-from isolated_predictor import IsolatedPredictor, make_isolated_predictor  # noqa: E402  (本番経路の予測器は隔離プロセスに限る)
+from isolated_predictor import IsolatedPredictor, make_isolated_predictor, module_closure_sha  # noqa: E402  (本番経路の予測器は隔離プロセスに限る)
 
 SPEC_VERSION = 3
 DATE_KEY = "race_date"  # 日付列は正規の race_date に固定（V10 修正: 代替日付列による Lockbox 迂回を防ぐ）
@@ -603,14 +603,12 @@ def hypothesis_definition_sha(fp) -> str:
       モジュールが見つからない場合は定義できないため拒否する（fail closed）。
     - プロセス内の関数（selftest 専用）: 機械語・定数・名前・閉包の内容の SHA。"""
     if isinstance(fp, IsolatedPredictor):
-        module_name = fp.spec.split(":", 1)[0]
-        candidates = [Path(fp.extra_path) / f"{module_name}.py"] if fp.extra_path else []
-        mod_file = next((c for c in candidates if c.is_file()), None)
-        if mod_file is None:
-            raise ValueError(f"隔離 predictor のモジュールファイルが見つからず定義を固定できない: {fp.spec}")
+        if not fp.extra_path:
+            raise ValueError(f"隔離 predictor のコードの場所（extra_path）が無く定義を固定できない: {fp.spec}")
+        # 依存を含むコード全体（補助モジュール・ワーカー）の SHA と、依存が閉じていることの検査
         return _sha({"kind": "isolated", "spec": fp.spec, "network": fp.network,
                      "hidden_paths": sorted(fp.hidden_paths),
-                     "module_sha256": hashlib.sha256(mod_file.read_bytes()).hexdigest()})
+                     "code_closure_sha256": module_closure_sha(fp.extra_path)})
     code = getattr(fp, "__code__", None)
     if code is None:
         # 関数以外の呼び出し可能オブジェクト（selftest 専用の経路）。本番経路は IsolatedPredictor に限られ、ここには来ない。
@@ -1335,6 +1333,21 @@ def selftest() -> None:
     assert _pend["status"] == "completed" and _pend["mode"] == "production", "本番経路の隔離実行が完了しない"
     print(f"PRODUCTION-PATH-EVIDENCE: isolated predictor ran {sum(w['n_races'] for w in _prod['results']['p'])} races "
           f"under lockbox {LOCKBOX_START_PRODUCTION}; closures refused")
+
+    # 依存の閉包（P0 DEFINITION_INTEGRITY）: 補助モジュールの差し替えで定義が変わる。閉じていない依存は拒否する。
+    _dep_dir = Path(__import__("tempfile").mkdtemp())
+    (_dep_dir / "dep_main.py").write_text("import dep_helper\ndef pred(train, test_inputs, cache):\n    return dep_helper.probs(test_inputs)\n", encoding="utf-8")
+    (_dep_dir / "dep_helper.py").write_text("def probs(test_inputs):\n    out = {}\n    for r in test_inputs:\n        for h in r['horses']:\n            out[(r['race_id'], h['umaban'])] = 0.5\n    return out\n", encoding="utf-8")
+    _d1 = hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir)))
+    (_dep_dir / "dep_helper.py").write_text((_dep_dir / "dep_helper.py").read_text(encoding="utf-8").replace("0.5", "0.6"), encoding="utf-8")
+    _d2 = hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir)))
+    assert _d1 != _d2, "補助モジュールの差し替えで定義が変わらない（依存の差し替えが通る）"
+    (_dep_dir / "dep_bad.py").write_text("import requests_like_external\n", encoding="utf-8")
+    _expect(ValueError, lambda: hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir))), "依存が閉じていない")
+    (_dep_dir / "dep_bad.py").write_text("import json\nx = eval('1')\n", encoding="utf-8")
+    _expect(ValueError, lambda: hypothesis_definition_sha(make_isolated_predictor("dep_main:pred", extra_path=str(_dep_dir))), "動的実行")
+    (_dep_dir / "dep_bad.py").unlink()
+    print("DEFINITION-INTEGRITY-EVIDENCE: helper swap changes the definition; external import and eval refused")
 
     print("backtest_batch.py 自己テストOK（期待ハッシュ照合、重複評価の拒否、漏れ検査の具体的検出、"
           "予測器への着順非露出、特徴量の取得時刻検査、全候補の返却、台帳の開始・終了・失敗記録）")

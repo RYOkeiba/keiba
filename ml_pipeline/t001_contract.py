@@ -55,37 +55,45 @@ def check_no_leak(race: RaceInput) -> None:
         raise ValueError(f"漏れ: {race.race_id} に cutoff({race.cutoff}) 以降の入力が {len(late)} 件")
 
 
-MIN_CLUSTERS = 10  # 独立単位（開催日＝カード）がこれ未満なら判定しない
+MIN_CLUSTERS = 12  # 独立単位（暦月）がこれ未満なら判定しない（月単位で12か月以上＝概ね1年分の独立性）
+
+
+def _norm_cdf(z: float) -> float:
+    import math
+    return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
 
 def primary_comparison(races: list[RaceInput]) -> dict:
     """主比較（モデル−市場の対数損失差）。
-    独立単位の宣言: 同じ開催日（cutoff の日付）のレースは1つのクラスタ（同じカードの結果は独立とみなさない）。
-    p 値: クラスタ単位の片側符号反転置換検定。帰無 H0「クラスタ平均の分布が0を中心に対称」の下では、
-    各クラスタの総和の符号を独立に反転しても同じ確率で出る。レース単位の反転・ブートストラップ分布は使わない
-    （非対称な帰無や、同一カード内の共通符号で誤昇格する: V10 監査の反例）。
-    判定不能（p=1.0、inconclusive を記録）になる条件（誤昇格を防ぐための保守的な規則）:
+    独立単位の宣言: 同じ暦月のレースは1クラスタ（開催日をまたぐ依存＝同じ月の馬場・天候・番組等を吸収する）。
+    範囲の限界: 月をまたぐ依存（隣接する月の共通ショック等）は吸収しない。そのため判定は月単位で12以上の独立単位がある
+    場合（＝単一の評価窓では通常届かず、判定は保留される）に限る。窓を束ねる判断は持ち主の決定（L5）。
+    判定は次の2検定の両方が有意（p ≤ α）のときのみ（共通部分をとるので、各検定のサイズ誤りで誤昇格しない）:
+      (A) クラスタ単位の片側符号反転検定（対称性の仮定。対称な帰無では正確）
+      (B) クラスタ頑健（cluster-robust）t 検定の正規近似（大標本の CLT。非対称な帰無に対して符号反転より頑健）
+    判定不能（p=1.0、inconclusive を記録）:
       (a) 独立単位（クラスタ）が MIN_CLUSTERS 未満
-      (b) クラスタ総和が全て同一（分散0。例: 全レースの差が同一値）
-      (c) 全クラスタ平均の符号が完全に一致（全カードで同方向。共通の符号・共通ショックの疑い。ヒューリスティック）
-    ci95 は同じクラスタ単位のブートストラップ（クラスタを復元抽出）で作る。"""
+      (b) クラスタ総和が全て同一（分散0）
+      (c) 全クラスタ平均の符号が完全一致（共通ショックの疑い。保守側。ヒューリスティック）
+    ci95 は同じクラスタ単位のブートストラップ（クラスタを復元抽出）。"""
+    import math
     if not races:
         raise ValueError("対象レースが0件")
     rows = []
     for r in races:
         check_no_leak(r)
         d = race_loss(r.model_probs, r.winner) - race_loss(r.market_probs, r.winner)
-        day = r.cutoff.date() if isinstance(r.cutoff, datetime) else r.cutoff  # 開催日（独立単位）
-        rows.append((day, d))
+        day = r.cutoff.date() if isinstance(r.cutoff, datetime) else r.cutoff  # 開催日
+        rows.append(((day.year, day.month), d))  # 独立単位 = 暦月
     n = len(rows)
-    day_sum, day_cnt = {}, {}
-    for day, d in rows:
-        day_sum[day] = day_sum.get(day, 0.0) + d
-        day_cnt[day] = day_cnt.get(day, 0) + 1
-    days = sorted(day_sum)
-    sums = np.array([day_sum[x] for x in days], dtype=float)
-    cnts = np.array([day_cnt[x] for x in days], dtype=float)
-    G = len(days)
+    wk_sum, wk_cnt = {}, {}
+    for wk, d in rows:
+        wk_sum[wk] = wk_sum.get(wk, 0.0) + d
+        wk_cnt[wk] = wk_cnt.get(wk, 0) + 1
+    weeks = sorted(wk_sum)
+    sums = np.array([wk_sum[w] for w in weeks], dtype=float)
+    cnts = np.array([wk_cnt[w] for w in weeks], dtype=float)
+    G = len(weeks)
     mean = float(sums.sum() / n)
     reason = None
     if G < MIN_CLUSTERS:
@@ -100,9 +108,14 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     if reason is None:
         eps = rng.choice(np.array([-1.0, 1.0]), size=(BOOTSTRAP_B, G))
         flip_means = (eps * sums).sum(axis=1) / n
-        p_one_sided = float((1 + np.count_nonzero(flip_means <= mean)) / (BOOTSTRAP_B + 1))
+        p_flip = float((1 + np.count_nonzero(flip_means <= mean)) / (BOOTSTRAP_B + 1))
+        resid = sums - cnts * mean                     # クラスタ頑健な分散（総和の回帰残差）
+        var_mean = float((resid ** 2).sum() * G / (G - 1)) / (n * n)
+        z = mean / math.sqrt(var_mean) if var_mean > 0 else float("-inf")
+        p_t = float(_norm_cdf(z))
+        p_one_sided = max(p_flip, p_t)                 # 両方が有意のときのみ小さい値（共通部分）
     else:
-        p_one_sided = 1.0
+        p_flip, p_t, p_one_sided = 1.0, 1.0, 1.0
     idx = rng.integers(0, G, size=(BOOTSTRAP_B, G))
     boot = sums[idx].sum(axis=1) / cnts[idx].sum(axis=1)
     ci_low, ci_high = (float(x) for x in np.percentile(boot, [2.5, 97.5]))
@@ -113,8 +126,10 @@ def primary_comparison(races: list[RaceInput]) -> dict:
         "ci95": [ci_low, ci_high],
         "satisfied": bool(mean < 0 and ci_high < 0),
         "p_one_sided": p_one_sided,
+        "p_cluster_flip": p_flip,
+        "p_cluster_t": p_t,
         "inconclusive": reason,
-        "method": "cluster sign-flip (cluster=race day), one-sided; cluster bootstrap CI",
+        "method": "intersection of cluster sign-flip and cluster-robust t (cluster = calendar month); cluster bootstrap CI",
         "diffs": [float(d) for _, d in rows],
     }
 
@@ -160,27 +175,47 @@ def _selftest_pvalue() -> None:
     promoted_2 = 0
     for _ in range(400):
         races = []
-        for c in range(20):
+        for c in range(24):  # 24 か月（30日刻みで別の月）。同じ月の5レースは符号を共有（月内の依存）
             sg = 1.0 if prng.random() < 0.5 else -1.0
             for j in range(5):
-                races.append(_fake_race(c * 5 + j, sg * float(prng.uniform(0.02, 0.15)), day=c))
+                races.append(_fake_race(c * 5 + j, sg * float(prng.uniform(0.02, 0.15)), day=30 * c))
         promoted_2 += _promoted(primary_comparison(races))
-    assert promoted_2 / 400 <= 0.08, f"カード内共通符号で誤昇格率が名目超過: {promoted_2}/400"
+    assert promoted_2 / 400 <= 0.08, f"月内共通符号で誤昇格率が名目超過: {promoted_2}/400"
     # (3) 全レース共通の符号（共通ショック）: 1つの符号を全レースで共有。独立性の前提が崩れるため判定しない。
     promoted_3 = 0
     for _ in range(300):
         sg = 1.0 if prng.random() < 0.5 else -1.0
-        races = [_fake_race(i, sg * float(prng.uniform(0.02, 0.15)), day=i // 5) for i in range(100)]
+        races = [_fake_race(i, sg * float(prng.uniform(0.02, 0.15)), day=30 * (i // 5)) for i in range(100)]
         promoted_3 += _promoted(primary_comparison(races))
     assert promoted_3 == 0, f"全レース共通符号で誤昇格: {promoted_3}/300"
-    print(f"FALSE-PROMOTION-EVIDENCE: asymmetric={promoted_1}/500, within-card-common-sign={promoted_2}/400, global-common-sign={promoted_3}/300")
+    # (4) 非対称（高歪度）× 十分な独立単位: 差は 99% で −0.001、1% で +0.099。300レース（約 40 か月に分散）。
+    promoted_4 = 0
+    for _ in range(300):
+        k_pos = prng.random(300) < 0.01
+        races = [_fake_race(i, 0.099 if k_pos[i] else -0.001, day=10 * i) for i in range(300)]
+        promoted_4 += _promoted(primary_comparison(races))
+    assert promoted_4 == 0, f"高歪度の非対称帰無で誤昇格: {promoted_4}/300"
+    # (5) 月をまたぐ共通符号（隣接2か月で符号を共有）: 範囲の限界として実測し、上限で固定する（0.05 付近）。
+    promoted_5 = 0
+    for _ in range(300):
+        races = []
+        for pair in range(12):
+            sg = 1.0 if prng.random() < 0.5 else -1.0
+            for c in (2 * pair, 2 * pair + 1):
+                for j in range(5):
+                    races.append(_fake_race(c * 5 + j, sg * float(prng.uniform(0.02, 0.15)), day=30 * c))
+        promoted_5 += _promoted(primary_comparison(races))
+    assert promoted_5 / 300 <= 0.08, f"月またぎの共通符号で誤昇格率が上限超過: {promoted_5}/300"
+    print(f"FALSE-PROMOTION-EVIDENCE: asymmetric={promoted_1}/500, asymmetric-high-n={promoted_4}/300, "
+          f"within-month-common-sign={promoted_2}/400, global-common-sign={promoted_3}/300, "
+          f"cross-month-pair-sign={promoted_5}/300")
     rate = rejections / trials
     print(f"TYPE-I-EVIDENCE: null rejection rate at alpha=0.05 over {trials} symmetric trials = {rate:.3f}")
     assert rate <= 0.08, f"帰無での棄却率が名目水準を超える: {rate:.3f}"  # 名目 0.05、標準誤差 ~0.009 の約3倍
 
 
 def _fake_race(i: int, diff: float, day: int | None = None) -> RaceInput:
-    """model_loss - market_loss == diff になる1レース（勝者は馬番1）。day は開催日（既定: レースごとに別日＝独立）。"""
+    """model_loss - market_loss == diff になる1レース（勝者は馬番1）。day は開催日（既定: 7日×i。月単位でも独立）。"""
     from math import exp
     # 市場確率 p_m=0.5（勝者）、モデル確率 p_w を exp(-loss) に合わせる: loss_model = loss_market + diff
     p_m = 0.5
@@ -190,7 +225,7 @@ def _fake_race(i: int, diff: float, day: int | None = None) -> RaceInput:
     model = {1: p_w, 2: 1 - p_w}
     market = {1: p_m, 2: 1 - p_m}
     from datetime import timedelta
-    base_day = datetime(2026, 1, 1, 12, 0) + timedelta(days=(i if day is None else day))
+    base_day = datetime(2026, 1, 1, 12, 0) + timedelta(days=(7 * i if day is None else day))
     return RaceInput(f"f{i:04d}", 1, model, market, [base_day - timedelta(hours=1)], base_day)
 
 

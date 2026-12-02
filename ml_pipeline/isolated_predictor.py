@@ -172,6 +172,45 @@ class IsolatedPredictor:
         return None
 
 
+def module_closure_sha(extra_path: str) -> str:
+    """予測器が読み込みうる全てのコードの SHA（P0 DEFINITION_INTEGRITY）。
+    - extra_path 配下の全 .py（再帰・相対パス付き）と、ワーカー本体のバイト列を対象にする。トップのモジュールだけでは、
+      補助モジュールの差し替えで定義が変わってしまうため。
+    - 許可しない import（標準ライブラリ以外で extra_path に無いもの）、動的 import（importlib・__import__）、
+      exec/eval/compile を含むファイルは拒否する（依存の外からのコード取り込みを防ぐ。静的検査の限界は下記）。
+    限界: 文字列からの動的な属性参照など、静的解析で追えない経路は検出できない。実行はサンドボックス（隠蔽・遮断）で止める。"""
+    import ast
+    import hashlib
+    import sys as _sys
+    root = Path(extra_path)
+    files = sorted(root.rglob("*.py"))
+    if not files:
+        raise ValueError(f"予測器のコードが見つからない: {extra_path}")
+    local = {f.stem for f in files}
+    stdlib = set(getattr(_sys, "stdlib_module_names", ()))
+    digest = hashlib.sha256()
+    for f in files:
+        data = f.read_bytes()
+        tree = ast.parse(data, filename=str(f))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name.split(".")[0] for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                if node.level and node.level > 0:
+                    names = [node.module.split(".")[0]] if node.module else []
+                elif node.module:
+                    names = [node.module.split(".")[0]]
+            for n in names:
+                if n in ("importlib", "__importlib__") or (n not in stdlib and n not in local):
+                    raise ValueError(f"予測器の依存が閉じていない（許可外の import: {n!r} in {f.name}）")
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("__import__", "exec", "eval", "compile"):
+                raise ValueError(f"予測器に動的実行（{node.func.id}）が含まれる: {f.name}")
+        digest.update(str(f.relative_to(root)).encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
+    digest.update(b"worker:" + hashlib.sha256(WORKER.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
                             max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
     return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network, hidden_paths)
