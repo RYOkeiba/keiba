@@ -645,3 +645,5 @@ TASK=MERGE-SEQUENCE ACT=blocked st=CI 未発火（2026-12-02 18:27 UTC 時点）
 task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合成=95レース 予測=130 台帳=4組 Lockbox境界修正=合格 Holm調整済み判定=未 市場優位判定=保留 reviewer=Muse fix=cc audit=coordination/audit/T-026-eaace59.md
 
 task=T-026-V10 claim=cx scope=date_key反例追試 src=PR150#issuecomment-7359650531
+
+task=T-026-V10 gate=BLOCKED target=eaace59 src=PR150#issuecomment-7359650531 追試=済 合成=68件 実データ=0 spec_sha=6baa2c8a6b42678e1bddbd6329458c7ff951b117585d855b42ef19e370fa5916 race_date=LeakError/予測0 alternate_date=採点38/うちLockbox2件 日付=2026-12-06,2026-12-07 旧PASS範囲=境界引数一致検査 修正担当=cc 条件=正本日付固定・同反例を予測前に拒否 reviewer=Muse
