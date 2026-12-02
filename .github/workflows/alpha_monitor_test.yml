@@ -1,5 +1,16 @@
 name: alpha monitor synthetic tests
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ml_pipeline/alpha_factory/monitor_summary.py'
+      - 'ml_pipeline/export_monitor_data.py'
+      - 'monitor/**'
+      - '.github/alpha/**'
+      - '.github/workflows/autonomous_issue_agent.yml'
+      - '.github/workflows/deploy_monitor.yml'
+      - '.github/workflows/alpha_monitor_test.yml'
   pull_request:
     paths:
       - 'ml_pipeline/alpha_factory/monitor_summary.py'
