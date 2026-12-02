@@ -70,11 +70,15 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     boot_means = d[idx].mean(axis=1)
     ci_low, ci_high = (float(x) for x in np.percentile(boot_means, [2.5, 97.5]))
     mean = float(d.mean())
+    # 片側 p 値（H1: 平均差 < 0 = モデルが市場より良い）。ブートストラップ平均が 0 以上になった割合（+1 補正）。
+    p_one_sided = float((1 + np.count_nonzero(boot_means >= 0.0)) / (BOOTSTRAP_B + 1))
     return {
         "n_races": n,
         "mean_diff_model_minus_market": mean,
         "ci95": [ci_low, ci_high],
         "satisfied": bool(mean < 0 and ci_high < 0),
+        "p_one_sided": p_one_sided,
+        "diffs": [float(x) for x in d],
     }
 
 

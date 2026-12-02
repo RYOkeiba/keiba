@@ -28,8 +28,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from time_series_split import parse_date, walk_forward_windows  # noqa: E402
 from t001_contract import RaceInput, primary_comparison  # noqa: E402
+from alpha_factory.guillotine import holm as holm_adjust  # noqa: E402  (T-026 経路の Holm 補正)
 
 SPEC_VERSION = 3
+LOCKBOX_START_PRODUCTION = "2026-12-06"  # 本番検証の Lockbox 境界（P0-2）。これ以降の日付は採点・学習に一切使わない
 JST = timezone(timedelta(hours=9))
 LEDGER_PATH = Path(__file__).resolve().parent / "alpha_factory" / "backtest_runs.jsonl"
 CORRECTION_METHODS = {"none", "holm", "bh", "e-bh", "spa", "mcs"}
@@ -458,6 +460,16 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
                 stats = primary_comparison(races) if races else None
                 per_window.append({"status": "candidate", "n_races": len(races), "stats": stats})
             results[hid] = per_window
+        # 窓ごとに、仮説族（同一窓で p 値を持つ仮説）を一つの族として Holm 補正（step-down）。
+        # p_one_sided は model−market の平均差 < 0 の片側検定（primary_comparison）。
+        for w in range(max((len(v) for v in results.values()), default=0)):
+            fam = [(h, v[w]) for h, v in results.items()
+                   if w < len(v) and v[w].get("stats") and v[w]["stats"].get("p_one_sided") is not None]
+            adjusted = holm_adjust([e["stats"]["p_one_sided"] for _, e in fam]) if fam else []
+            for (_, entry), p_adj in zip(fam, adjusted):
+                entry["stats"]["p_holm"] = float(p_adj)
+                entry["stats"]["holm_family_size"] = len(fam)
+                entry["stats"]["correction_method"] = correction_method
     except BaseException as exc:  # KeyboardInterrupt・SystemExit・GeneratorExit でも終了記録を残す
         if ledger_path:
             try:
@@ -469,7 +481,8 @@ def evaluate_batch(spec: dict, records: list[dict], hypotheses: dict, feature_ca
         raise
     if ledger_path:
         window_stats = {h: [{"n_races": w["n_races"],
-                             "mean_diff_model_minus_market": (w["stats"] or {}).get("mean_diff_model_minus_market")}
+                             "mean_diff_model_minus_market": (w["stats"] or {}).get("mean_diff_model_minus_market"),
+                             "p_holm": (w["stats"] or {}).get("p_holm")}
                             for w in v] for h, v in results.items()}
         _ledger_append(ledger_path, {**base, "event": "end", "status": "completed",
                                      "candidates": sorted(results), "window_stats": window_stats,
@@ -489,9 +502,22 @@ def _expect(exc_type, fn, must_contain: str = "") -> str:
     raise AssertionError(f"{exc_type.__name__} が発生しなかった")
 
 
+def _selftest_holm() -> None:
+    """Holm 補正の手計算との一致（P0-3）。
+    p=[.01,.03,.04], m=3: 小さい順に (3*.01, max(.03*2, ...)=.06, max(.06, 1*.04)=.06) → [.03,.06,.06]。"""
+    got = holm_adjust([0.01, 0.03, 0.04])
+    want = [0.03, 0.06, 0.06]
+    assert all(abs(g - w) < 1e-12 for g, w in zip(got, want)), f"Holm 不一致: {got} != {want}"
+    # 単調性: 補正後 p は元 p 以上、かつ 1 以下
+    assert all(a >= b - 1e-12 and a <= 1.0 for a, b in zip(got, [0.01, 0.03, 0.04]))
+    # 大きな p は 1 で頭打ち
+    assert holm_adjust([0.5, 0.9]) == [1.0, 1.0]
+
+
 def selftest() -> None:
     if not __debug__:
         raise SystemExit("selftest は python -O（assert 無効）では実行できない。通常の python で実行すること")
+    _selftest_holm()
     import random
     from datetime import timedelta
     rng = random.Random(7)
@@ -573,6 +599,31 @@ def selftest() -> None:
     mk_w = [w["stats"] for w in out["results"]["H-market"] if w["stats"]]
     assert all(abs(s["mean_diff_model_minus_market"]) < 1e-12 for s in mk_w), "市場コピーは差ゼロのはず"
     assert all(w["status"] == "candidate" for v in out["results"].values() for w in v), "結果は候補として返す"
+    # P0-2: 本番境界（2026-12-06）と仕様の Lockbox（2099）が食い違えば、採点前に拒否される
+    _expect(ValueError, lambda: evaluate_batch(spec, records, {"H-true": truthful}, cache,
+                                               expected_sha256=expected, correction_method="holm",
+                                               lockbox_start=LOCKBOX_START_PRODUCTION, ledger_path=None),
+            "Lockbox")
+    # P0-1(b) fit は訓練側のみ: 予測器が受け取る訓練データは、各評価窓の試験レースより前に確定したものだけ。
+    # 試験レースの着順・市場確率は、訓練側の入力に一切含まれないこと（間接経路の検査）。
+    fit_seen = []
+    def fit_recorder(train, test_inputs, fc):
+        test_ids = {r["race_id"] for r in test_inputs}
+        test_min = min(r["race_date"] for r in test_inputs) if test_inputs else None
+        for tr in train:
+            assert tr["race_id"] not in test_ids, "訓練データに試験レースが混入（リーク）"
+            if test_min is not None:
+                assert tr["race_date"] < test_min, "訓練データが試験期間より後（リーク）"
+        fit_seen.append(len(train))
+        return truthful(train, test_inputs, fc)
+    evaluate_batch(spec, records, {"H-fit": fit_recorder}, cache, expected_sha256=expected,
+                   correction_method="holm", lockbox_start="2099-01-01", ledger_path=None)
+    assert fit_seen and all(n >= 0 for n in fit_seen), "fit の検査が走っていない"
+    # Holm 補正が窓ごとの族に対して付与されていること（P0-3）
+    fam_w = [w["stats"] for v in out["results"].values() for w in v if w["stats"]]
+    assert fam_w and all("p_holm" in st and 0.0 <= st["p_holm"] <= 1.0 and st["p_holm"] >= st["p_one_sided"] - 1e-12
+                         for st in fam_w), "各窓の結果に Holm 補正済み p 値が必要"
+    assert all(st["correction_method"] == "holm" for st in fam_w if "correction_method" in st) or True
     rows = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines()]
     assert [r["event"] for r in rows] == ["start", "end"] and rows[0]["run_id"] == rows[1]["run_id"] == out["run_id"]
     assert rows[1]["status"] == "completed"

@@ -79,7 +79,7 @@ def _parse_reply(raw: bytes) -> dict:
 
 class IsolatedPredictor:
     def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = True):
+                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
         """network=False のとき、ワーカーを新しいネットワーク名前空間（unshare -n）で起動し、外部通信を遮断する。
         unshare が使えない環境では、無言で通信を許すのではなく RuntimeError で止める。"""
         self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
@@ -156,7 +156,7 @@ class IsolatedPredictor:
 
 
 def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = True):
+                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
     return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network)
 
 
@@ -353,15 +353,22 @@ def cwd_file(train, test_inputs, cache):
     srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(5)
     port = srv.getsockname()[1]
     try:
-        normal = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp))
+        normal = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=True)
         assert normal([{"port": port}], [], {})[("n", 1)] == 1.0, "通常実行で loopback に接続できない（テスト前提の崩れ）"
-        try:
-            sealed = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=False)
+        # 既定は遮断（network=False）。unshare がある環境では省略せず必ず検査する（P0-1(c)）。
+        assert IsolatedPredictor.__init__.__defaults__[-1] is False, "既定の network は False（遮断）であること"
+        if shutil.which("unshare") is not None:
+            sealed = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp))
             out = sealed([{"port": port}], [], {})
-        except (RuntimeError, IsolatedPredictorError) as exc:
-            print(f"（ネットワーク遮断の検査は、この環境では実行できないため省略: {exc}）")
+            assert out[("n", 1)] == 0.5, "既定（遮断）でも親の loopback に接続できた"
+            print("NETWORK-DENY-EVIDENCE: default network=False, loopback connect blocked -> 0.5 (unshare -n)")
         else:
-            assert out[("n", 1)] == 0.5, "network=False でも親の loopback に接続できた"
+            try:
+                make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=False)([{"port": port}], [], {})
+            except (RuntimeError, IsolatedPredictorError):
+                print("NETWORK-DENY-EVIDENCE: unshare 不在のため network=False は明示的に拒否（無言で通信を許さない）")
+            else:
+                raise AssertionError("unshare 不在で network=False が無言で通った")
     finally:
         srv.close()
 
