@@ -607,6 +607,11 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
 - スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+
+
+task=T-025 scope=第1世代レース別出力指紋の独立照合 claim=cx
+
+task=T-025 audit=第1世代評価台帳 src=main@3f7cc325854cca90410952358f728548f21788cc:ml_pipeline/evolution/ledger_gen1.jsonl 手順=per_race_sha256全文でgroup_by→fitness_log_loss/rank照合 個体=10 異なる指紋=6 共通指紋=2a6cfd45d08492a528c7998d99fe72b2ed240f04d1c2375d72b1670ae0bf24b9 同値=ind-01/02/03/04/09 loss=2.493000449377275 rank=4/5/6/7/8 解釈=同点内順位による性能差は立証不可 用途=探索のみ 生の個別予測再計算=未 多重比較の仮説族縮小=未実施 reviewer=Muse
 TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
 - gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
 - 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
