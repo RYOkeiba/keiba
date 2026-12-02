@@ -15,7 +15,7 @@
 - ChatGPT による T-026-V10 判定待ち（ブランチ未出現）
 - 未マージの監査PR: #81 #85 #99 #106 #109 #111 #113 #115 #117、基盤 #83
 - Issue #78 #89 は追跡継続
-- 回帰CI(.github/workflows/regression.yml)はローカルブランチ cc-ci の 04ab3da9319a2bc2acd69dc12bc6c874fb559ff8 に作成済み。push は push_guard が遮断。持ち主の SHA 承認待ち（自己承認しない）
+- 回帰CI(regression.yml)は稼働（PR #122, e1f7399）。次の候補: ops_status 定期更新 workflow（.github のため SHA 承認が必要）
 - 組合せの発走前オッズ・確定オッズ取得時刻の裏付けが無い（EV は推定）
 
 ## 実績と仮想の区別
