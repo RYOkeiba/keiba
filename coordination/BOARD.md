@@ -556,9 +556,53 @@ task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1
 - 検証: ledger.append の各行の検証を通過。全件 validate_record = 84件中 不正0件。
 - 注意: AF-FIXED-V1-B1 が2件あるのは、B1 同期の遷移レコード（preregistered → killed、ledger_sync の仕様どおり）。重複ではない。
 - 台帳の件数: 78 → 84。
+
+## 2026-12-03 夜間サイクル: 市場ベースラインの結合・第2世代設計の確定・特徴量の棚卸し — Claude Code
+1. 市場ベースライン（評価専用。スクリプト: ml_pipeline/evolution/market_baseline.py）
+   - 確定オッズ proxy: alpha-factory-data-v1 の horses[].odds（確定単勝オッズ。B1 と同じ historical_final_odds_proxy。ライブ値ではない）。
+   - 結合キー: race_id（スナップショット）と horse_id（Release の horses[].horse_id）。
+   - 定義: p_i = (1/odds_i) / Σ_j(1/odds_j)（控除率は正規化で除去）。勝者の −log p_i を平均。
+   - 欠損: 全馬の odds が正で揃わないレース 0件。同着（勝馬2頭以上）0件。対象 9,367 レース（スナップショットと一致）。
+   - 結果: **市場ベースライン 1.9012**。
+   - 第1世代との比較（同じ 9,367 レース）: ind-05 2.4867、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。一様予想 2.5863。市場との差は最良個体で約 0.585。
+   - 評価専用: 特徴量・予想入力には使わない（不変条件）。
+2. 第2世代の設計（spec: coordination/specs/evolution-gen2-proposal.md 6節）
+   - 変異は実在する特徴量に限定: recent_form / class_level / jockey_rate / trainer_rate（place_rate_3 はレーティングの重みに入らないため対象外）。
+   - 存在しない特徴量（speed_index / distance_fit / course_fit / pace_fit / weight_change）への変異は現スナップショットで無効（同値 2.4930）→ 変異対象から除外（判断記録: monitor/public/loop/decisions.jsonl）。
+   - PR #182 からの差分: G2-D を class_level ×0.90 から **recent_form ×1.10（探索用）に変更**（class_level は欠陥のため変異効果が出ない）。
+3. 特徴量の棚卸し（Release の充足率を実測、探索側 9,381 レース・129,110 頭）
+   - 補える特徴量（候補として台帳登録。stage=candidate、status=proposed。市場情報は使わない）:
+     - AF-EVO-FEAT-WT-01: 馬体重（99.8%）・増減（99.8%）・斤量（100%）。発走前に確定する情報。
+     - AF-EVO-FEAT-BASIC-01: 枠（100%）・年齢（100%）・性別（100%）。
+     - AF-EVO-FEAT-FIT-01: 距離適性・コース適性（過去の3着内率、当該レースより前のみ）。距離（96.4%）・コース（96.4%）。
+     - AF-EVO-FEAT-SPEED-01: スピード指数（過去の time_diff_sec 平均、99.1%）。
+     - AF-EVO-FEAT-L3F-01: 上がり3ハロン指数（過去の last_3f_sec、99.1%）。
+     - AF-EVO-FEAT-PACE-01: 脚質（過去の通過順位、99.5%）。
+   - 欠陥（修正を候補登録）: AF-EVO-FEAT-CLASS-01: 現スナップショットの class_level は grade（充足率4%）由来で既定値 0.3 が大半。Release の class_level（充足率 53.6%）で修正する。
+   - 補えないもの: 調教・血統・馬場の細かい情報（データ源に無い）。
+4. 台帳: experiments.jsonl に7件追加（ledger.append、検証通過）。総件数 91（Gemini 6件は PR #183 の分を含む）。
 ## 2026-12-02 第1世代の台帳記録（評価ハーネス初回実行の正式記録）— Claude Code
 - 台帳: `ml_pipeline/evolution/ledger_gen1.jsonl`（10個体、個体ごとに1行）。per_race（9,367件）は容量のため本体に入れず、sha256 で追跡（per_race_sha256）。元の詳細（約12MB）はローカル保管。
 - 結果（対数損失、低いほど良い）: ind-05 2.4867（最良）、ind-10 2.4881、ind-08 2.4918、ind-01/02/03/04/09 2.4930、ind-06 2.4984、ind-07 2.5113。
 - 基準（同じ9,367レース）: 一様予想 2.5863、市場オッズ 1.9012。
 - スナップショットの作成: `ml_pipeline/evolution/build_snapshot.py`（探索側 exploration.json のみ入力、時点分離、同着除外）。
 - usage: exploration_only（Lockbox 不使用）。仮説の採否には使わない（T-026 ゲート未通過）。
+TASK=GEN2-MAINLINE ACT=direction st=本線指定（補佐発令）
+- gen2 の本線: 補完可能な 7 特徴（AF-EVO-FEAT-BASIC/CLASS/FIT/L3F/PACE/SPEED/WT-01）の追加を新規仮説として検証する線を本線とする。ledger の candidate 段階のまま、評価は Train内側/Valid のみ。
+- 修正対象: class_level の grade 充足率 4% の欠陥（AF-EVO-FEAT-CLASS-01）。既定値 0.3 がほとんどで変異の効果が出ないため、Release の class_level（充足率 53.6%）を使う修正版のスナップショットを、変異評価より先に作る。
+- CI 未発火の切り分け（2026-12-02 17:35 UTC 時点）: 全 workflow は state=active。Actions の課金・実行枠の確認は proxy で 403 のため不可。githubstatus は proxy で到達不可。repo events には本ブランチの PushEvent 未記録（events は遅延の可能性）。remote の refs は push 済みと一致。
+TASK=CI-NOT-FIRING ACT=incident st=異常（朝報告対象）2026-12-02 17:40 UTC 時点で未回復
+- 症状: 17:03 UTC 以降、リポジトリ全体で pull_request 由来の workflow run が 0 件。対象 head: cc-p0 a39386a、cc-night-stack 46a5d1e と 7b20fc1（内容変更ありの push）、cc-phase2b 35b7abc、cx-t025-b1-reconcile 19678876。remote refs は push 済みと一致。
+- 確認済み: 全 10 workflow が state=active。手動発火（workflow_dispatch）は 403。
+- 確認不可: Actions の課金・実行枠（proxy で 403）、githubstatus（proxy 不可）、repo hooks（403）。
+- 空コミットでの再 push は、system の禁止規則（CI 発火目的の空コミット禁止）に当たるため実施せず。内容変更ありの 7b20fc1 で代替して確認。
+- 原因候補（未確定）: (1) GitHub 側の pull_request イベント配信遅延・障害、(2) Actions の実行枠/課金上限（確認不可）、(3) リポジトリ側の設定（確認不可）。paths フィルタは regression.yml に無いため原因ではないと判断。
+- 次の手: 回復確認後、#184 → #182 → #185 の順でマージ。回復しなければ朝に持ち主/補佐が Actions の課金・実行枠と GitHub status を確認。
+TASK=CI-NOT-FIRING ACT=recheck st=未回復（17:36 UTC 再確認）
+- 予約再確認（17:35 UTC）の結果: head 6ea2a56 / 46a5d1e / a39386a のいずれも workflow run 0 件。最新の run は依然 17:03 UTC（main push）。#184 は mergeable_state=unknown。マージは未実施（緑未確認）。
+TASK=CI-NOT-FIRING ACT=cause st=原因候補（GitHub 側障害・確度高）
+- 障害名: 「Incident with Webhooks and Actions」（GitHub 公式、2026-12-02 16:26 UTC 開始、調査中）。
+- 内容: Webhooks と Actions の性能劣化。一部の workflow run は開始が遅れるか開始しないことがある。原因はデータベース関連、GitHub が緩和作業中。
+- 出典: 参謀が確認。GitHub 公式発表を複数のステータス追跡サービスが転載（具体的な URL は参謀の記録に従う）。webhook イベントの遅延は 16:02 UTC 頃から観測。
+- 当方の確認: proxy から githubstatus.com・Actions 課金情報は取得できず、障害の一次確認は当方では未実施。整合する観測: 最終 run が 17:03 UTC で停止、全 workflow は active、再 push でも発火しない。
+- 対応: 回復後に run が再開したら #184 → #182 → #185 の順で、各 CI 緑の確認後にマージ。回復まではマージしない。ローカル側の追加切り分けは不要（参謀判断）。
