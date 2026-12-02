@@ -32,6 +32,22 @@ EXCEPTION_PATH_PATTERNS = [
     (re.compile(r"^\.claude/"), "Claude設定・hookの変更"),
     (re.compile(r"(^|/)CLAUDE\.md$"), "CLAUDE.md（リポジトリ全体ルール）の変更"),
 ]
+# 持ち主承認（2026-12-02 案C）: .github/workflows/*.yml は、危険な構成を追加せず本番ディレクトリ差分が無い場合に限り承認なしで通す。
+WORKFLOW_FILE = re.compile(r"^\.github/workflows/[\w.\-]+\.ya?ml$")
+WORKFLOW_RISKY_ADDITIONS = [
+    re.compile(r"secrets\."), re.compile(r"pull_request_target"), re.compile(r"contents:\s*write"),
+    re.compile(r"(curl|wget)[^\n|]*\|\s*(ba)?sh"), re.compile(r"git\s+push"), re.compile(r"GITHUB_TOKEN\s*:\s*\$\{\{\s*secrets"),
+    re.compile(r"actions:\s*write|packages:\s*write"),
+]
+
+
+def workflow_change_is_safe(path: str, base: str) -> bool:
+    """追加行に危険な構成（secrets・pull_request_target・contents: write・curl|sh・git push 等）が無ければ True。"""
+    patch = git("diff", f"{base}..HEAD", "--", path)
+    added = [ln[1:] for ln in patch.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    return not any(pat.search(line) for line in added for pat in WORKFLOW_RISKY_ADDITIONS)
+
+
 PRE_EXISTING_RECORD_FILES = ["ml_pipeline/PDCA_LOG.md", "methodology/feedback_log.md"]
 SECRET_PATTERNS = [
     re.compile(r"https://discord(app)?\.com/api/webhooks/\d+/[\w-]+"),
@@ -125,6 +141,9 @@ def main() -> int:
     for f in committed:
         for pattern, label in EXCEPTION_PATH_PATTERNS:
             if pattern.search(f):
+                if WORKFLOW_FILE.search(f) and workflow_change_is_safe(f, base):
+                    print(f"[push_guard] ワークフロー変更は安全条件を満たすため承認なしで通過: {f}", file=sys.stderr)
+                    break
                 if approved:
                     print(f"[push_guard] 承認済みSHA({head[:12]})のため例外を通過: {label} -> {f}", file=sys.stderr)
                     break
