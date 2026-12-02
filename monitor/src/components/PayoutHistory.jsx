@@ -105,7 +105,7 @@ export default function PayoutHistory() {
       <p className="mt-1 text-xs font-bold text-slate-200">人気近似によるシミュレーション収支</p>
       <p className="mt-1 text-xs text-slate-400">AI予想の実戦績とは別。案F（ワイド梯子・固定配分）、1レース1万円。</p>
       {error?<p role="alert" className="mt-3 text-coral text-xs">長期収支データを読み込めませんでした。</p>:!data?<p className="mt-3 text-xs text-slate-400">読み込み中…</p>:<>
-        <p className="mt-2 text-xs text-slate-400">{data.meta.marks} / {data.meta.source} / {data.races.at(-1).date}まで</p>
+        <p className="mt-2 text-xs text-slate-400">{data.meta.marks} / {data.meta.source} / {data.races.reduce((latest, race) => race.date > latest ? race.date : latest, "")}まで</p>
         <div className="mt-3 overflow-x-auto" tabIndex={0} aria-label="年別収支表（横スクロール可）">
           <table data-testid="payout-year-table" className="w-full whitespace-nowrap text-right text-xs">
             <thead><tr className="text-slate-400">{["年","レース数","投資","払戻","損益","回収率"].map(h=><th scope="col" key={h} className="p-2">{h}</th>)}</tr></thead>

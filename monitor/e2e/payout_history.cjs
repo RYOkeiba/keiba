@@ -23,6 +23,8 @@ const signed=n=>(n>0?"+":"")+yen(n);
       await page.locator("nav button").filter({hasText:"収支"}).click();
       await page.getByRole("button",{name:"長期シミュレーション",exact:true}).click();
       const table=page.getByTestId("payout-year-table");await table.waitFor();
+      const lastDate=data.races.map(r=>r.date).sort().at(-1);
+      assert.match(await page.getByTestId("payout-history").innerText(), new RegExp(lastDate+"まで"));
       for(const r of [...data.years,data.total]){
         const row=table.getByRole("row").filter({has:page.getByRole("rowheader",{name:String(r.year||"合計"),exact:true})});
         assert.deepEqual(await row.getByRole("cell").allTextContents(),[String(r.races),yen(r.invest),yen(r.return),signed(r.pnl),r.roi.toFixed(1)+"%"]);
