@@ -606,3 +606,7 @@ TASK=CI-NOT-FIRING ACT=cause st=原因候補（GitHub 側障害・確度高）
 - 出典: 参謀が確認。GitHub 公式発表を複数のステータス追跡サービスが転載（具体的な URL は参謀の記録に従う）。webhook イベントの遅延は 16:02 UTC 頃から観測。
 - 当方の確認: proxy から githubstatus.com・Actions 課金情報は取得できず、障害の一次確認は当方では未実施。整合する観測: 最終 run が 17:03 UTC で停止、全 workflow は active、再 push でも発火しない。
 - 対応: 回復後に run が再開したら #184 → #182 → #185 の順で、各 CI 緑の確認後にマージ。回復まではマージしない。ローカル側の追加切り分けは不要（参謀判断）。
+TASK=CI-RECOVERY ACT=merge-sequence st=回復検知・マージ列の再開（2026-12-02 18:15 UTC〜）
+- 回復の確認: PR #186（head 9a7ca01）に 18:11 UTC の checks が 3 件（success）。#186 は補佐の L5 クリアランス済み・CI 緑・clean のため、head 指定の squash マージを実施 → main 0fade93。台帳は変更なし（main 84 件）。
+- 次の順序: #184 → #182 → #185 → #187。各 PR は内容のある push で synchronize を発火させ、CI 緑を確認してからマージ。本記録の push が #184 の再発火を兼ねる。
+- 台帳の総件数: main 84 件（#186 は仕様のみ）。#184 のマージ後は 91 件（AF-EVO-FEAT 系 7 件を含む）の見込み。
