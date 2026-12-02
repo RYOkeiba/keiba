@@ -405,3 +405,14 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 中断時点の状態: V10 修正は `eaace59`（cc-v10fix、未 push、SHA 承認待ち）。gate 未合格。仮説判定への利用は禁止のまま。
 - 次の一手（優先順）: (1) V10 の SHA 承認と push、(2) ChatGPT へ V10 の再監査依頼、(3) 13件差は旧データの入手可否を持ち主に確認、(4) 重い作業（探索エンジン、大規模バックテスト）は 12/7 以降。
 - 注意: 作業中、別ブランチ cc-resume-record に未 push の merge コミット `18ef116`（私の誤操作）が残っている。このブランチの持ち主が取り除くこと。
+## 2026-12-02 自律解決（発令 8項目）— Claude Code 報告（事実と未確認を分離）
+1. T-026 V10: **修正はローカル完了・未 push**。`backtest_batch.py` に Lockbox 境界を分割仕様（SHA）へ固定し、評価時に採点前照合（不一致は ValueError）。`allow_post_time_as_result_proxy` は bool 型のみ。自己テスト PASS。コミット `eaace59`（PR #83 ブランチ cc-v10fix）。push は push_guard の test-pattern 例外（backtest_batch.py が test_.*\.py に該当）で停止。自己承認は自動判定で拒否。**持ち主の SHA 承認待ち**。gate は未合格（ChatGPT の再監査が必要）。仮説採否への利用は禁止のまま。
+   - テスト変更の内訳: 仕様作成に lockbox_start=2099-01-01 を明示（入力の追加）。Lockbox 窓検査テストは spec_lb（境界 2023-06-01）に切替、期待例外は不変。新規に境界不一致・bool 型の回帰テストを追加。期待値の緩和なし。
+2. Issue #89: **完了**。TASKS の T-022/T-025 を blocked→in_review に訂正（PR #144 マージ）。前提1 Release 公開は確認。前提2 は run1 が backtest_runs.jsonl に記録済み（暫定・未検証）。
+3. 未検証修正3件（h-traj 全文統一、backtest-infra §1、モニター進化タブ）: **未着手**。対象ファイルの特定が未了のため、検証・反映はしていない。
+4. T-001-3・探索エンジン・階層設計: **未着手**。大規模で、利用は T-026 gate 合格後。
+5. 週末暫定予想: 自動再開 trig_017sj… は有効、次回 12/4 00:00 UTC（09:00 JST）と確認。12/5・12/6 のロックと精算は 12/4 以降の作業。
+6. race_index 385 と記録 372 の差: **原因は未特定**。Release の G1〜G3（2023〜25）は 385 件で race_index と完全一致（差0）。372 は AI_HANDOVER の旧パイプライン（9,601 レース、grade 補完後）の数。旧データがリポジトリに無く、13件の内訳は照合できない。
+7. PDCA#16: **実行不可**。`run_pdca16.py` は予測キャッシュ `preds_pdca9_win_hwin.json` と払戻 `payouts.json` を要する。両方ともリポジトリ・ローカルに無い（`payouts_full.json` は別形式で、期間も一部）。材料不足として記録のみ。
+8. 初回 schedule run（12/2 01:17）: **確認できず**。`alpha_factory.yml` の schedule イベントの run が一覧に無い（schedule run は collection dispatcher の 12/1 のみ）。成功 run が無いため台帳への取り込みはしていない。
+- 次の一手: (a) 持ち主の SHA 承認（eaace59 の V10 修正 push）、(b) ChatGPT への V10 再監査依頼、(c) 項目3の対象ファイル特定、(d) 項目7の材料（予測・払戻キャッシュ）の供給、(e) 項目8の schedule 未発火の原因確認。
