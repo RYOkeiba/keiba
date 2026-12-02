@@ -11,3 +11,4 @@
 - 2026-12-02 / 持ち主指示「★も複勝」: ★（＝☆、5番手）の複勝を追加。FUKU_TIER_STAR、FUKU_STAR_{equal,ev_prop,kelly_half} の4戦略 / 126R仮想: 的中率は上がる（72〜82%）が回収率は★なし版より1〜4pt低い（★複勝の回収率 約60%台、◎複勝より低い）。採用の断定はしない
 - 2026-12-02 / 持ち主指示「◎は複勝」を、モニター本体の買い目（ticketFormat.js buildTickets、旧単勝◎1,500）にも適用。ロック済み買い目（ticket_plan.locked_at）は保存された内容を変えない。複勝の精算には複勝オッズ(final_ticket_odds.values の place:N)が必要で、無い的中は『オッズなし』で精算不可と表示 / 最初の公開では戦略タブだけに反映して本体を見落とした（持ち主の画面指摘で発覚）
 - 2026-12-02 / 複勝払戻（netkeiba結果ページ、5R単一プロセス取得）から historical_supplement に place:N を12件追加（netkeiba ID の4R。持ち主提供の G1 4R は払戻元が JRA ページで未取得のため複勝は精算不可のまま）
+- 2026-12-02 / 持ち主承認「変更承認」: push_guard に案C。.github/workflows/*.yml は、追加行に secrets・pull_request_target・contents: write・curl|sh・git push 等が無く、本番ディレクトリ差分も無い場合に限り承認なしで通す。.claude/・CLAUDE.md・テスト系・main直push・強制pushは従来どおり承認必須 / 承認の手間を減らしつつ、権限昇格と秘密の経路は塞ぐ
