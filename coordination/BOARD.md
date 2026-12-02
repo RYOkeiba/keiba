@@ -356,3 +356,11 @@ TASK=INBOX-B2 ACT=register st=済 n=27 ledger=ml_pipeline/alpha_factory/experime
 TASK=LANE ACT=adopt st=済 src=coordination/PROTOCOL.md#8.10
 - 承認レーン=検証合格で代替（人間は本番採用・権限・金・契約・基準緩和のみ）。.github=回帰CI＋決定論バックテストWF 承認。変異=格子探索から。
 - 課題: push_guard が SHA 承認のみ認識。ガードの受理条件の変更は持ち主または参謀（実装者は変更しない）。
+
+## 2026-12-02 / 持ち主指示 / 馬券戦略エンジン刷新（Phase 0〜7）/ 指揮官
+TASK=BETENGINE ACT=implement st=済 src=coordination/specs/betting-engine.md results=ml_pipeline/betting/results/strategy_backtest.md
+- 持ち主制約: 見送り不可（全レース購入）・1レース上限10,000円・100円単位・追い上げ禁止・仮想のみ。V1 は削除せず比較の基準として保存。
+- 実装: ml_pipeline/betting/（probability・tickets・allocation・strategies・backtest・payouts_full）、monitor に「戦略」タブ。印生成と馬券生成を分離、18戦略。
+- 結果（評価126レース・5窓、仮想・暫定）: 全戦略の回収率が100%未満（51〜80%）。V1=70.5%、最良 WIDE_BOX4=80.3%（95%区間65〜97%）。複合(馬連50/単勝30/ワイド15/三連複5)=74.9%。◎凡走時の回収率は V1=0%、BOX系は59〜72%。
+- 注意: ケリー3種は期待値が全て負のため最低額購入にフォールバックし同一。期待値選別は EV≥1.20 が126/126、EV≥1.00 が117/126 でフォールバック。較正モデルは市場と大きく違わず、改善効果は断定しない。
+- 限界: 印は市場印（代理）、確定単勝オッズの取得時刻は未検証、組合せの発走前オッズは無く期待値は推定、標本は小さい、18戦略の多重比較は未補正。

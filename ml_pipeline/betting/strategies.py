@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""馬券戦略。予想印の生成（marks_from_probs）と馬券生成（各戦略）を分離する。◎固定は撤廃（V1 以外は◎に依存しない）。
+
+入力 ctx: {"p": 較正済み勝率, "tp": モデルの券種別確率, "est": 推定オッズ（市場由来・控除率1回）, "mp": 市場の券種別確率}
+全戦略: 見送り不可（必ず購入）、1レース上限10,000円、100円単位。EV（期待回収率）は
+  EV = p_model(的中) × 推定オッズ = (p_model / p_market) × (1 − 控除率)  を使う（組合せの発走前オッズが無いための推定。精算は実払戻）。
+"""
+from __future__ import annotations
+
+from itertools import combinations
+
+try:
+    from betting.allocation import allocate
+    from betting.tickets import BUDGET, Ticket, normalize, split_budget, v1_tickets
+except ImportError:
+    from allocation import allocate
+    from tickets import BUDGET, Ticket, normalize, split_budget, v1_tickets
+
+MARK_ORDER = ("◎", "○", "▲", "△", "☆")  # ☆（★も同義）
+
+
+def marks_from_probs(p: dict[int, float]) -> dict:
+    """確率の上位5頭に ◎○▲△☆ を付ける（同率は馬番の小さい順）。V1 の入力形式（☆・△はリスト）も返す。"""
+    order = sorted(p, key=lambda u: (-p[u], u))
+    if len(order) < 5:
+        raise ValueError("出走頭数が5頭未満（5印を付けられない）")
+    top = order[:5]
+    return {"ranked": order, "by_mark": dict(zip(MARK_ORDER, top)),
+            "v1": {"◎": top[0], "○": top[1], "▲": top[2], "☆": [top[4]], "△": [top[3]]}}
+
+
+def _pairs(horses): return [tuple(sorted(c)) for c in combinations(horses, 2)]
+def _trios(horses): return [tuple(sorted(c)) for c in combinations(horses, 3)]
+
+
+def _equal(kind, numbers_list, budget=BUDGET):
+    amt = split_budget({n: 1.0 for n in numbers_list}, budget)
+    return [Ticket(kind, n, a) for n, a in amt.items()]
+
+
+def s_v1(ctx, m): return v1_tickets(m["v1"])
+def s_umaren_box4(ctx, m): return _equal("umaren", _pairs(m["ranked"][:4]))
+def s_wide_box4(ctx, m): return _equal("wide", _pairs(m["ranked"][:4]))
+def s_trio_box5(ctx, m): return _equal("fuku3", _trios(m["ranked"][:5]))
+
+
+def s_win_split3(ctx, m):
+    top = m["ranked"][:3]
+    amt = split_budget({(u,): ctx["p"][u] for u in top}, BUDGET)
+    return [Ticket("tansho", n, a) for n, a in amt.items()]
+
+
+PORTFOLIO_SHARE = (("umaren", 0.50), ("tansho", 0.30), ("wide", 0.15), ("fuku3", 0.05))  # 初期比較仮説（最適解とは決めつけない）
+
+
+def _portfolio_sets(m):
+    top = m["ranked"]
+    return {"umaren": _pairs(top[:3]), "tansho": [(u,) for u in top[:2]], "wide": _pairs(top[:3]), "fuku3": _trios(top[:3])}
+
+
+def s_portfolio(ctx, m):
+    sets, out = _portfolio_sets(m), []
+    for kind, share in PORTFOLIO_SHARE:
+        amt = split_budget({n: ctx["p"][n[0]] if kind == "tansho" else 1.0 for n in sets[kind]}, int(BUDGET * share))
+        out += [Ticket(kind, n, a) for n, a in amt.items()]
+    return out
+
+
+def s_odds_link(ctx, m):
+    """オッズ連動型: ポートフォリオと同じ券種配分・買い目で、各券種内を推定オッズの逆数に比例（的中時の払戻を揃える）。"""
+    sets, out = _portfolio_sets(m), []
+    for kind, share in PORTFOLIO_SHARE:
+        amt = split_budget({n: 1.0 / ctx["est"][kind][n] for n in sets[kind]}, int(BUDGET * share))
+        out += [Ticket(kind, n, a) for n, a in amt.items()]
+    return out
+
+
+def _all_candidates(ctx, m, kinds=("tansho", "umaren", "wide", "fuku3")):
+    top = m["ranked"][:5]
+    pool = {"tansho": [(u,) for u in top], "umaren": _pairs(top), "wide": _pairs(top), "fuku3": _trios(top)}
+    out = []
+    for kind in kinds:
+        for n in pool[kind]:
+            pm, mk = ctx["tp"][kind][n], ctx["mp"][kind][n]
+            out.append({"type": kind, "numbers": n, "p": pm, "odds": ctx["est"][kind][n], "ev": pm / mk * (1 - _T[kind])})
+    return out
+
+
+_T = {"tansho": 0.20, "fukusho": 0.20, "umaren": 0.225, "wide": 0.225, "fuku3": 0.25}
+
+
+def make_ev_select(theta: float, method: str = "ev_prop", max_tickets: int = 8):
+    def s(ctx, m):
+        cands = _all_candidates(ctx, m)
+        picked = sorted([c for c in cands if c["ev"] >= theta], key=lambda c: (-c["ev"], c["type"], c["numbers"]))[:max_tickets]
+        fallback = not picked  # 閾値を満たす買い目が無くても見送らない: EV 上位3点を購入し、フラグを残す
+        if fallback:
+            picked = sorted(cands, key=lambda c: (-c["ev"], c["type"], c["numbers"]))[:3]
+        ctx.setdefault("_flags", {})["ev_fallback"] = fallback
+        return allocate(picked, method)
+    return s
+
+
+def make_alloc(method: str):
+    """配分方式の比較: 同じ候補（ポートフォリオの買い目）に、方式だけを変えて配分する。"""
+    def s(ctx, m):
+        sets = _portfolio_sets(m)
+        cands = []
+        for kind, _ in PORTFOLIO_SHARE:
+            for n in sets[kind]:
+                cands.append({"type": kind, "numbers": n, "p": ctx["tp"][kind][n], "odds": ctx["est"][kind][n]})
+        return allocate(cands, method, bankroll=ctx.get("bankroll", 1_000_000.0))
+    return s
+
+
+REGISTRY = {
+    "V1": (s_v1, "現行方式（◎依存）"),
+    "UMAREN_BOX4": (s_umaren_box4, "馬連BOX（上位4頭・6点）"),
+    "WIDE_BOX4": (s_wide_box4, "ワイドBOX（上位4頭・6点）"),
+    "TRIO_BOX5": (s_trio_box5, "三連複BOX（上位5頭・10点）"),
+    "WIN_SPLIT3": (s_win_split3, "単勝分散（上位3頭、確率比例）"),
+    "PORTFOLIO": (s_portfolio, "複合 馬連50/単勝30/ワイド15/三連複5（初期比較仮説）"),
+    "ODDS_LINK": (s_odds_link, "オッズ連動（ポートフォリオ＋推定オッズ逆比例）"),
+}
+for _theta in (1.00, 1.05, 1.10, 1.20):
+    REGISTRY[f"EV_{int(round(_theta * 100))}"] = (make_ev_select(_theta), f"期待値選別 EV≥{_theta:.2f}（無ければEV上位3点・見送り不可）")
+for _m in ("equal", "tilted", "dutching", "ev_prop", "kelly_full", "kelly_half", "kelly_quarter"):
+    REGISTRY[f"ALLOC_{_m}"] = (make_alloc(_m), f"資金配分比較: {_m}（ポートフォリオの買い目）")
+
+
+def build(name: str, ctx: dict, m: dict) -> list[Ticket]:
+    return normalize(REGISTRY[name][0](ctx, m))
+
+
+def selftest() -> None:
+    try:
+        from betting.probability import calibrate, estimated_odds, ticket_probs, win_probs
+    except ImportError:
+        from probability import calibrate, estimated_odds, ticket_probs, win_probs
+    odds = {1: 2.5, 2: 4.0, 3: 6.0, 4: 9.0, 5: 14.0, 6: 25.0, 7: 40.0}
+    q = win_probs(odds)
+    p = calibrate(q, 0.9)
+    ctx = {"p": p, "tp": ticket_probs(p, 0.9), "mp": ticket_probs(q), "est": estimated_odds(ticket_probs(q))}
+    m = marks_from_probs(p)
+    assert m["by_mark"]["◎"] == 1 and m["ranked"][:5] == [1, 2, 3, 4, 5]
+    for name in REGISTRY:
+        t = build(name, ctx, m)
+        total = sum(x.amount for x in t)
+        assert 0 < total <= BUDGET and all(x.amount % 100 == 0 for x in t), (name, total)
+        assert len({x.key() for x in t}) == len(t), f"{name}: 重複した買い目"
+    # ◎依存: V1 は全買い目が◎を含む。他戦略は◎を含まない買い目を持つ
+    v1 = build("V1", ctx, m)
+    assert all(1 in x.numbers for x in v1), "V1 は全買い目が◎依存"
+    assert any(1 not in x.numbers for x in build("UMAREN_BOX4", ctx, m)), "BOX は◎に依存しない"
+    assert any(1 not in x.numbers for x in build("TRIO_BOX5", ctx, m))
+    # ポートフォリオの券種別配分が 50/30/15/5 に近い
+    port = build("PORTFOLIO", ctx, m)
+    share = {}
+    for x in port:
+        share[x.type] = share.get(x.type, 0) + x.amount
+    assert share == {"umaren": 5000, "tansho": 3000, "wide": 1500, "fuku3": 500}, share
+    # 期待値選別: 閾値を満たす買い目が無くても見送らない（フォールバックのフラグ）
+    ctx2 = dict(ctx, _flags={})
+    build("EV_120", ctx2, m)
+    assert "ev_fallback" in ctx2["_flags"]
+    ctx_flat = {"p": p, "tp": ctx["tp"], "mp": ctx["tp"], "est": ctx["est"]}  # 市場=モデルなら EV<1（控除率分）
+    ctx_flat["_flags"] = {}
+    assert sum(x.amount for x in build("EV_100", ctx_flat, m)) > 0 and ctx_flat["_flags"]["ev_fallback"] is True
+    try:
+        marks_from_probs({1: 0.5, 2: 0.5})
+        raise AssertionError("4頭以下で印が付いた")
+    except ValueError:
+        pass
+    print(f"strategies.py 自己テストOK（{len(REGISTRY)}戦略: 予算・100円単位・重複なし・見送り不可・◎依存・ポートフォリオ配分・EVフォールバック）")
+
+
+if __name__ == "__main__":
+    selftest()

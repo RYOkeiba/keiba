@@ -9,6 +9,7 @@ import PicksTab from "./tabs/PicksTab";
 import ResultsTab from "./tabs/ResultsTab";
 import BankrollTab from "./tabs/BankrollTab";
 import EvolutionTab from "./tabs/EvolutionTab";
+import StrategyTab from "./tabs/StrategyTab";
 
 export default function App() {
   const { data, error } = useDashboardData();
@@ -45,6 +46,7 @@ export default function App() {
       {tab === "picks" && <PicksTab races={data.picks} onOpenRace={setOpenRace} now={now} />}
       {tab === "results" && <ResultsTab races={data.results} onOpenRace={setOpenRace} now={now} />}
       {tab === "bankroll" && <BankrollTab bankroll={data.bankroll} races={data.results} />}
+      {tab === "strategy" && <StrategyTab />}
       {tab === "evolution" && <EvolutionTab evolution={data.evolution} alphaFactory={data.alpha_factory} />}
 
       <BottomNav active={tab} onChange={setTab} />
