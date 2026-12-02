@@ -438,3 +438,11 @@ TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 境界: 契約・課金が要る情報源（JRA-VAN 等）と規約判断が要る取得経路（H-TRAJ の JRA 公式オッズ反復取得等）の採用は持ち主判断（L5）。公開情報の範囲の考察・検証・採否は自律。
 - 背景: 2026-12-01 精査の診断「情報の同質性（市場と同じ情報のみ）がボトルネック」。
 - 実装: 未着手。設計報告と参謀確認の後。重い実装は 2026-12-07 以降。
+
+task=T-025 scope=終了条件の台帳照合 claim=cx src=experiments.jsonl,backtest_runs.jsonl,completion-criteria.md
+
+task=T-025 status=in_review owner=cx reviewer=Muse 終了条件=立証未 探索台帳=事前登録3・結果記入0 run1=2候補×5窓整合 最終評価=未 audit=coordination/audit/T-025-stop-evidence-20261202.md
+
+task=T-025 claim=cx scope=SKIPPED_NO_CACHEの停止条件への影響 src=.github/workflows/alpha_factory.yml
+
+task=T-025 scope=skip照合 合成=3回 完了バッチ=1→1 連続ゼロ=1→1 artifact数で停止判定=棄却 src=coordination/audit/T-025-stop-evidence-20261202.md reviewer=Muse
