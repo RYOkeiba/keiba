@@ -72,6 +72,17 @@ def adjudicate(results):
     return results
 
 
+PROMOTION_MIN_UNIQUE_RACES = 100  # 昇格用の下限（記録用 MIN_RACES=30 とは別）
+
+
+def promotion_gate(n_unique_races, p_holm):
+    """昇格判定（P0-4）: ユニークレース ≥ 100 AND Holm 補正後 p ≤ ALPHA の両方が必要（AND）。
+    どちらか一方でも満たさなければ不合格。p_holm が無い（None）場合も不合格。"""
+    if n_unique_races is None or n_unique_races < PROMOTION_MIN_UNIQUE_RACES:
+        return False
+    return p_holm is not None and p_holm <= ALPHA
+
+
 def advance(state, survivors):
     streak = int(state.get("zero_streak", 0)) + 1 if not survivors else 0
     completed = int(state.get("completed_batches", 0)) + 1
@@ -94,6 +105,11 @@ def selftest():
         s = advance(s, 0)
     assert s["DATA_EXHAUSTED"]
     assert advance({"zero_streak": 2, "completed_batches": 2}, 1)["zero_streak"] == 0
+    # P0-4: AND ゲートの受理/棄却（100未満は有意でも不合格、100以上でも Holm 非有意は不合格）
+    assert promotion_gate(99, 0.0) is False, "100未満は有意でも棄却"
+    assert promotion_gate(100, ALPHA * 2) is False, "Holm非有意は100以上でも棄却"
+    assert promotion_gate(100, ALPHA) is True, "境界（100かつ p=ALPHA）は受理"
+    assert promotion_gate(500, None) is False, "p 値なしは棄却"
     print("guillotine selftest PASS")
 
 

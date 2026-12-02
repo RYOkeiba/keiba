@@ -410,6 +410,21 @@ TASK=T-026-V10 ACT=diff-review st=gate維持
 TASK=GEMINI-RECOVERY ACT=inventory st=未回収確認
 - 収集箱Doc（競馬AI 収集箱 Inbox、75段落、更新12/2 11:22 JST）とmain台帳77件を確認。馬体/パドック・クラス/斤量・喪失オッズ軌跡の独立成果、及び市場効率性Deep Research原文は確認できず。関連語の散発言及、Gemini通常検索版の仮説、H-TRAJ設計は存在するが回収済とは扱わない。参謀/Geminiへ原文・出所・反証条件の収集箱追記を依頼。別アカウント/別チャット内の存在は未確認。
 - 今回の変更はBOARD追記のみ。凍結対象・本番・評価基準・権限変更なし。実データ収集/学習なし。
+TASK=T-026-P0 ACT=push-approval st=承認記録（commit 2f623fa）
+- 判断者: 補佐（指揮官）。根拠: 持ち主の全面委任（2026-12-03 00:14）。対象 commit: 2f623fa（cc-p0）。
+- 差分概要（eaace59..2f623fa, 4ファイル +87/-9）:
+  - guillotine.py: promotion_gate（AND: ユニークレース≥100 かつ p_holm≤ALPHA）追加。既存の閾値は未変更。
+  - backtest_batch.py: 窓ごとの Holm 補正（guillotine.holm）を evaluate_batch に接続、p_holm 付与。LOCKBOX_START_PRODUCTION=2026-12-06 の拒否検査、fit は訓練側のみの検査を追加。
+  - isolated_predictor.py: 既定の network を True→False（unshare -n で遮断）。
+  - t001_contract.py: primary_comparison に p_one_sided と差分を追加。
+- 期待値・基準値の変更の確認: 削除行 9 行を全件確認した。MIN_BETS/MIN_RACES/ALPHA/ci・trimmed 基準・期待ハッシュ・既存 assert の期待値はいずれも未変更。削除行の内訳は次の 4 種のみ。
+  (1) window_stats の行整形と p_holm の追加（集計の追加）。
+  (2) 既定 network の変更（コード修正。基準値ではない）。
+  (3) selftest の通常実行呼び出しに network=True を明示（テストの前提の明示化。期待値は1.0のまま）。
+  (4) 遮断検査の「省略して print」分岐を、unshare がある環境では必ず assert する分岐に置換（検査の強化）。
+- 結論: 基準値の書き換えは無し。コード修正と基準値変更の分離は不要と判断。差し戻しなし。
+- 残件（P0）: P0-1 間接経路の摂動プローブ未完、P0-2 本番実行マニフェスト未作成、P0-4 判定経路への接続未完。全件着弾まで再監査は発注しない。
+- 本承認の記録先: 台帳（experiments.jsonl は仮説台帳のため対象外）の代わりに本 BOARD に記録。
 
 ## 2026-12-02 区切り記録（週間使用量 87%・12/7 リセット）— Claude Code
 - 完了（軽い確認・記録）: Issue #89 訂正（PR #144）。12/4 自動再開 trig_017sj… を確認（有効、次回 12/4 00:00 UTC = 09:00 JST）。
