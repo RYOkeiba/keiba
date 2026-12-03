@@ -8,6 +8,7 @@ import TimelineTab from "./tabs/TimelineTab";
 import PicksTab from "./tabs/PicksTab";
 import ResultsTab from "./tabs/ResultsTab";
 import BankrollTab from "./tabs/BankrollTab";
+import StreamTotals from "./components/StreamTotals";
 import EvolutionTab from "./tabs/EvolutionTab";
 import StrategyTab from "./tabs/StrategyTab";
 import OpsTab from "./tabs/OpsTab";
@@ -46,6 +47,7 @@ export default function App() {
       )}
       {tab === "picks" && <PicksTab races={data.picks} onOpenRace={setOpenRace} now={now} />}
       {tab === "results" && <ResultsTab races={data.results} onOpenRace={setOpenRace} now={now} />}
+      {tab === "bankroll" && <StreamTotals streams={data.streams} localScheduled={allRaces.some((r) => r.stream_id === "LOCAL")} />}
       {tab === "bankroll" && <BankrollTab bankroll={data.bankroll} races={data.results.filter((r) => (r.stream_id ?? "JRA") === "JRA")} />}
       {tab === "strategy" && <StrategyTab />}
       {tab === "ops" && <OpsTab />}
