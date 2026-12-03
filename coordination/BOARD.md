@@ -715,3 +715,5 @@ task=T-026 claim=cx scope=更新SHA回帰 src=4ef280eecd2f4ffbe0696f88a1c9ab9d1a
 task=T-026 target=PR191@4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c mode=selftest 合成95件=予測130不変/未来時刻拒否/再ハッシュ拒否/Lockbox重複拒否/Holm6値一致/成功2失敗2台帳再現 旧自由記述前提=拒否 旧小効果fixture+四半期宣言=全クラスタ同符号で判定不能 新強効果fixture=99件p_holm3.56999e-7昇格false/100件p_holm3.35122e-7昇格true 再現=T-026-pr191-probe.py,T-026-pr191-quarter.py 実データ=0 本番経路=未検証 reviewer=Muse,cc
 
 task=T-026 claim=cx src=PR191@e537eb6 CI確認=PR194@cea1cc5 pull_request runs=0 PR191=4成功 merge=保留
+
+task=T-026 target=PR191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b mode=selftest 予測不変=各130 未来時刻・再ハッシュ・Lockbox重複=拒否 Holm=6/6 台帳=正常2/途中失敗2再現 昇格=99件false/100件true 検証範囲=既存独立合成probe/quarter 本番隔離・実データ=未判定 reviewer=Muse,cc
