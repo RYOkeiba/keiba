@@ -709,3 +709,5 @@ task=T-026 src=PR191@98bd6c0a929b6a1eb5a86d9b983f9f43f4d38349 mode=selftest fixt
 task=T-026 claim=cx scope=99/100昇格境界 src=PR191@98bd6c0
 
 task=T-026 src=PR191@98bd6c0 mode=selftest scope=1仮説×1窓 合成99件=昇格false/CI上限-0.128813 合成100件=昇格true/CI上限-0.129188 p_holm両方=0.000499750125 前提=暦月クラスタ・合成損失差 参照=coordination/audit/T-026-pr191-promotion.py 実データ=0 本番隔離=未検証 reviewer=Muse,cc
+
+task=T-026 claim=cx scope=更新SHA回帰 src=4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c
