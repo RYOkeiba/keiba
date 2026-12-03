@@ -123,8 +123,7 @@
           6
         ],
         "values": {}
-      },
-      "lock_verification": "unverified_timing"
+      }
     },
     {
       "stream_id": "LOCAL",
@@ -232,8 +231,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -370,8 +368,7 @@
         "values": {
           "wide:11-13": 6.1
         }
-      },
-      "lock_verification": "unverified_timing"
+      }
     },
     {
       "stream_id": "LOCAL",
@@ -508,8 +505,7 @@
         "values": {
           "wide:3-7": 2.5
         }
-      },
-      "lock_verification": "unverified_timing"
+      }
     },
     {
       "stream_id": "LOCAL",
@@ -622,8 +618,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -746,8 +741,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -850,8 +844,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -954,8 +947,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -1078,8 +1070,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -1167,8 +1158,7 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）",
-      "lock_verification": "unverified_timing"
+      "notes": "経路検証ベースライン（モデル未実装）"
     },
     {
       "stream_id": "LOCAL",
@@ -1361,6 +1351,129 @@
       ],
       "provisional": true,
       "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）。印と買い目は19:35のロックで記録される。"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-12r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:30:00",
+      "basho": "園田",
+      "race_number": 12,
+      "race_name": "カンツバキ賞Ｃ１ ３歳以上特別",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "リオンセーラス",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ジーティーマジカル",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "テイケイウル",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "グディカンワル",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "クリノチャンプ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ドゥラルーナ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ワンボイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "レイナボニータ",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ストリートクイーン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "サマーパーク",
+          "mark": "★"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "シークレットロゴ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "マーゴットクリュグ",
+          "mark": "○"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T16:15:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              12
+            ],
+            "amount": 3000,
+            "label": "ワイド 9-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              9
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              10
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              12
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）"
     }
   ]
 }
