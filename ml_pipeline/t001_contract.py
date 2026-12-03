@@ -97,21 +97,25 @@ def primary_comparison(races: list[RaceInput]) -> dict:
     cm = np.array([grp_sum[g] / grp_cnt[g] for g in groups], dtype=float)  # 独立単位の平均（各々 [-LOSS_MAX, LOSS_MAX]）
     G = len(groups)
     mean = float(sum(grp_sum.values()) / n)
+    # 検定の推定対象をゲートの平均（レース均等）に合わせる（第6ラウンド FAIL1）。
+    # 重み w_g = n_g / n の加重平均 Σ w_g·cm_g は、レース均等の平均 Σd/n と厳密に一致する。
+    # Hoeffding の分散項は Σ w_g² で決まるので、有効独立単位数 n_eff = 1/Σw² を使う（重みが均等なら G）。
+    w = np.array([grp_cnt[g] for g in groups], dtype=float) / n
+    mean_w = float(np.dot(w, cm))
+    n_eff = 1.0 / float(np.dot(w, w))
     reason = None
     if G < MIN_CLUSTERS:
         reason = f"clusters<{MIN_CLUSTERS}"
     elif np.all(cm > 0) or np.all(cm < 0):
         reason = "common sign across all clusters (shared shock suspected)"
     if reason is None and mean < 0:
-        # 独立単位の平均で評価（各単位の平均は同じ有界区間に入る）
-        m_units = float(cm.mean())
-        p_h = float(math.exp(-2.0 * G * m_units * m_units / (DIFF_RANGE ** 2)))
-        half = DIFF_RANGE * math.sqrt(math.log(1.0 / CONF) / (2.0 * G))
-        ci_high = m_units + half
-        ci_low = m_units - half
+        p_h = float(math.exp(-2.0 * n_eff * mean_w * mean_w / (DIFF_RANGE ** 2)))
+        half = DIFF_RANGE * math.sqrt(math.log(1.0 / CONF) / (2.0 * n_eff))
+        ci_high = mean_w + half
+        ci_low = mean_w - half
     else:
         p_h = 1.0
-        half = DIFF_RANGE * math.sqrt(math.log(1.0 / CONF) / (2.0 * max(G, 1)))
+        half = DIFF_RANGE * math.sqrt(math.log(1.0 / CONF) / (2.0 * n_eff))
         ci_low, ci_high = mean - half, mean + half
         if reason is None:
             reason = "no evidence of negative mean"
@@ -218,6 +222,77 @@ def _fake_race(i: int, diff: float, day: int | None = None) -> RaceInput:
     return RaceInput(f"f{i:04d}", 1, model, market, [base_day - timedelta(hours=1)], base_day)
 
 
+def _race_with_diff(i: int, d: float, day: datetime) -> RaceInput:
+    """モデル−市場の損失差がちょうど d になる1レース（勝者は馬番1）。両損失とも [0, LOSS_MAX] に収まる。"""
+    if d >= 0:
+        loss_k, loss_m = 0.5, 0.5 + d
+    else:
+        loss_m, loss_k = 0.5, 0.5 - d
+    assert 0.0 <= loss_m <= LOSS_MAX and 0.0 <= loss_k <= LOSS_MAX, d
+    p_m, p_k = math.exp(-loss_m), math.exp(-loss_k)
+    return RaceInput(f"d{i:06d}", 1, {1: p_m, 2: 1 - p_m}, {1: p_k, 2: 1 - p_k},
+                     [day - timedelta(hours=1)], day)
+
+
+def _selftest_counterexample_fail1() -> None:
+    """第5ラウンド監査の反例（FAIL1）の回帰テスト。
+    構成: 同一四半期に 300 レース（平均 ≈ 0、わずかに負）＋ 別々の四半期 11 件（各 1 レース、d = -6）。
+    レース均等の平均は負（ゲートの平均条件は通る）、四半期均等の平均は大きく負（旧検定は有意）。
+    新検定は推定対象をレース均等に合わせるので、昇格 False にならなければならない。"""
+    base = datetime(2026, 1, 1, 12, 0)
+    big_c = 11 * 6.0 / 300.0  # 300 レースの平均がほぼ 0 になる値（0.22）
+    races: list[RaceInput] = []
+    for j in range(300):
+        d = big_c - 0.001 if j == 0 else big_c  # 合計を わずかに負にする（平均 < 0 を満たす）
+        races.append(_race_with_diff(j, d, base + timedelta(minutes=j)))
+    for k in range(11):
+        races.append(_race_with_diff(1000 + k, -6.0, datetime(2026, 4, 1, 12, 0) + timedelta(days=91 * k)))
+    res = primary_comparison(races)
+    # 旧方式の再現（四半期均等の平均と G で検定）。比較のためだけに計算する
+    groups: dict = {}
+    for r in races:
+        day = r.cutoff
+        dd = _clipped_loss(r.model_probs, r.winner) - _clipped_loss(r.market_probs, r.winner)
+        groups.setdefault((day.year, (day.month - 1) // 3 + 1), []).append(dd)
+    cm = np.array([float(np.mean(v)) for _, v in sorted(groups.items())])
+    m_units = float(cm.mean())
+    old_p = math.exp(-2.0 * len(cm) * m_units * m_units / (DIFF_RANGE ** 2))
+    print(f"FAIL1-COUNTEREXAMPLE: race_mean={res['mean_diff_model_minus_market']:.6f} "
+          f"new_p={res['p_one_sided']:.4f} new_satisfied={res['satisfied']} old_p(reproduced)={old_p:.4f} "
+          f"n_clusters={res['n_clusters']}")
+    assert res["mean_diff_model_minus_market"] < 0, "反例の前提（レース均等の平均 < 0）が崩れている"
+    assert old_p <= CONF, "旧方式で有意になる反例の前提が崩れている（回帰テストとして無効）"
+    assert not res["satisfied"], "第5ラウンド FAIL1 の反例で昇格した（修正が効いていない）"
+    assert res["p_one_sided"] > CONF, res
+
+
+def _measure_persistent_shock_fail2(rng) -> None:
+    """FAIL2 の実測（判定は持ち主）: 2年（8四半期）持続のショックがある帰無（期待値 0）での誤昇格率。
+    近似の生成過程: 3年 = 12 四半期。8四半期ブロックごとの共通ショック（sd 0.3）＋四半期ごとの雑音（sd 0.5）、
+    期待値 0。誤昇格 = 現行ゲート（平均 < 0 かつ CI 上限 < 0 かつ p ≤ CONF）を通る割合。
+    この率が CONF を超えても、ここでは基準を変えない（独立単位の再定義は基準値に触れるため持ち主判断）。"""
+    trials = 600
+    rates = {}
+    for scale in (0.5, 1.0, 2.0, 3.0, 4.0):
+        false_pass = 0
+        for _ in range(trials):
+            shock_a, shock_b = rng.normal(0, scale), rng.normal(0, scale)
+            races = []
+            for q in range(12):
+                y = (shock_a if q < 8 else shock_b) + rng.normal(0, 0.5)
+                y = float(np.clip(y, -(LOSS_MAX - 0.5), LOSS_MAX - 0.5))  # 両損失が [0, LOSS_MAX] に収まる範囲
+                day = datetime(2026 + q // 4, 1 + 3 * (q % 4), 15, 12, 0)
+                races.append(_race_with_diff(q, y, day))
+            if primary_comparison(races)["satisfied"]:
+                false_pass += 1
+        rates[scale] = false_pass / trials
+    worst = max(rates.values())
+    print("FAIL2-MEASURE: persistent 2-year-block shock null (12 quarters, E=0), false_promotion_rate by shock sd: "
+          + ", ".join(f"{s}:{r:.4f}" for s, r in rates.items())
+          + f" (trials={trials}/scale, CONF={CONF}) -> worst={worst:.4f} "
+          + ("ABOVE alpha: unit redefinition is owner decision" if worst > CONF else "within alpha"))
+
+
 def selftest() -> None:
     _selftest_pvalue()
     rng = np.random.default_rng(1)
@@ -252,6 +327,9 @@ def selftest() -> None:
         raise AssertionError("cutoff後の入力が検出されなかった")
     except ValueError as exc:
         assert "漏れ" in str(exc)
+
+    _selftest_counterexample_fail1()
+    _measure_persistent_shock_fail2(rng)
 
     print(f"t001_contract.py 自己テストOK(良いモデル: 判定保留 {not good['satisfied']}, 同等: {same['satisfied']}, "
           f"漏れ検出・ホェフディング検定)")

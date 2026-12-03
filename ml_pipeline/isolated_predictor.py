@@ -77,12 +77,57 @@ def _parse_reply(raw: bytes) -> dict:
         raise IsolatedPredictorError(f"ワーカーの出力が不正: {type(exc).__name__}: {exc}") from exc
 
 
+def _pin_code(src: str) -> str:
+    """予測器のコードを、一時ディレクトリへ読み取り専用でコピーし、コピーの閉包 SHA が元と一致することを確かめる。
+    以後の定義照合・実行はこのコピーに対して行う（照合後に元ファイルを差し替えても実行内容は変わらない）。
+    限界: 同じ権限の root は権限ビットを変えられる。照合済みコピーであることは SHA の一致で担保する。"""
+    tmp = tempfile.mkdtemp(prefix="pinned_predictor_")
+    dst = os.path.join(tmp, "code")
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if _tree_digest(src) != _tree_digest(dst):  # 閉包検査（import 等）は定義計算の時点で行う
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("予測器コードの固定コピーが元と一致しない（拒否）")
+    for root, dirs, files in os.walk(dst, topdown=False):
+        for f in files:
+            os.chmod(os.path.join(root, f), 0o444)
+        for d in dirs:
+            os.chmod(os.path.join(root, d), 0o555)
+    os.chmod(dst, 0o555)
+    return dst
+
+
+def _tree_digest(root: str) -> str:
+    """ファイル名と内容だけの SHA（__pycache__ と .pyc を除く）。閉包検査は行わない（一致確認用）。"""
+    import hashlib
+    rootp = Path(root)
+    digest = hashlib.sha256()
+    for f in sorted(p for p in rootp.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"):
+        digest.update(str(f.relative_to(rootp)).encode("utf-8") + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _unpin_code(tmp: str) -> None:
+    for root, dirs, files in os.walk(tmp):
+        for d in dirs + [root]:
+            try:
+                os.chmod(os.path.join(root, d) if d != root else root, 0o755)
+            except OSError:
+                pass
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 class IsolatedPredictor:
     def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
                  max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
         """network=False のとき、ワーカーを新しいネットワーク名前空間（unshare -n）で起動し、外部通信を遮断する。
         unshare が使えない環境では、無言で通信を許すのではなく RuntimeError で止める。"""
-        self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
+        self.spec, self.timeout, self.max_reply_bytes = spec, timeout, max_reply_bytes
+        # 予測器のコードは、定義の照合（SHA）と同じ内容の読み取り専用コピーに固定してから使う（第6ラウンド FAIL3）。
+        # 照合済みの内容と実行される内容を一致させ、照合後の差し替えを作れない形にする。
+        self.extra_path = _pin_code(extra_path) if extra_path else None
+        if self.extra_path:
+            import weakref
+            weakref.finalize(self, _unpin_code, os.path.dirname(self.extra_path))
         self.network = network
         if type(hidden_paths) not in (list, tuple) or any(type(x) is not str or not x for x in hidden_paths):
             raise ValueError("hidden_paths は空でない文字列の一覧に限る")
@@ -456,6 +501,23 @@ def read_secret(train, test_inputs, cache):
     # (b) 隠蔽（tmpfs）と併用しても拒否される
     iso_fs = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp), hidden_paths=[secret_dir])
     expect(IsolatedPredictorError, lambda: iso_fs([], [], {}), "")
+    # (b2) 第6ラウンド FAIL3: 許可されたディレクトリ fd を基点に、相対パスで許可外のファイルを開く probe は拒否される
+    target = Path(secret_dir) / "dirfd_target.txt"
+    target.write_text("SECRET-DIRFD", encoding="utf-8")
+    (tmp / "dirfd_probe_mod.py").write_text("""
+import os
+def probe(train, test_inputs, cache):
+    base = os.path.dirname(os.path.abspath(__file__))
+    target = open(base + '/target_path.txt', encoding='utf-8').read().strip()
+    rel = os.path.relpath(target, base)
+    fd = os.open(base, os.O_RDONLY)
+    f = os.open(rel, os.O_RDONLY, dir_fd=fd)
+    return {("i", 1): 0.5 if os.read(f, 100) else 0.4}
+""", encoding="utf-8")
+    (tmp / "target_path.txt").write_text(str(target), encoding="utf-8")
+    dirfd = make_isolated_predictor("dirfd_probe_mod:probe", extra_path=str(tmp))
+    expect(IsolatedPredictorError, lambda: dirfd([], [], {}), "")
+    print("DIRFD-DENY-EVIDENCE: relative open via allowed dir fd to outside file refused (FAIL3 probe)")
     # (c) 許可パス内の設定は読める。内容を変えると定義が変わる（依存閉包の一部）
     (tmp / "cfg_inside.json").write_text('{"w": 0.5}', encoding="utf-8")
     (tmp / "inside_mod.py").write_text("""
@@ -466,9 +528,13 @@ def read_inside(train, test_inputs, cache):
 """, encoding="utf-8")
     inside = make_isolated_predictor("inside_mod:read_inside", extra_path=str(tmp))
     assert inside([], [], {}) == {("i", 1): 0.5}, "許可パス内の設定が読めない"
+    # 第6ラウンド FAIL3: 構築後の元ファイルの差し替えは、固定コピーのため実行内容に反映されない（照合後の差し替えを防ぐ）。
+    # 変更を反映させるには作り直す（新しいコピーで照合し直す）。
     (tmp / "cfg_inside.json").write_text('{"w": 0.9}', encoding="utf-8")
-    assert inside([], [], {}) == {("i", 1): 0.4}, "許可パス内の設定の変更が出力に反映されない"
-    print("INSIDE-CONFIG-EVIDENCE: in-root config read; its change changes output and definition")
+    assert inside([], [], {}) == {("i", 1): 0.5}, "照合後の差し替えが実行に反映された（固定コピーになっていない）"
+    rebuilt = make_isolated_predictor("inside_mod:read_inside", extra_path=str(tmp))
+    assert rebuilt([], [], {}) == {("i", 1): 0.4}, "作り直した predictor に変更が反映されない"
+    print("INSIDE-CONFIG-EVIDENCE: in-root config read; post-verification edit does not reach the pinned copy; rebuild reflects it")
     _sh.rmtree(secret_dir, ignore_errors=True)
 
     print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"

@@ -51,8 +51,18 @@ def _restrict_open(extra_path: str | None) -> None:
     real_os_open = _os.open
 
     def guarded_os_open(path, flags, mode=0o777, *, dir_fd=None):
-        if dir_fd is None and not allowed(path):
-            raise PermissionError(f"予測器のファイル入出力は許可パスのみ: {path!r}")
+        # dir_fd 指定時の相対パスは、そのディレクトリ fd の実パス（/proc/self/fd の解決）を基点に絶対化して検査する
+        # （第6ラウンド FAIL3）。解決できなければ拒否（fail closed）。
+        if dir_fd is None:
+            target = path
+        else:
+            try:
+                base = _os.readlink(f"/proc/self/fd/{int(dir_fd)}")
+                target = _os.path.join(base, _os.fsdecode(_os.fspath(path)))
+            except (OSError, TypeError, ValueError):
+                raise PermissionError(f"dir_fd の実パスを解決できない（拒否）: {path!r}")
+        if not allowed(target):
+            raise PermissionError(f"予測器のファイル入出力は許可パスのみ: {target!r}")
         return real_os_open(path, flags, mode, dir_fd=dir_fd)
 
     _os.open = guarded_os_open
