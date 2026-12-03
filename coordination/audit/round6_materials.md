@@ -1,47 +1,64 @@
-# T-026 第6ラウンド 再監査の材料（対象 head 固定）
+# T-026 第6ラウンド独立再監査材料
 
-- 対象 head: **44ef99ef7de0e4240ba25a7542ffebd81003facb**（ブランチ fix-stat-holm、PR #191）
-- 再監査の発注: 補佐が行う。本書は材料のみ。
-- ゲート状態: BLOCKED 維持。仮説採否・本番昇格の禁止は継続。本番 manifest は 377b7dd のコード版のまま据え置き（BOARD 記録済み）。
+## 対象の固定
 
-## 修正の対象と状態
+- PR: #191（RYOkeiba/keiba、ブランチ `fix-stat-holm`）
+- 監査対象 head: **3446fd65d21c9335868f3d476bf66eb79eb9faee**（現在のPR head）
+- コード修正コミット: **44ef99ef7de0e4240ba25a7542ffebd81003facb**
+- head 3446fd6 は監査資料へのCI再発火注記だけを追加したコミット。コード判定は44ef99eを含む対象head 3446fd6で確認し、資料差分も併せてレビューする。
+- 監査開始時にPR headを再確認し、SHAが変わっていればこの指定を無効として再固定する。
+- ゲートは BLOCKED。仮説採否・本番昇格は禁止。#191は独立監査PASSまでマージHOLD。本番manifestはコード版377b7ddのまま据え置く。
 
-| 件 | 状態 | 内容 | 証拠 |
-|---|---|---|---|
-| FAIL1 推定対象の不一致 | 修正済み | 検定の平均をレース均等に合わせ、分散は有効独立単位数 n_eff = 1/Σw²。ゲートの定義は未変更 | t001_contract.py の FAIL1-COUNTEREXAMPLE（新 p=1.0、昇格 False。旧式の再現 p=0.0332） |
-| FAIL2 依存の実測検証 | 判断待ち（設計・判断事項へ格下げを求める） | 下記の「FAIL2 の位置づけ」を参照 | BOARD「FAIL2 の位置づけ」節、台帳 numeric_correction |
-| FAIL3 dir_fd バイパス | 修正済み | dir_fd 指定時は /proc/self/fd の実パスを基点に検査。predictor は照合済みの読み取り専用コピーから実行 | isolated_predictor.py の DIRFD-DENY-EVIDENCE。修正前の worker では probe が漏れることを確認済み |
-| FAIL4 評価窓の定義 | 判断待ちで分離（コードは触らない） | 台帳の known_open_decision（FAIL4-FUNCTIONAL） | 台帳 |
+## 依頼する判定
 
-## FAIL2 の位置づけ
+従来の4基準を適用し、グレーはFAILとする。基準ごとにPASS/FAILと証拠を記録し、総合GATE、マージ可否の推奨を明示する。前回PASS項目（過去の反例回帰、Holmの仮説×評価窓の固定・補正）も回帰確認する。
 
-- 7.2754%（298/4096）は仮定ベースの組合せ値で、実測ではない（X~Binom(12,1/2) と「昇格する標本がちょうど X=9,10,11」を仮定）。監査記録は要約のみで、生成スクリプト・各レース値・ブロックサイズ・符号の割当順は保存されていない。
-- 現時点の唯一の実測（本リポジトリの列挙、等大ブロック、X=12 は同符号ガードで拒否）: 昇格は v=6 の X=11 のみ、0.2930%（alpha 1.6667% 以下）。
-- 判定: 未確定。
-- 監査側への求め: (a) 再現可能な DGP と証拠（生成スクリプト・乱数種・ブロックサイズ）の提示、または (b) FAIL2 を設計・判断事項へ格下げ、のどちらか。
-- 残件（持ち主判断）: 依存モデルの宣言と独立単位の定義。CLUSTER_UNIT / MIN_CLUSTERS と統合。
+1. **FAIL 1 — 推定対象の整合**  
+   検定の平均をゲートのレース均等平均に合わせた。四半期グループのレース数を重みにし、n_eff=1/Σw²を用いる。回帰テスト `t001_contract.py` の `FAIL1-COUNTEREXAMPLE` は修正後 p=1.0・昇格False、旧式は p=0.0332 を再現する、と実装側は報告している。監査者は対象headで独立に再実行し、ゲートの定義が変わっていないことも確認する。
 
-## CI の隔離証拠経路
+2. **FAIL 2 — 四半期をまたぐ依存**  
+   歴史的監査DGPの元スクリプト、各レース値、ブロックサイズ、符号割当順は保存されておらず、完全な歴史的DGPは確定不能。298/4096=7.2754%は、X~Binom(12,1/2)かつ昇格集合X={9,10,11}を置いた仮定値で、歴史的DGPでの実測値ではない。  
+   再構成DGP（潜在12符号、各符号を8四半期×5レースに反復、G=96、各レース差 d=S_i·v）については、実装側の完全ゲート列挙が保存されている。v=6.0、alpha=0.05/3、同符号ガード、p_holm=min(1,m·p_raw)、m=1/3/10では昇格するXは9,10,11、220+66+12=298通り、298/4096=7.275390625%。これは再構成条件の下での厳密列挙であり、監査の歴史的誤昇格率を確定しない。v=6.2147ではm=1のみX=8も加わり793/4096=19.3603515625%、m=3または10では298/4096。vとfamilyサイズmは歴史的記録にないため、元generator・配列・引数・ログの提示、またはFAIL2を設計判断事項へ格下げする扱いを監査側に求める。独立単位・依存モデル（CLUSTER_UNIT/MIN_CLUSTERS）は持ち主判断事項として分離済み。
 
-- .github/workflows/regression.yml の T-026 ステップは、ログを t026-evidence.log に保存し、artifact `t026-isolation-evidence` として残す（if: always）。
-- 監査環境（unshare 不可）では隔離の end-to-end が実施できないため、この artifact を証拠とする。
-- 対象 head の CI 結果と artifact の URL は、確定後に本書へ追記する（現時点の check-runs は未開始）。
+   **X別の完全列挙（v=6.0、G=96、m=1/3/10、alpha=1.6667%）**
 
-## 実行済みの selftest（44ef99e 時点のローカル）
+   | X（負符号ブロック数） | 符号列数 C(12,X) | 昇格 |
+   |---:|---:|:---:|
+   | 0 | 1 | いいえ（同符号ガード） |
+   | 1 | 12 | いいえ |
+   | 2 | 66 | いいえ |
+   | 3 | 220 | いいえ |
+   | 4 | 495 | いいえ |
+   | 5 | 792 | いいえ |
+   | 6 | 924 | いいえ |
+   | 7 | 792 | いいえ |
+   | 8 | 495 | いいえ |
+   | 9 | 220 | はい |
+   | 10 | 66 | はい |
+   | 11 | 12 | はい |
+   | 12 | 1 | いいえ（同符号ガード） |
 
-- t001_contract.py --selftest: 通過
-- isolated_predictor.py --selftest: 通過（NETWORK-DENY / FS-DENY / DIRFD-DENY / INSIDE-CONFIG の証拠行）
-- alpha_factory/guillotine.py --selftest: 通過
-- backtest_batch.py --selftest（sudo）: 通過
+   この帰無下の昇格確率は298/4096=7.275390625%で、alphaを上回る。
 
-## 変更範囲の確認
+   以前の0.2930%は別の計算である。旧 `_measure_persistent_shock_fail2` はG=12（1四半期につき1レース）で、`satisfied`のみを判定し、p値・Holmを適用していない。そのため完全ゲートの列挙とは比較できず、今回の完全列挙では superseded とする。
 
-- 凍結パス（methodology/ data/races/ scripts/ ml_pipeline/race_db.py）は origin/main に対して差分 0。
+3. **FAIL 3 — 定義の完全性**  
+   `isolated_worker.py` は dir_fd 指定時に `/proc/self/fd/<fd>` の実パスを解決して許可rootと照合し、解決不能なら拒否する。外部ファイルを相対パスで読むDIRFD probeは拒否される回帰テストがある。predictorはダイジェスト照合・read-only化したコピーから実行する。  
+   INSIDE-CONFIGの期待値変更は監査側へ明示する。変更後は同じpredictorが元ファイルの事後変更を反映しないこと、再構築したpredictorは変更を再照合後に反映することを検証する。期待値変更を含むdiffと、ソース・外部設定変更probeを監査者が直接確認する。
 
-## FAIL2 決着（追記）
-- 監査の再構成 DGP（潜在12ブロック×8四半期×5レース、G=96）の完全ゲート列挙: v=6.0 で昇格は X∈{9,10,11}、298/4096=7.2754%（m=1,3,10 で同じ）。v=6.2147 では m=1 のみ 19.36%、m≥3 で 7.28%。
-- 判定 FAIL は不変。v と Holm の family 数は監査記録に無く、確定できない。
-- 材料: coordination/audit/fail2_settlement.py と fail2_settlement.json（4096 列挙の再現スクリプト）。
+4. **FAIL 4 — 標準窓での機能性**  
+   評価窓や基準値は変更していない。標準3か月窓ではMIN_CLUSTERS=12に届かず昇格経路が成立しない既知の持ち主判断事項として分離する。監査側で基準を変更しない。
 
-## CI 再発火の注記（参謀、2026-12-03）
-- 対象 head の check runs が未発火だったため、コードを変更しない docs のみの追記で CI を再発火させた。監査の対象コードは 44ef99e に固定し、この追記による head の変更は監査対象に含めない。
+## 再現証拠と制約
+
+- 実装側は44ef99e時点で4 selftest（t001_contract、isolated_predictor、guillotine、backtest_batch）を成功と報告している。監査者は対象headから完全checkoutし、全selftestを再実行して個別の終了コードと証拠行を記録する。
+- `.github/workflows/regression.yml` は隔離・統計selftestのログを `t026-evidence.log` に保存し、`t026-isolation-evidence` artifactとして `if: always()` でアップロードする構成。
+- 監査者の環境で `unshare` が許可されない場合、OS隔離E2Eを実施不能と明記し、CIログ/artifactを代替証拠として評価する。CI greenは独立監査PASSの代わりにならない。
+- GitHubで確認した時点では対象headのworkflow runsは0件。CI結果とartifactは未着であり、入手後に追記する。selftestの実装側報告と独立再実行結果を区別する。
+- 凍結パスの差分0は実装側報告。監査者はorigin/mainとの差分を独立に確認する。
+
+## 監査時の運用
+
+- 監査対象は上記SHAに固定する。監査中にPR headが動いた場合、対象を混ぜず新headに対する監査として再固定する。
+- check-runの成功/skipと独立監査PASSを区別する。必須チェックがskip扱いでないことも確認する。
+- 結果は基準別PASS/FAIL、総合GATE、マージ推奨、実施できなかった手順と理由を明記する。
