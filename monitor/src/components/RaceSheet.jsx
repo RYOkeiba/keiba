@@ -1,0 +1,83 @@
+import Stepper from "./Stepper";
+import { getTicketPlan, settleHistory, finishOf } from "../lib/ticketFormat";
+import { formatYen } from "../lib/format";
+
+export default function RaceSheet({ race, onClose }) {
+  if (!race) return null;
+  const plan = getTicketPlan(race);
+  const settlement = settleHistory(race, plan);
+  const finish = finishOf(race);
+  const entries = [...(race.entries ?? [])].sort((a, b) => (a.horse_number ?? 0) - (b.horse_number ?? 0));
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60" onClick={onClose}>
+      <div
+        className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-white/10 bg-navy p-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="num text-[11px] text-slate-400">
+              {race.race_date} {race.basho}
+              {race.race_number ? `${race.race_number}R` : ""} {race.grade ?? ""} {race.surface ?? ""}{race.distance_m ? `${race.distance_m}m` : ""}
+              {race.stream_id === "LOCAL" ? " ・ 地方" : ""}
+            </p>
+            <h2 className="text-lg font-bold">{race.race_name}</h2>
+          </div>
+          <button type="button" aria-label="閉じる" onClick={onClose} className="rounded-full border border-white/15 px-2.5 py-1 text-sm">✕</button>
+        </div>
+
+        <h3 className="mt-4 text-[13px] font-bold text-slate-300">処理履歴</h3>
+        <div className="mt-2"><Stepper steps={race.timeline} /></div>
+
+        <h3 className="mt-4 text-[13px] font-bold text-slate-300">出馬表＆能力ゲージ</h3>
+        {entries.length === 0 ? (
+          <p className="mt-1 text-[12px] text-slate-500">出走馬未着</p>
+        ) : (
+          <table className="mt-1 w-full text-[13px]">
+            <tbody>
+              {entries.map((e) => (
+                <tr key={e.horse_number} className="border-b border-white/5">
+                  <td className="num py-1 pr-2 text-slate-400">{e.horse_number}</td>
+                  <td className="py-1 pr-2 font-bold text-gold">{e.mark ?? ""}</td>
+                  <td className="py-1">{e.horse_name ?? ""}</td>
+                  <td className="py-1 text-right text-[12px] text-slate-400">{e.jockey ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <h3 className="mt-4 text-[13px] font-bold text-slate-300">買い目＆結果</h3>
+        {finish && <p className="num mt-1 text-[12px] text-slate-400">確定着順: {finish.join(" → ")}</p>}
+        {plan.tickets ? (
+          <table className="mt-1 w-full text-[13px]">
+            <tbody>
+              {plan.tickets.map((t, i) => (
+                <tr key={i} className="border-b border-white/5">
+                  <td className="py-1">{t.label ?? t.type}</td>
+                  <td className="num py-1 text-right">{formatYen(t.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="mt-1 text-[12px] text-slate-500">{plan.reason ?? "買い目なし"}</p>
+        )}
+        {typeof settlement.stake === "number" ? (
+          <div className="num mt-2 flex gap-4 text-[13px]">
+            <span>投資 {formatYen(settlement.stake)}</span>
+            <span>払戻 {formatYen(settlement.payout)}</span>
+            <span className={settlement.profit >= 0 ? "text-emerald" : "text-red-400"}>損益 {formatYen(settlement.profit)}</span>
+          </div>
+        ) : (
+          <p className="mt-2 text-[12px] text-slate-500">{settlement.reason ?? ""}</p>
+        )}
+        {race.final_ticket_odds?.source && (
+          <a className="mt-2 inline-block text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">
+            {race.stream_id === "LOCAL" ? "確定払戻（地方）" : "JRA確定払戻"}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
