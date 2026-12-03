@@ -1,1 +1,118 @@
-aW1wb3J0IHsgbGFkZGVyVG90YWxzLCBsYWRkZXJCcmVha2Rvd24gfSBmcm9tICIuL3RpY2tldEZvcm1hdC5qcyI7CgovLyDjgrnjg4jjg6rjg7zjg6DlooPnlYzvvIhJc3N1ZSAjMjAyIC8gSTHvvInjgILntZDlkIjjga/lhajjgaYgKHN0cmVhbV9pZCwgcmFjZV9pZCkg44Gu6KSH5ZCI44Kt44O844Gn6KGM44GG44CCCi8vIOWFpeWKm+ODgeODo+ODjeODq+OBlOOBqOOBq+WHuuaJgOOBruOCueODiOODquODvOODoOOCkuWbuuWumuOBmeOCizoKLy8gLSBKUkEg44OB44Oj44ON44Or77yIZGFzaGJvYXJkX2RhdGEgLyBoaXN0b3JpY2FsX3N1cHBsZW1lbnQgLyBwcm92aXNpb25hbO+8iTogc3RyZWFtX2lkIOOBjOeEoeOBhOihjOOBrwovLyAgIOWHuuaJgOOBjCBKUkEg44Go56K65a6a44GX44Gm44GE44KL44Gf44KBIEpSQSDjgpLoo5zjgYbjgIJKUkEg5Lul5aSW44Gu5piO56S644K/44Kw44Gv5Ye65omA44Go55+b55u+44GZ44KL44Gf44KB6ZqU6Zui44GZ44KL44CCCi8vIC0gTE9DQUwg44OB44Oj44ON44Or77yIbG9jYWxfcmFjZXMuanNvbu+8iTog5piO56S644GV44KM44GfIExPQ0FMIOOBruOBv+WPl+eQhuOBmeOCi+OAguasoOiQveODu0pSQeODu+acquefpeOBr+WFqOOBpumalOmbouOBmeOCiwovLyAgIO+8iOWcsOaWueWFpeWKm+e1jOeUseOBp+S4reWkruOBrue1kOaenOOChOeyvueul+OCkuS4iuabuOOBjeOBp+OBjeOBquOBhOOCiOOBhuOBq+OBmeOCi+OBn+OCge+8ieOAggovLyDpmpTpm6LjgZfjgZ/ooYzjga/ku7bmlbDjgajnkIbnlLHjgpIgZGF0YS5xdWFyYW50aW5lIOOBq+aui+OBl+OAgeOBqeOBrumbhuioiOOBq+OCgua3t+OBnOOBquOBhOOAggpleHBvcnQgY29uc3QgS05PV05fU1RSRUFNUyA9IFsiSlJBIiwgIkxPQ0FMIl07CmV4cG9ydCBjb25zdCBzdHJlYW1LZXkgPSAoc3RyZWFtSWQsIHJhY2VJZCkgPT4gYCR7c3RyZWFtSWR9OiR7cmFjZUlkfWA7CgpmdW5jdGlvbiBub3JtYWxpemVSYWNlcyhyb3dzLCBjaGFubmVsLCBxdWFyYW50aW5lKSB7CiAgY29uc3Qgb3V0ID0gW107CiAgZm9yIChjb25zdCByYWNlIG9mIHJvd3MgPz8gW10pIHsKICAgIGlmICghcmFjZT8ucmFjZV9pZCkgewogICAgICBxdWFyYW50aW5lLnB1c2goeyByYWNlX2lkOiBudWxsLCBzdHJlYW1faWQ6IHJhY2U/LnN0cmVhbV9pZCA/PyBudWxsLCByZWFzb246ICJyYWNlX2lk44Gq44GXIiB9KTsKICAgICAgY29udGludWU7CiAgICB9CiAgICBpZiAoY2hhbm5lbCA9PT0gIkxPQ0FMIikgewogICAgICBpZiAocmFjZS5zdHJlYW1faWQgIT09ICJMT0NBTCIpIHsKICAgICAgICBxdWFyYW50aW5lLnB1c2goeyByYWNlX2lkOiByYWNlLnJhY2VfaWQsIHN0cmVhbV9pZDogcmFjZS5zdHJlYW1faWQgPz8gbnVsbCwgcmVhc29uOiAi5Zyw5pa55YWl5Yqb44Gv5piO56S6TE9DQUzjga7jgb/lj5fnkIYiIH0pOwogICAgICAgIGNvbnRpbnVlOwogICAgICB9CiAgICAgIG91dC5wdXNoKHsgLi4ucmFjZSwgc3RyZWFtX2lkOiAiTE9DQUwiIH0pOwogICAgICBjb250aW51ZTsKICAgIH0KICAgIC8vIEpSQSDjg4Hjg6Pjg43jg6sKICAgIGlmIChyYWNlLnN0cmVhbV9pZCAhPSBudWxsICYmIHJhY2Uuc3RyZWFtX2lkICE9PSAiSlJBIikgewogICAgICBxdWFyYW50aW5lLnB1c2goeyByYWNlX2lkOiByYWNlLnJhY2VfaWQsIHN0cmVhbV9pZDogcmFjZS5zdHJlYW1faWQsIHJlYXNvbjogIuWHuuaJgO+8iEpSQe+8ieOBqOefm+ebvuOBmeOCi3N0cmVhbV9pZCIgfSk7CiAgICAgIGNvbnRpbnVlOwogICAgfQogICAgb3V0LnB1c2goeyAuLi5yYWNlLCBzdHJlYW1faWQ6ICJKUkEiIH0pOwogIH0KICByZXR1cm4gb3V0Owp9CgovLyDlnLDmlrnjga7norrlrprliKTlrprjga/lhazlvI/jga7norrlrprnirbmhYvjgpLlv4XpoIjjgajjgZnjgovvvIjmmqvlrprjgqrjg4Pjgrrjga7lrZjlnKjjgaDjgZHjgafjga/norrlrprjgavjgZfjgarjgYTvvInjgIIKY29uc3QgaXNGaW5pc2hlZExvY2FsID0gKHJhY2UpID0+IFsi56K65a6aIiwgImZpbmlzaGVkIiwgInNldHRsZWQiXS5pbmNsdWRlcyhyYWNlLmZpbmFsX3N0YXR1cyk7CgpleHBvcnQgZnVuY3Rpb24gbWVyZ2VNb25pdG9yRGF0YShkYXRhLCBzdXBwbGVtZW50LCBmb3JlY2FzdHMsIGxvY2FsKSB7CiAgY29uc3QgcXVhcmFudGluZSA9IFtdOwogIGNvbnN0IHRpbWVsaW5lSW4gPSBub3JtYWxpemVSYWNlcyhkYXRhLnRpbWVsaW5lPy5yYWNlcyA/PyBbXSwgIkpSQSIsIHF1YXJhbnRpbmUpOwogIGNvbnN0IGJhc2VSZXN1bHRzID0gbm9ybWFsaXplUmFjZXMoZGF0YS5yZXN1bHRzID8/IFtdLCAiSlJBIiwgcXVhcmFudGluZSk7CiAgY29uc3QgaGlzdG9yeSA9IG5vcm1hbGl6ZVJhY2VzKHN1cHBsZW1lbnQ/LnJhY2VzID8/IFtdLCAiSlJBIiwgcXVhcmFudGluZSk7CiAgY29uc3QgcGlja3NJbiA9IG5vcm1hbGl6ZVJhY2VzKGRhdGEucGlja3MgPz8gW10sICJKUkEiLCBxdWFyYW50aW5lKTsKICBjb25zdCBsb2NhbFJhY2VzID0gbm9ybWFsaXplUmFjZXMobG9jYWw/LnJhY2VzID8/IFtdLCAiTE9DQUwiLCBxdWFyYW50aW5lKTsKICBjb25zdCBsb2NrZWRMaXN0ID0gbm9ybWFsaXplUmFjZXMoKGZvcmVjYXN0cyA/PyBbXSkuZmxhdE1hcCgoZmlsZSkgPT4gZmlsZT8ucmFjZXMgPz8gW10pLCAiSlJBIiwgcXVhcmFudGluZSk7CgogIC8vIOacqueiuuWumuOBruWcsOaWueODrOODvOOCueOBr+e1kOaenOashOOBq+i8ieOBm+OBquOBhO+8iOOCv+OCpOODoOODqeOCpOODs+OBruOBv++8ieOAgueiuuWumuWIhuOBoOOBkee1kOaenOODl+ODvOODq+OBuOWFpeOCjOOCi+OAggogIGNvbnN0IGxvY2FsRmluaXNoZWQgPSBsb2NhbFJhY2VzLmZpbHRlcihpc0ZpbmlzaGVkTG9jYWwpOwogIGNvbnN0IGxvY2FsUGVuZGluZyA9IGxvY2FsUmFjZXMuZmlsdGVyKChyYWNlKSA9PiAhaXNGaW5pc2hlZExvY2FsKHJhY2UpKTsKCiAgY29uc3QgcmVzdWx0c1Bvb2wgPSBbLi4uYmFzZVJlc3VsdHMsIC4uLmxvY2FsRmluaXNoZWRdOwogIGNvbnN0IHJlY29yZGVkUmVzdWx0cyA9IG5ldyBNYXAocmVzdWx0c1Bvb2wubWFwKChyYWNlKSA9PiBbc3RyZWFtS2V5KHJhY2Uuc3RyZWFtX2lkLCByYWNlLnJhY2VfaWQpLCByYWNlXSkpOwogIC8vIOmBoeWPiueyvueul+OBryBKUkEg44Gu5q2j5pys44Gu44G/44CC6KSH5ZCI44Kt44O85YyW44Gr44KI44KK5Zyw5pa544Os44O844K544G444Gv5qeL6YCg55qE44Gr5rWB44KM44Gq44GE44CCCiAgY29uc3Qgc2V0dGxlbWVudHMgPSBuZXcgTWFwKAogICAgT2JqZWN0LmVudHJpZXMoc3VwcGxlbWVudD8ucmV0cm9zcGVjdGl2ZV9zZXR0bGVtZW50ID8/IHt9KS5tYXAoKFtyYWNlSWQsIHZhbHVlXSkgPT4gW3N0cmVhbUtleSgiSlJBIiwgcmFjZUlkKSwgdmFsdWVdKSwKICApOwogIGNvbnN0IGxvY2tlZCA9IG5ldyBNYXAobG9ja2VkTGlzdC5tYXAoKHJhY2UpID0+IFtzdHJlYW1LZXkocmFjZS5zdHJlYW1faWQsIHJhY2UucmFjZV9pZCksIHJhY2VdKSk7CgogIGNvbnN0IG1lcmdlID0gKHJvd3MsIGV4dHJhKSA9PiB7CiAgICBjb25zdCBieUtleSA9IG5ldyBNYXAocm93cy5tYXAoKHJhY2UpID0+IFtzdHJlYW1LZXkocmFjZS5zdHJlYW1faWQsIHJhY2UucmFjZV9pZCksIHJhY2VdKSk7CiAgICBmb3IgKGNvbnN0IHJhY2Ugb2YgZXh0cmEpIHsKICAgICAgY29uc3QgayA9IHN0cmVhbUtleShyYWNlLnN0cmVhbV9pZCwgcmFjZS5yYWNlX2lkKTsKICAgICAgaWYgKCFieUtleS5oYXMoaykpIGJ5S2V5LnNldChrLCByYWNlKTsKICAgIH0KICAgIHJldHVybiBBcnJheS5mcm9tKGJ5S2V5LnZhbHVlcygpLCAocmFjZSkgPT4gewogICAgICBjb25zdCBrID0gc3RyZWFtS2V5KHJhY2Uuc3RyZWFtX2lkLCByYWNlLnJhY2VfaWQpOwogICAgICBjb25zdCBmb3JlY2FzdCA9IGxvY2tlZC5nZXQoayk7CiAgICAgIGNvbnN0IHJlc3VsdCA9IHJlY29yZGVkUmVzdWx0cy5nZXQoayk7CiAgICAgIHJldHVybiB7CiAgICAgICAgLi4ucmFjZSwKICAgICAgICAuLi4ocmVzdWx0ICYmIHsgZW50cmllczogcmVzdWx0LmVudHJpZXMsIGJldHNfYW5kX3Jlc3VsdHM6IHJlc3VsdC5iZXRzX2FuZF9yZXN1bHRzIH0pLAogICAgICAgIC4uLihmb3JlY2FzdCAmJiB7IGVudHJpZXM6IGZvcmVjYXN0LmVudHJpZXMsIHByb3Zpc2lvbmFsOiB0cnVlLCB0aWNrZXRfcGxhbjogZm9yZWNhc3QudGlja2V0X3BsYW4gfSksCiAgICAgICAgZmluYWxfdGlja2V0X29kZHM6IHNldHRsZW1lbnRzLmdldChrKSA/PyByZXN1bHQ/LmZpbmFsX3RpY2tldF9vZGRzID8/IHJhY2UuZmluYWxfdGlja2V0X29kZHMsCiAgICAgIH07CiAgICB9KTsKICB9OwoKICBjb25zdCBmaW5pc2hlZEtleXMgPSBuZXcgU2V0KHJlc3VsdHNQb29sLm1hcCgocmFjZSkgPT4gc3RyZWFtS2V5KHJhY2Uuc3RyZWFtX2lkLCByYWNlLnJhY2VfaWQpKSk7CiAgY29uc3QgdXBjb21pbmcgPSBBcnJheS5mcm9tKGxvY2tlZC52YWx1ZXMoKSkuZmlsdGVyKChyYWNlKSA9PiAhZmluaXNoZWRLZXlzLmhhcyhzdHJlYW1LZXkocmFjZS5zdHJlYW1faWQsIHJhY2UucmFjZV9pZCkpKTsKICBjb25zdCBtZXJnZWRSZXN1bHRzID0gbWVyZ2UocmVzdWx0c1Bvb2wsIGhpc3RvcnkpOwogIGNvbnN0IGpyYVJlc3VsdHMgPSBtZXJnZWRSZXN1bHRzLmZpbHRlcigocmFjZSkgPT4gcmFjZS5zdHJlYW1faWQgPT09ICJKUkEiKTsKICBjb25zdCBsb2NhbFJlc3VsdHMgPSBtZXJnZWRSZXN1bHRzLmZpbHRlcigocmFjZSkgPT4gcmFjZS5zdHJlYW1faWQgPT09ICJMT0NBTCIpOwogIC8vIOODmOODg+ODgOODvOODu+WPjuaUr+OBrue0r+ioiOOBr+W+k+adpeOBqeOBiuOCiiBKUkEg44Gu5qGIRumbhuioiOOBp+e1seS4gOOBmeOCi++8iOWcsOaWueOBryBzdHJlYW1zIOWBtOOBq+WIhumbouOBl+OBpui/lOOBme+8ieOAggogIGNvbnN0IHQgPSBsYWRkZXJUb3RhbHMoanJhUmVzdWx0cyk7CiAgY29uc3QgYmQgPSBsYWRkZXJCcmVha2Rvd24oanJhUmVzdWx0cyk7CiAgY29uc3QgbHQgPSBsYWRkZXJUb3RhbHMobG9jYWxSZXN1bHRzKTsKICBjb25zdCBzdHJlYW1zID0gewogICAgSlJBOiB0LAogICAgTE9DQUw6IGx0LAogICAgLy8g5ZCI6KiI44Gv6YeR6aGN44Go5Lu25pWw44Gg44GR44KS5Yqg566X44GZ44KL77yIUk9J44O75Zue5Y+O546H44O75Yud546H44Gq44Gp44Gv57Wx5ZCI44GX44Gq44GE77yJ44CCCiAgICBjb21iaW5lZDogewogICAgICBuX3JhY2VzOiB0Lm5fcmFjZXMgKyBsdC5uX3JhY2VzLAogICAgICBuX3NraXBwZWQ6IHQubl9za2lwcGVkICsgbHQubl9za2lwcGVkLAogICAgICBuX3Vuc2V0dGxlZDogdC5uX3Vuc2V0dGxlZCArIGx0Lm5fdW5zZXR0bGVkLAogICAgICB0b3RhbF9zdGFrZTogdC50b3RhbF9zdGFrZSArIGx0LnRvdGFsX3N0YWtlLAogICAgICB0b3RhbF9wYXlvdXQ6IHQudG90YWxfcGF5b3V0ICsgbHQudG90YWxfcGF5b3V0LAogICAgICBuZXRfcHJvZml0OiB0Lm5ldF9wcm9maXQgKyBsdC5uZXRfcHJvZml0LAogICAgfSwKICB9OwogIGNvbnN0IGh1ZCA9IGRhdGEuaHVkID8/IHt9OwogIGNvbnN0IGJhbmsgPSBkYXRhLmJhbmtyb2xsID8/IHt9OwogIHJldHVybiB7CiAgICAuLi5kYXRhLAogICAgdGltZWxpbmU6IHsgLi4uZGF0YS50aW1lbGluZSwgcmFjZXM6IG1lcmdlKHRpbWVsaW5lSW4sIFsuLi5oaXN0b3J5LCAuLi51cGNvbWluZywgLi4ubG9jYWxSYWNlc10pIH0sCiAgICBwaWNrczogbWVyZ2UocGlja3NJbiwgdXBjb21pbmcpLAogICAgcmVzdWx0czogbWVyZ2VkUmVzdWx0cywKICAgIHN0cmVhbXMsCiAgICBxdWFyYW50aW5lOiB7IGNvdW50OiBxdWFyYW50aW5lLmxlbmd0aCwgaXRlbXM6IHF1YXJhbnRpbmUgfSwKICAgIGh1ZDogeyAuLi5odWQsIHRvdGFsX3Byb2ZpdDogdC5uZXRfcHJvZml0LCByb2lfcGN0OiB0LnJvaV9wY3QsIGxlZ2FjeV90b3RhbF9wcm9maXQ6IGh1ZC50b3RhbF9wcm9maXQgPz8gbnVsbCwgbGVnYWN5X3JvaV9wY3Q6IGh1ZC5yb2lfcGN0ID8/IG51bGwsIGxhZGRlcl9uX3JhY2VzOiB0Lm5fcmFjZXMgfSwKICAgIGJhbmtyb2xsOiB7IC4uLmJhbmssIHRvdGFsX3N0YWtlOiB0LnRvdGFsX3N0YWtlLCB0b3RhbF9wYXlvdXQ6IHQudG90YWxfcGF5b3V0LCBuZXRfcHJvZml0OiB0Lm5ldF9wcm9maXQsIHJvaV9wY3Q6IHQucm9pX3BjdCwgaGl0X3JhdGVfcGN0OiB0LmhpdF9yYXRlX3BjdCwgbl9yYWNlczogdC5uX3JhY2VzLCBuX3NraXBwZWQ6IHQubl9za2lwcGVkLAogICAgICBjaGFydF9zZXJpZXM6IGJkLmNoYXJ0X3NlcmllcywgYnlfbW9udGg6IGJkLmJ5X21vbnRoLCBieV9iZXRfdHlwZTogYmQuYnlfYmV0X3R5cGUsIG1heF9kcmF3ZG93bjogYmQubWF4X2RyYXdkb3duLAogICAgICBsZWdhY3k6IHsgdG90YWxfc3Rha2U6IGJhbmsudG90YWxfc3Rha2UgPz8gbnVsbCwgdG90YWxfcGF5b3V0OiBiYW5rLnRvdGFsX3BheW91dCA/PyBudWxsLCBuZXRfcHJvZml0OiBiYW5rLm5ldF9wcm9maXQgPz8gbnVsbCwgcm9pX3BjdDogYmFuay5yb2lfcGN0ID8/IG51bGwsIG5fcmFjZXM6IGJhbmsubl9yYWNlcyA/PyBudWxsLAogICAgICAgIGJ5X21vbnRoOiBiYW5rLmJ5X21vbnRoID8/IG51bGwsIGJ5X2JldF90eXBlOiBiYW5rLmJ5X2JldF90eXBlID8/IG51bGwsIGNoYXJ0X3NlcmllczogYmFuay5jaGFydF9zZXJpZXMgPz8gbnVsbCB9IH0sCiAgfTsKfQo=
+import { ladderTotals, ladderBreakdown } from "./ticketFormat.js";
+
+// ストリーム境界（Issue #202 / I1）。結合は全て (stream_id, race_id) の複合キーで行う。
+// 入力チャネルごとに出所のストリームを固定する:
+// - JRA チャネル（dashboard_data / historical_supplement / provisional）: stream_id が無い行は
+//   出所が JRA と確定しているため JRA を補う。JRA 以外の明示タグは出所と矛盾するため隔離する。
+// - LOCAL チャネル（local_races.json）: 明示された LOCAL のみ受理する。欠落・JRA・未知は全て隔離する
+//   （地方入力経由で中央の結果や精算を上書きできないようにするため）。
+// 隔離した行は件数と理由を data.quarantine に残し、どの集計にも混ぜない。
+export const KNOWN_STREAMS = ["JRA", "LOCAL"];
+export const streamKey = (streamId, raceId) => `${streamId}:${raceId}`;
+
+function normalizeRaces(rows, channel, quarantine) {
+  const out = [];
+  for (const race of rows ?? []) {
+    if (!race?.race_id) {
+      quarantine.push({ race_id: null, stream_id: race?.stream_id ?? null, reason: "race_idなし" });
+      continue;
+    }
+    if (channel === "LOCAL") {
+      if (race.stream_id !== "LOCAL") {
+        quarantine.push({ race_id: race.race_id, stream_id: race.stream_id ?? null, reason: "地方入力は明示LOCALのみ受理" });
+        continue;
+      }
+      out.push({ ...race, stream_id: "LOCAL" });
+      continue;
+    }
+    // JRA チャネル
+    if (race.stream_id != null && race.stream_id !== "JRA") {
+      quarantine.push({ race_id: race.race_id, stream_id: race.stream_id, reason: "出所（JRA）と矛盾するstream_id" });
+      continue;
+    }
+    out.push({ ...race, stream_id: "JRA" });
+  }
+  return out;
+}
+
+// 地方の確定判定は公式の確定状態を必須とする（暫定オッズの存在だけでは確定にしない）。
+const isFinishedLocal = (race) => ["確定", "finished", "settled"].includes(race.final_status);
+
+export function mergeMonitorData(data, supplement, forecasts, local) {
+  const quarantine = [];
+  const timelineIn = normalizeRaces(data.timeline?.races ?? [], "JRA", quarantine);
+  const baseResults = normalizeRaces(data.results ?? [], "JRA", quarantine);
+  const history = normalizeRaces(supplement?.races ?? [], "JRA", quarantine);
+  const picksIn = normalizeRaces(data.picks ?? [], "JRA", quarantine);
+  const localRaces = normalizeRaces(local?.races ?? [], "LOCAL", quarantine);
+  const lockedList = normalizeRaces((forecasts ?? []).flatMap((file) => file?.races ?? []), "JRA", quarantine);
+
+  // 未確定の地方レースは結果欄に載せない（タイムラインのみ）。確定分だけ結果プールへ入れる。
+  const localFinished = localRaces.filter(isFinishedLocal);
+  const localPending = localRaces.filter((race) => !isFinishedLocal(race));
+
+  const resultsPool = [...baseResults, ...localFinished];
+  const recordedResults = new Map(resultsPool.map((race) => [streamKey(race.stream_id, race.race_id), race]));
+  // 遡及精算は JRA の正本のみ。複合キー化により地方レースへは構造的に流れない。
+  const settlements = new Map(
+    Object.entries(supplement?.retrospective_settlement ?? {}).map(([raceId, value]) => [streamKey("JRA", raceId), value]),
+  );
+  const locked = new Map(lockedList.map((race) => [streamKey(race.stream_id, race.race_id), race]));
+
+  const merge = (rows, extra) => {
+    const byKey = new Map(rows.map((race) => [streamKey(race.stream_id, race.race_id), race]));
+    for (const race of extra) {
+      const k = streamKey(race.stream_id, race.race_id);
+      if (!byKey.has(k)) byKey.set(k, race);
+    }
+    return Array.from(byKey.values(), (race) => {
+      const k = streamKey(race.stream_id, race.race_id);
+      const forecast = locked.get(k);
+      const result = recordedResults.get(k);
+      return {
+        ...race,
+        ...(result && { entries: result.entries, bets_and_results: result.bets_and_results }),
+        ...(forecast && { entries: forecast.entries, provisional: true, ticket_plan: forecast.ticket_plan }),
+        final_ticket_odds: settlements.get(k) ?? result?.final_ticket_odds ?? race.final_ticket_odds,
+      };
+    });
+  };
+
+  const finishedKeys = new Set(resultsPool.map((race) => streamKey(race.stream_id, race.race_id)));
+  const upcoming = Array.from(locked.values()).filter((race) => !finishedKeys.has(streamKey(race.stream_id, race.race_id)));
+  const mergedResults = merge(resultsPool, history);
+  const jraResults = mergedResults.filter((race) => race.stream_id === "JRA");
+  const localResults = mergedResults.filter((race) => race.stream_id === "LOCAL");
+  // ヘッダー・収支の累計は従来どおり JRA の案F集計で統一する（地方は streams 側に分離して返す）。
+  const t = ladderTotals(jraResults);
+  const bd = ladderBreakdown(jraResults);
+  const lt = ladderTotals(localResults);
+  const streams = {
+    JRA: t,
+    LOCAL: lt,
+    // 合計は金額と件数だけを加算する（ROI・回収率・勝率などは統合しない）。
+    combined: {
+      n_races: t.n_races + lt.n_races,
+      n_skipped: t.n_skipped + lt.n_skipped,
+      n_unsettled: t.n_unsettled + lt.n_unsettled,
+      total_stake: t.total_stake + lt.total_stake,
+      total_payout: t.total_payout + lt.total_payout,
+      net_profit: t.net_profit + lt.net_profit,
+    },
+  };
+  const hud = data.hud ?? {};
+  const bank = data.bankroll ?? {};
+  return {
+    ...data,
+    timeline: { ...data.timeline, races: merge(timelineIn, [...history, ...upcoming, ...localRaces]) },
+    picks: merge(picksIn, upcoming),
+    results: mergedResults,
+    streams,
+    quarantine: { count: quarantine.length, items: quarantine },
+    hud: { ...hud, total_profit: t.net_profit, roi_pct: t.roi_pct, legacy_total_profit: hud.total_profit ?? null, legacy_roi_pct: hud.roi_pct ?? null, ladder_n_races: t.n_races },
+    bankroll: { ...bank, total_stake: t.total_stake, total_payout: t.total_payout, net_profit: t.net_profit, roi_pct: t.roi_pct, hit_rate_pct: t.hit_rate_pct, n_races: t.n_races, n_skipped: t.n_skipped,
+      chart_series: bd.chart_series, by_month: bd.by_month, by_bet_type: bd.by_bet_type, max_drawdown: bd.max_drawdown,
+      legacy: { total_stake: bank.total_stake ?? null, total_payout: bank.total_payout ?? null, net_profit: bank.net_profit ?? null, roi_pct: bank.roi_pct ?? null, n_races: bank.n_races ?? null,
+        by_month: bank.by_month ?? null, by_bet_type: bank.by_bet_type ?? null, chart_series: bank.chart_series ?? null } },
+  };
+}
