@@ -15,7 +15,7 @@ export default function TimelineTab({ races, pipelineHealth, onOpenRace, now }) 
         ) : (
           <div className="space-y-2">
             {upcoming.map((r) => (
-              <RaceCard key={r.race_id} race={r} onOpen={onOpenRace} now={now} />
+              <RaceCard key={(r.stream_id ?? 'JRA') + ':' + r.race_id} race={r} onOpen={onOpenRace} now={now} />
             ))}
           </div>
         )}
