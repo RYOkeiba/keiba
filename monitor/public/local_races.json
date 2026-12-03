@@ -1595,7 +1595,7 @@
           1
         ],
         "values": {
-          "wide:9-10": 4.0
+          "wide:9-10": 4
         }
       }
     },
@@ -1865,6 +1865,70 @@
           "wide:3-5": 1.6
         }
       }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-8r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T18:20:00+09:00",
+      "basho": "大井",
+      "race_number": 8,
+      "race_name": "プース・カフェ賞Ｃ２六 七 八",
+      "surface": "ダート",
+      "distance_m": 1400,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-9r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T18:55:00+09:00",
+      "basho": "大井",
+      "race_number": 9,
+      "race_name": "Ｃ２六 七 八",
+      "surface": "ダート",
+      "distance_m": 1200,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-10r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T19:30:00+09:00",
+      "basho": "大井",
+      "race_number": 10,
+      "race_name": "シトリン特別Ｃ１選抜牝馬",
+      "surface": "ダート",
+      "distance_m": 1400,
+      "head_count": 13,
+      "entries": [],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-12r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T20:50:00+09:00",
+      "basho": "大井",
+      "race_number": 12,
+      "race_name": "ゼームス坂賞Ｂ３二選抜特別",
+      "surface": "ダート",
+      "distance_m": 1650,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
     }
   ]
 }
