@@ -32,3 +32,20 @@
 | 収支とUI | 合計は金額・件数のみ。ROIと回収率は別ラベル。ゼロ投資は「—」。モバイルでも紙上運用の表示が読める |
 
 実装PRでは、既存の `monitor/e2e/alpha_monitor.cjs` のケースを維持しつつ、中央・地方の合成フィクスチャを追加する。最初のレビュー単位は結合境界とその回帰テストに限定し、台帳・表示を分けて後続レビューできる形にする。
+
+## I2 データ契約（地方の仮想精算台帳、2026-12-03 実装）
+
+local_races.json の各レコードは次を持つ:
+
+- stream_id: "LOCAL"（必須、明示）
+- race_id: レース一意キー
+- final_status: "確定" のときだけ精算対象（暫定オッズの存在では確定にしない）
+- official_result_id: 公式結果の識別子（主催者公式の結果ページ等に由来する一意ID。無ければ null）
+- result_version: 整数。無ければ 1 として扱う。訂正はレコードの上書きではなく、result_version を増やした新レコードの追加で表す
+- final_ticket_odds: {source, finish: [馬番x3], values: {"wide:<小>-<大>": 倍率}}
+
+集計側（mergeData）の規則:
+
+- 同一 race_id は result_version 最大のレコードだけが有効。同版の重複は1件に畳む（冪等）
+- 出力 data.streams.LOCAL.ledger に全版の明細を残す: {race_id, race_name, official_result_id, result_version, status: settled|pending|superseded, stake, payout, net_profit}
+- data.streams.JRA / LOCAL / combined の既存項目名と意味は I1 から変更しない
