@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { mergeMonitorData } from "./mergeData.js";
+import { mergeMonitorData } from "./data.js";
 
-const forecasts = Object.values(import.meta.glob('../provisional-*.json', { eager: true, import: 'default' }));
+const forecasts = Object.values(import.meta.glob("../provisional-*.json", { eager: true, import: "default" }));
 
 function optionalJson(file) {
-  return fetch('./' + file, { cache: 'no-store' })
-    .then((response) => response.ok ? response.json() : null)
+  return fetch("./" + file, { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
     .catch(() => null);
 }
 
@@ -15,12 +15,12 @@ export function useDashboardData() {
 
   useEffect(() => {
     Promise.all([
-      fetch('./dashboard_data.json', { cache: 'no-store' }).then((response) => {
-        if (!response.ok) throw new Error('dashboard_data.json HTTP ' + response.status);
+      fetch("./dashboard_data.json", { cache: "no-store" }).then((response) => {
+        if (!response.ok) throw new Error("dashboard_data.json HTTP " + response.status);
         return response.json();
       }),
-      optionalJson('historical_supplement.json'),
-      optionalJson('local_races.json'),
+      optionalJson("historical_supplement.json"),
+      optionalJson("local_races.json"),
     ])
       .then(([base, supplement, local]) => setData(mergeMonitorData(base, supplement, forecasts, local)))
       .catch((err) => setError(err.message));
