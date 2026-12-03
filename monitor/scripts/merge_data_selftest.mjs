@@ -14,7 +14,7 @@ const jraOdds = { source: "fixture-jra", finish: [1, 2, 3], values: { "wide:1-2"
 const localOdds = { source: "fixture-local", finish: [5, 6, 7], values: { "wide:5-6": 2.5, "wide:5-7": 3.5, "wide:5-8": 9.0, "wide:6-7": 4.5, "wide:7-8": 9.0 } };
 
 const jraRace = { race_id: "TEST0001", race_date: "2026-12-05", entries: entries([[1, "◎"], [2, "○"], [3, "▲"], [4, "★"]]) };
-const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", final_status: "確定", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
+const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", final_status: "確定", official_result_id: "NAR-TEST-0001", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
 const baseData = { timeline: { races: [] }, results: [jraRace], picks: [], hud: {}, bankroll: {} };
 // JRA 遡及精算（race_id キー）が JRA レースにだけ付くこと。
 const supplement = { races: [], retrospective_settlement: { TEST0001: jraOdds } };
@@ -83,6 +83,29 @@ check("骨格契約: TimelineStepper は steps の null 安全化をしている
 check("骨格契約: 空状態の表示がある", stepperSrc.includes("処理履歴未着"));
 const skeleton = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0030", stream_id: "LOCAL", race_date: "2026-12-03", race_name: "骨格", entries: [] }] });
 check("骨格契約: timeline 未着のままタイムラインに出る", skeleton.timeline.races.some((r) => r.race_id === "TEST0030" && r.timeline === undefined));
+
+// 9) I2: 地方台帳の版管理（訂正は版の追加、有効版だけが集計に入る、同版重複は冪等）
+const v1 = { ...localRace, result_version: 1, official_result_id: "NAR-TEST-1" };
+const v2 = { ...localRace, result_version: 2, official_result_id: "NAR-TEST-1", final_ticket_odds: { source: "https://example.com/rev", finish: [5, 6, 9], values: { "wide:5-6": 3.0 } } };
+const versioned = mergeMonitorData(baseData, supplement, [], { races: [v1, v2] });
+check("版管理: 有効版(v2)だけが地方集計に入る", versioned.streams.LOCAL.total_payout === 3000 * 3.0 && versioned.results.length === 2);
+check("版管理: 台帳に両版が残り v1 は superseded", versioned.streams.LOCAL.ledger.length === 2 && versioned.streams.LOCAL.ledger.find((e) => e.result_version === 1)?.status === "superseded" && versioned.streams.LOCAL.ledger.find((e) => e.result_version === 2)?.status === "settled");
+const dup = mergeMonitorData(baseData, supplement, [], { races: [v1, v1] });
+check("版管理: 同版の重複投入は二重計上しない", dup.streams.LOCAL.n_races === 1 && dup.streams.LOCAL.total_payout === 23000);
+const pendLed = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0040", stream_id: "LOCAL", race_date: "2026-12-09", race_name: "未確定", entries: [] }] });
+check("版管理: 未確定は台帳に pending で残る", pendLed.streams.LOCAL.ledger[0]?.status === "pending" && pendLed.streams.LOCAL.ledger[0]?.stake === null);
+
+// 10) 確定ゲート: 同版の内容不一致は順序に依らず全て隔離し、確定タグだけの行は settled にしない
+const conflictA = { ...localRace, race_id: "TEST0050", result_version: 1 };
+const conflictB = { ...localRace, race_id: "TEST0050", result_version: 1, final_ticket_odds: { source: "https://example.com/x", finish: [5, 6, 9], values: { "wide:5-6": 7.5 } } };
+const c1 = mergeMonitorData(baseData, supplement, [], { races: [conflictA, conflictB] });
+const c2 = mergeMonitorData(baseData, supplement, [], { races: [conflictB, conflictA] });
+check("同版不一致: どちらの順でも地方集計は0", c1.streams.LOCAL.total_payout === 0 && c2.streams.LOCAL.total_payout === 0 && c1.streams.LOCAL.n_races === 0);
+check("同版不一致: 両行とも隔離され台帳は quarantined", c1.quarantine.items.some((q) => q.race_id === "TEST0050") && c1.streams.LOCAL.ledger.filter((e) => e.race_id === "TEST0050").every((e) => e.status === "quarantined"));
+const tagOnly = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0051", stream_id: "LOCAL", race_date: "2026-12-03", final_status: "確定", entries: [] }] });
+check("確定タグのみ: 集計に入らず台帳は unverifiable", tagOnly.streams.LOCAL.n_races === 0 && tagOnly.streams.LOCAL.ledger[0]?.status === "unverifiable" && tagOnly.results.length === 1);
+const noLock = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, race_id: "TEST0052", entries: entries([[5, ""], [6, ""], [7, ""], [8, ""]]), ticket_plan: undefined }] });
+check("ロック証跡なし: settled にしない", noLock.streams.LOCAL.ledger[0]?.status === "unverifiable" && noLock.streams.LOCAL.n_races === 0);
 
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
