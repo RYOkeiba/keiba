@@ -13,7 +13,7 @@ const base = process.env.MONITOR_URL || "http://127.0.0.1:4173/";
     const nav = page.getByRole("navigation");
     // 地方の骨格レコード（timeline なし）を開いても落ちないこと（白画面回帰）。
     await page.getByRole("button", { name: /ジェムストーン賞/ }).first().click();
-    await page.getByRole("heading", { name: /ジェムストーン賞/ }).waitFor();
+    await page.locator("h2").filter({ hasText: /^ジェムストーン賞$/ }).waitFor();
     await page.getByText("処理履歴未着").waitFor();
     await page.getByRole("button", { name: "閉じる" }).click();
     for (const [tab, marker] of [
