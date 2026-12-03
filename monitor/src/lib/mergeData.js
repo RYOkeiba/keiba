@@ -1,28 +1,42 @@
 import { ladderTotals, ladderBreakdown } from "./ticketFormat.js";
 
 // ストリーム境界（Issue #202 / I1）。結合は全て (stream_id, race_id) の複合キーで行う。
-// 既存の JRA 入力（dashboard_data / historical_supplement / provisional forecasts）は
-// stream_id を持たないため、アダプターとして JRA を補う。地方入力（local_races.json）は
-// stream_id の明記が必須で、欠落・未知のストリームは隔離して件数と理由を残す（JRA へ倒さない）。
+// 入力チャネルごとに出所のストリームを固定する:
+// - JRA チャネル（dashboard_data / historical_supplement / provisional）: stream_id が無い行は
+//   出所が JRA と確定しているため JRA を補う。JRA 以外の明示タグは出所と矛盾するため隔離する。
+// - LOCAL チャネル（local_races.json）: 明示された LOCAL のみ受理する。欠落・JRA・未知は全て隔離する
+//   （地方入力経由で中央の結果や精算を上書きできないようにするため）。
+// 隔離した行は件数と理由を data.quarantine に残し、どの集計にも混ぜない。
 export const KNOWN_STREAMS = ["JRA", "LOCAL"];
 export const streamKey = (streamId, raceId) => `${streamId}:${raceId}`;
 
-function normalizeRaces(rows, defaultStream, quarantine) {
+function normalizeRaces(rows, channel, quarantine) {
   const out = [];
   for (const race of rows ?? []) {
     if (!race?.race_id) {
       quarantine.push({ race_id: null, stream_id: race?.stream_id ?? null, reason: "race_idなし" });
       continue;
     }
-    const stream = race.stream_id ?? defaultStream;
-    if (!KNOWN_STREAMS.includes(stream)) {
-      quarantine.push({ race_id: race.race_id, stream_id: race.stream_id ?? null, reason: "未知または未指定のstream_id" });
+    if (channel === "LOCAL") {
+      if (race.stream_id !== "LOCAL") {
+        quarantine.push({ race_id: race.race_id, stream_id: race.stream_id ?? null, reason: "地方入力は明示LOCALのみ受理" });
+        continue;
+      }
+      out.push({ ...race, stream_id: "LOCAL" });
       continue;
     }
-    out.push({ ...race, stream_id: stream });
+    // JRA チャネル
+    if (race.stream_id != null && race.stream_id !== "JRA") {
+      quarantine.push({ race_id: race.race_id, stream_id: race.stream_id, reason: "出所（JRA）と矛盾するstream_id" });
+      continue;
+    }
+    out.push({ ...race, stream_id: "JRA" });
   }
   return out;
 }
+
+const isFinishedLocal = (race) =>
+  Boolean(race.final_ticket_odds) || ["確定", "finished", "settled"].includes(race.final_status);
 
 export function mergeMonitorData(data, supplement, forecasts, local) {
   const quarantine = [];
@@ -30,10 +44,14 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
   const baseResults = normalizeRaces(data.results ?? [], "JRA", quarantine);
   const history = normalizeRaces(supplement?.races ?? [], "JRA", quarantine);
   const picksIn = normalizeRaces(data.picks ?? [], "JRA", quarantine);
-  const localRaces = normalizeRaces(local?.races ?? [], null, quarantine);
+  const localRaces = normalizeRaces(local?.races ?? [], "LOCAL", quarantine);
   const lockedList = normalizeRaces((forecasts ?? []).flatMap((file) => file?.races ?? []), "JRA", quarantine);
 
-  const resultsPool = [...baseResults, ...localRaces];
+  // 未確定の地方レースは結果欄に載せない（タイムラインのみ）。確定分だけ結果プールへ入れる。
+  const localFinished = localRaces.filter(isFinishedLocal);
+  const localPending = localRaces.filter((race) => !isFinishedLocal(race));
+
+  const resultsPool = [...baseResults, ...localFinished];
   const recordedResults = new Map(resultsPool.map((race) => [streamKey(race.stream_id, race.race_id), race]));
   // 遡及精算は JRA の正本のみ。複合キー化により地方レースへは構造的に流れない。
   const settlements = new Map(
