@@ -1583,7 +1583,21 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=27",
+        "finish": [
+          9,
+          10,
+          1
+        ],
+        "values": {
+          "wide:9-10": 4.0
+        }
+      }
     },
     {
       "stream_id": "LOCAL",
