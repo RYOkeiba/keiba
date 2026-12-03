@@ -22,7 +22,7 @@ export function useDashboardData() {
       optionalJson("historical_supplement.json"),
       optionalJson("local_races.json"),
     ])
-      .then(([base, supplement, local]) => setData(mergeMonitorData(base, supplement, forecasts, local)))
+      .then(([base, supplement, local]) => setData({ ...mergeMonitorData(base, supplement, forecasts, local), fetched_at: new Date().toISOString() }))
       .catch((err) => setError(err.message));
   }, []);
   return { data, error };

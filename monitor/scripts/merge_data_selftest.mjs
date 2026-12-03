@@ -14,7 +14,7 @@ const jraOdds = { source: "fixture-jra", finish: [1, 2, 3], values: { "wide:1-2"
 const localOdds = { source: "fixture-local", finish: [5, 6, 7], values: { "wide:5-6": 2.5, "wide:5-7": 3.5, "wide:5-8": 9.0, "wide:6-7": 4.5, "wide:7-8": 9.0 } };
 
 const jraRace = { race_id: "TEST0001", race_date: "2026-12-05", entries: entries([[1, "◎"], [2, "○"], [3, "▲"], [4, "★"]]) };
-const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", post_time: "2026-12-03T14:30:00+09:00", lock_verification: "verified", lock_receipt: { source: "github_push", commit: "a".repeat(40), recorded_at: "2026-12-03T05:00:00Z" }, final_status: "確定", official_result_id: "NAR-TEST-0001", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
+const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", provisional: true, post_time: "2026-12-03T14:30:00+09:00", lock_verification: "verified", lock_receipt: { source: "github_push", commit: "a".repeat(40), recorded_at: "2026-12-03T05:00:00Z" }, final_status: "確定", official_result_id: "NAR-TEST-0001", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
 const baseData = { timeline: { races: [] }, results: [jraRace], picks: [], hud: {}, bankroll: {} };
 // JRA 遡及精算（race_id キー）が JRA レースにだけ付くこと。
 const supplement = { races: [], retrospective_settlement: { TEST0001: jraOdds } };
@@ -107,6 +107,11 @@ check("確定タグのみ: 集計に入らず台帳は unverifiable", tagOnly.st
 const noLock = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, race_id: "TEST0052", entries: entries([[5, ""], [6, ""], [7, ""], [8, ""]]), ticket_plan: undefined }] });
 check("ロック証跡なし: settled にしない", noLock.streams.LOCAL.ledger[0]?.status === "unverifiable" && noLock.streams.LOCAL.n_races === 0);
 
+check("ヘッダー: 合計はcombined", mixed.hud.total_profit === 22500);
+check("ヘッダー: 中央／地方の内訳", mixed.hud.jra_profit === 9500 && mixed.hud.local_profit === 13000);
+check("ヘッダー: 回収率は内訳のみ", mixed.hud.roi_pct === null && mixed.hud.jra_roi_pct === 195 && mixed.hud.local_roi_pct === 230);
+check("公式確定の地方に暫定バッジは付かない", mixed.timeline.races.find((r) => r.stream_id === "LOCAL")?.provisional === false);
+check("未確定の暫定表示は残る", provisional.timeline.races.find((r) => r.stream_id === "LOCAL")?.provisional === true);
 for (const [label, overrides] of [
   ["ロック証明なし", { lock_receipt: undefined, locked_at: "2026-12-03T14:00:00+09:00" }],
   ["時刻未検証", { lock_verification: "unverified_timing" }],
@@ -115,8 +120,8 @@ for (const [label, overrides] of [
   const held = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, ...overrides }] });
   check(label + ": 未確認・金額なし", held.streams.LOCAL.ledger[0]?.status === "unverifiable"
     && held.streams.LOCAL.ledger[0]?.payout === null && held.hud.total_profit === 9500);
+  check(label + ": 公式結果確定と精算確認は別", held.timeline.races.find((r) => r.stream_id === "LOCAL")?.provisional === false);
 }
-
 
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
