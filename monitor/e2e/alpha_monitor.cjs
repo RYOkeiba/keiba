@@ -14,7 +14,7 @@ const base = process.env.MONITOR_URL || "http://127.0.0.1:4173/";
     // 地方の骨格レコード（timeline なし）を開いても落ちないこと（白画面回帰）。
     await page.getByRole("button", { name: /ジェムストーン賞/ }).first().click();
     await page.locator("h2").filter({ hasText: /^ジェムストーン賞$/ }).waitFor();
-    await page.getByText("処理履歴未着").waitFor();
+    await page.locator("div.fixed.inset-0").getByText("処理履歴未着").waitFor();
     await page.getByRole("button", { name: "閉じる" }).click();
     for (const [tab, marker] of [
       ["予想", null], ["戦績", null], ["収支", "地方精算台帳"], ["進化", "進化の記録"], ["運用", "運用状況"], ["戦略", "戦略の比較"], ["進行", /処理タイムライン/],
