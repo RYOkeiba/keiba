@@ -44,7 +44,32 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
   const baseResults = normalizeRaces(data.results ?? [], "JRA", quarantine);
   const history = normalizeRaces(supplement?.races ?? [], "JRA", quarantine);
   const picksIn = normalizeRaces(data.picks ?? [], "JRA", quarantine);
-  const localRaces = normalizeRaces(local?.races ?? [], "LOCAL", quarantine);
+  const localInput = normalizeRaces(local?.races ?? [], "LOCAL", quarantine);
+  // I2: 地方台帳の版管理。同一 race_id の複数レコードは result_version 最大のものだけを有効とし、
+  // 旧版は集計に入れず台帳に superseded として残す（訂正は上書きではなく版の追加で表す）。
+  // result_version が無いレコードは版1として扱う。同版の重複は1件に畳む（冪等）。
+  const versionOf = (race) => (Number.isFinite(race.result_version) ? race.result_version : 1);
+  const effectiveByRace = new Map();
+  for (const race of localInput) {
+    const cur = effectiveByRace.get(race.race_id);
+    if (!cur || versionOf(race) > versionOf(cur)) effectiveByRace.set(race.race_id, race);
+  }
+  const localRaces = [...effectiveByRace.values()];
+  const localLedger = localInput.map((race) => {
+    const effective = effectiveByRace.get(race.race_id) === race;
+    const settled = effective && isFinishedLocal(race);
+    const one = settled ? ladderTotals([race]) : null;
+    return {
+      race_id: race.race_id,
+      race_name: race.race_name ?? null,
+      official_result_id: race.official_result_id ?? null,
+      result_version: versionOf(race),
+      status: !effective ? "superseded" : settled ? "settled" : "pending",
+      stake: one ? one.total_stake : null,
+      payout: one ? one.total_payout : null,
+      net_profit: one ? one.net_profit : null,
+    };
+  });
   const lockedList = normalizeRaces((forecasts ?? []).flatMap((file) => file?.races ?? []), "JRA", quarantine);
 
   // 未確定の地方レースは結果欄に載せない（タイムラインのみ）。確定分だけ結果プールへ入れる。
@@ -89,7 +114,7 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
   const lt = ladderTotals(localResults);
   const streams = {
     JRA: t,
-    LOCAL: lt,
+    LOCAL: { ...lt, ledger: localLedger },
     // 合計は金額と件数だけを加算する（ROI・回収率・勝率などは統合しない）。
     combined: {
       n_races: t.n_races + lt.n_races,
