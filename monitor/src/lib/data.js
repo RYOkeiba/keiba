@@ -46,8 +46,19 @@ const canonical = (v) => {
 };
 
 const MARKS = ["◎", "○", "▲", "★"];
-const hasLockEvidence = (race) =>
+const hasLockPlan = (race) =>
   Boolean(race.ticket_plan) || MARKS.every((m) => (race.entries ?? []).some((e) => e.mark === m));
+
+const zonedTime = (value) => typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+const hasVerifiedLock = (race) => {
+  const receipt = race.lock_receipt;
+  const scheduled = typeof race.post_time === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(race.post_time)
+    ? race.post_time + "+09:00" : race.post_time;
+  const start = zonedTime(race.actual_post_time ?? scheduled);
+  const observed = zonedTime(receipt?.recorded_at);
+  return race.lock_verification === "verified" && receipt?.source === "github_push"
+    && /^[0-9a-f]{40}$/.test(receipt?.commit ?? "") && Number.isFinite(observed) && observed < start;
+};
 
 export function settledGateMissing(race) {
   const missing = [];
@@ -57,7 +68,7 @@ export function settledGateMissing(race) {
   if (!odds || !Array.isArray(odds.finish) || odds.finish.length < 3 || !odds.values || Object.keys(odds.values).length === 0) {
     missing.push("計算可能な払戻なし");
   }
-  if (!hasLockEvidence(race)) missing.push("発走前ロックの証跡なし");
+  if (!hasLockPlan(race) || !hasVerifiedLock(race)) missing.push("発走前ロックの証跡なし");
   return missing;
 }
 
