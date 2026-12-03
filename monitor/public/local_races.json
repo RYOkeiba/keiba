@@ -1523,6 +1523,20 @@
             "label": "ワイド 7-5"
           }
         ]
+      },
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=20",
+        "finish": [
+          9,
+          7,
+          4
+        ],
+        "values": {
+          "wide:7-9": 3.3
+        }
       }
     },
     {
