@@ -2151,10 +2151,126 @@
       "surface": "ダート",
       "distance_m": 1400,
       "head_count": 13,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "エリザベートバディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ハボタン",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "カナホゲラ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ピオニー",
+          "mark": "★"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "シュガーバイン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "トップエアデール",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "フェスティヴハート",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "リオンプライム",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ジャストリアン",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "バイアホーン",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "カツノトキメキ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "ベルオーシャン",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ジュネスヒマリ",
+          "mark": ""
+        }
+      ],
       "provisional": true,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T18:41:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 3-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 5-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              5
+            ],
+            "amount": 2000,
+            "label": "ワイド 4-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              11
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-11"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
