@@ -47,5 +47,27 @@ check("隔離: 2件が隔離される", dirty.quarantine.count === 2);
 check("隔離: 結果はJRAの1件のみ", dirty.results.length === 1 && dirty.streams.JRA.n_races === 1);
 check("隔離: LOCAL集計は0件", dirty.streams.LOCAL.n_races === 0);
 
+// 4) FRIDAY 独立検証の反例: 地方入力に JRA タグ＋同一 race_id を入れても中央を上書きできない
+const hostile = mergeMonitorData(baseData, supplement, [], { races: [
+  { race_id: "TEST0001", stream_id: "JRA", entries: entries([[9, "◎"], [10, "○"], [11, "▲"], [12, "★"]]), final_ticket_odds: localOdds },
+] });
+check("反例: JRAタグの地方入力は隔離される", hostile.quarantine.count === 1);
+check("反例: 結果は中央の1件のまま", hostile.results.length === 1);
+check("反例: 中央の精算は不変", hostile.results[0].final_ticket_odds?.source === "fixture-jra" && hostile.streams.JRA.total_payout === 19500);
+check("反例: 中央の出走馬は不変", hostile.results[0].entries[0].umaban === "1");
+
+// 5) JRA チャネル側の矛盾タグ（LOCAL 明示）も隔離する
+const contra = mergeMonitorData(baseData, { races: [{ race_id: "TEST0009", stream_id: "LOCAL", entries: entries([[1, "◎"], [2, "○"], [3, "▲"], [4, "★"]]), final_ticket_odds: localOdds }], retrospective_settlement: {} }, [], null);
+check("矛盾タグ: JRA入力のLOCAL行は隔離される", contra.quarantine.count === 1);
+check("矛盾タグ: LOCAL集計に混ざらない", contra.streams.LOCAL.n_races === 0 && contra.results.length === 1);
+
+// 6) 未確定の地方レースは結果欄に載らず、タイムラインにだけ出る。確定すると結果と地方集計に出る
+const pending = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, final_ticket_odds: undefined }] });
+check("未確定: 結果欄に載らない", pending.results.length === 1);
+check("未確定: タイムラインには出る", pending.timeline.races.some((r) => r.stream_id === "LOCAL"));
+check("未確定: LOCAL集計は0件", pending.streams.LOCAL.n_races === 0);
+const settled = mergeMonitorData(baseData, supplement, [], { races: [localRace] });
+check("確定後: 結果欄と地方集計に出る", settled.results.length === 2 && settled.streams.LOCAL.total_payout === 23000);
+
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
