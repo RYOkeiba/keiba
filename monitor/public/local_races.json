@@ -1,0 +1,73 @@
+{
+  "races": [
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-11r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T20:10+09:00",
+      "basho": "大井",
+      "race_number": 11,
+      "race_name": "ジェムストーン賞",
+      "grade": "SIII",
+      "surface": "ダート",
+      "distance_m": 1200,
+      "head_count": 13,
+      "entries": [
+        {
+          "umaban": "1",
+          "name": "キョウエイアカギ"
+        },
+        {
+          "umaban": "2",
+          "name": "シガ"
+        },
+        {
+          "umaban": "3",
+          "name": "ブエンディア"
+        },
+        {
+          "umaban": "4",
+          "name": "ゴールドシュミット"
+        },
+        {
+          "umaban": "5",
+          "name": "オーシンソラ"
+        },
+        {
+          "umaban": "6",
+          "name": "サザングルーヴ"
+        },
+        {
+          "umaban": "7",
+          "name": "キングビー"
+        },
+        {
+          "umaban": "8",
+          "name": "コパノシチリア"
+        },
+        {
+          "umaban": "9",
+          "name": "アクチュエル"
+        },
+        {
+          "umaban": "10",
+          "name": "プレストジュピター"
+        },
+        {
+          "umaban": "11",
+          "name": "マッドシークレット"
+        },
+        {
+          "umaban": "12",
+          "name": "トウヤレイク"
+        },
+        {
+          "umaban": "13",
+          "name": "ラッキーカラー"
+        }
+      ],
+      "provisional": true,
+      "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）。印と買い目は19:35のロックで記録される。"
+    }
+  ]
+}

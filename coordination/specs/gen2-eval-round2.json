@@ -1,0 +1,159 @@
+{
+ "snapshot_id": "release-exploration-cutoff-2025-10-01-v4-gen2r2",
+ "n_races": 9367,
+ "market_baseline": {
+  "logloss": 1.9012350649648944,
+  "n_races": 9367,
+  "skipped": {
+   "missing_odds": 0,
+   "dead_heat": 0,
+   "no_source": 0
+  },
+  "definition": "p_i=(1/odds_i)/sum(1/odds_j); 勝者の -log p"
+ },
+ "individuals": [
+  {
+   "id": "G00-ind05",
+   "fitness_log_loss": 2.4867298003713065,
+   "n_races": 9367,
+   "features": [
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-SPEED",
+   "fitness_log_loss": 2.373297275933863,
+   "n_races": 9367,
+   "features": [
+    "SPEED",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-L3F",
+   "fitness_log_loss": 6.820221773762899,
+   "n_races": 9367,
+   "features": [
+    "L3F",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-FIT",
+   "fitness_log_loss": 2.4723502517037543,
+   "n_races": 9367,
+   "features": [
+    "FIT",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-WT",
+   "fitness_log_loss": 2.4955661209070192,
+   "n_races": 9367,
+   "features": [
+    "WT",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-PACE",
+   "fitness_log_loss": 2.4656756277880687,
+   "n_races": 9367,
+   "features": [
+    "PACE",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-BASIC",
+   "fitness_log_loss": 2.498927355224575,
+   "n_races": 9367,
+   "features": [
+    "BASIC",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-add-CLS2",
+   "fitness_log_loss": 2.4838799618891625,
+   "n_races": 9367,
+   "features": [
+    "CLS2",
+    "class_level",
+    "course_fit",
+    "distance_fit",
+    "jockey_rate",
+    "recent_form",
+    "speed_index",
+    "trainer_rate"
+   ]
+  },
+  {
+   "id": "G-temp-0.2",
+   "fitness_log_loss": 2.6838246214543733,
+   "n_races": 9367,
+   "temperature": 0.2
+  },
+  {
+   "id": "G-temp-0.3",
+   "fitness_log_loss": 2.4066085073259478,
+   "n_races": 9367,
+   "temperature": 0.3
+  },
+  {
+   "id": "G-temp-0.5",
+   "fitness_log_loss": 2.3175681502069683,
+   "n_races": 9367,
+   "temperature": 0.5
+  },
+  {
+   "id": "G-temp-1.0",
+   "fitness_log_loss": 2.373297275933863,
+   "n_races": 9367,
+   "temperature": 1.0
+  }
+ ]
+}

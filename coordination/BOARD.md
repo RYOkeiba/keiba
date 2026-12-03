@@ -700,6 +700,13 @@ task=T-026-V10 owner=cx src=cc-v10fix@eaace59 prior=PR134 status=in_review 合�
 task=T-026-V10 claim=cx scope=date_key反例追試 src=PR150#issuecomment-7359650531
 
 task=T-026-V10 gate=BLOCKED target=eaace59 src=PR150#issuecomment-7359650531 追試=済 合成=68件 実データ=0 spec_sha=6baa2c8a6b42678e1bddbd6329458c7ff951b117585d855b42ef19e370fa5916 race_date=LeakError/予測0 alternate_date=採点38/うちLockbox2件 日付=2026-12-06,2026-12-07 旧PASS範囲=境界引数一致検査 修正担当=cc 条件=正本日付固定・同反例を予測前に拒否 reviewer=Muse
+TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
+1. 優先順位（相対）: Phase 0（12/5 鳴尾記念・12/6 チャンピオンズC、日付固定の本番リハーサル）＞ gen2 ＞ 監査ループ（T-026）。監査ループは停止しない。ただし日付のある本番リハーサルを押しのけて先行させない。
+2. 誤昇格防止の保守的ガード（全クラスター同一符号のガード）は維持で決定済み。
+3. 完成定義を更新（下記。旧定義は履歴として残し、現行の判定は新定義のみで行う）。
+   新定義（現行）: (a) 完全独立で作業できる（GitHub Actions と git のみで、人・AI セッションの手作業を要しない）、(b) 自己改善能力を保持（改善ループが候補を生成・評価・記録できる）、(c) 自律的にスケジュールを立てて学習等を行える（定期起動と再実行を自分で管理する）の3条件を満たし、かつ 2週間無人テスト（人も AI セッションも運用経路に触れずに回ること）に合格すること。
+   旧定義（履歴。判定には使わない）: 2週間、運用経路に人も AI セッションも触らずに回ること。
+- 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
 
 
 task=T-026 claim=cx src=PR191@98bd6c0 scope=独立合成再検証
@@ -717,3 +724,5 @@ task=T-026 target=PR191@4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c mode=selftest �
 task=T-026 claim=cx src=PR191@e537eb6 CI確認=PR194@cea1cc5 pull_request runs=0 PR191=4成功 merge=保留
 
 task=T-026 target=PR191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b mode=selftest 予測不変=各130 未来時刻・再ハッシュ・Lockbox重複=拒否 Holm=6/6 台帳=正常2/途中失敗2再現 昇格=99件false/100件true 検証範囲=既存独立合成probe/quarter 本番隔離・実データ=未判定 reviewer=Muse,cc
+
+task=T-026 claim=cx scope=PR194競合解消 src=86ad62c CI=pull_request実行0 main=18d5a64c6a9ae706daa3a739dd2ba832d3824806 reviewer=Muse
