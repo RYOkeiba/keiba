@@ -1602,6 +1602,114 @@
       },
       "provisional": true,
       "notes": "経路検証ベースライン（モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-6r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T17:12:00",
+      "basho": "大井",
+      "race_number": 6,
+      "race_name": "２歳二 三",
+      "entries": [
+        {
+          "horse_number": 2,
+          "horse_name": "ナナラ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ラインホープ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "セラビーンズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "フリートブラック",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "アイローサ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "バイナリーパルサー",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "クレイファントム",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "イイデトワイライト",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ベイビーノンチャン",
+          "mark": "★"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T16:19:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              5
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              10
+            ],
+            "amount": 2000,
+            "label": "ワイド 5-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 1500,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）"
     }
   ]
 }
