@@ -46,7 +46,7 @@ export default function App() {
       )}
       {tab === "picks" && <PicksTab races={data.picks} onOpenRace={setOpenRace} now={now} />}
       {tab === "results" && <ResultsTab races={data.results} onOpenRace={setOpenRace} now={now} />}
-      {tab === "bankroll" && <BankrollTab bankroll={data.bankroll} races={data.results} />}
+      {tab === "bankroll" && <BankrollTab bankroll={data.bankroll} races={data.results.filter((r) => (r.stream_id ?? "JRA") === "JRA")} />}
       {tab === "strategy" && <StrategyTab />}
       {tab === "ops" && <OpsTab />}
       {tab === "evolution" && <EvolutionTab evolution={data.evolution} alphaFactory={data.alpha_factory} />}

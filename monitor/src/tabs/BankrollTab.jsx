@@ -35,11 +35,11 @@ function HistoricalSettlement({ races }) {
       )}
       <ul className="mt-2 space-y-1 text-[12px] text-slate-200">
         {rows.map(({ race, reason, missingOdds, profit }) => (
-          <li key={race.race_id}>
+          <li key={(race.stream_id ?? 'JRA') + ':' + race.race_id}>
             {race.race_date} {race.race_name} — {reason || formatYen(profit)}
             {missingOdds && ' / 精算不可（オッズなし）'}
             {race.final_ticket_odds?.source && (
-              <a className="ml-2 underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>
+              <a className="ml-2 underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">{race.stream_id === "LOCAL" ? "確定払戻（地方）" : "JRA確定払戻"}</a>
             )}
           </li>
         ))}

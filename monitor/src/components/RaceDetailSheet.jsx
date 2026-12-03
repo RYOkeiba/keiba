@@ -184,7 +184,7 @@ function BetsView({ race }) {
         </div>
       )}
       {finish.some(Boolean) && <p className="num text-[11px] text-slate-400">確定: {finish.flatMap((value, index) => value ? [(index + 1) + '着' + value] : []).join(' / ')}</p>}
-      {race.final_ticket_odds?.source && <a className="text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">JRA確定払戻</a>}
+      {race.final_ticket_odds?.source && <a className="text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">{race.stream_id === "LOCAL" ? "確定払戻（地方）" : "JRA確定払戻"}</a>}
     </section>
     </>
   );

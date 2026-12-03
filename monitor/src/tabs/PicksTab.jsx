@@ -10,7 +10,7 @@ export default function PicksTab({ races, onOpenRace, now }) {
       ) : (
         <div className="space-y-2">
           {picks.map((r) => (
-            <RaceCard key={r.race_id} race={r} onOpen={onOpenRace} now={now} />
+            <RaceCard key={(r.stream_id ?? 'JRA') + ':' + r.race_id} race={r} onOpen={onOpenRace} now={now} />
           ))}
         </div>
       )}
