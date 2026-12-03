@@ -14,7 +14,7 @@ const jraOdds = { source: "fixture-jra", finish: [1, 2, 3], values: { "wide:1-2"
 const localOdds = { source: "fixture-local", finish: [5, 6, 7], values: { "wide:5-6": 2.5, "wide:5-7": 3.5, "wide:5-8": 9.0, "wide:6-7": 4.5, "wide:7-8": 9.0 } };
 
 const jraRace = { race_id: "TEST0001", race_date: "2026-12-05", entries: entries([[1, "◎"], [2, "○"], [3, "▲"], [4, "★"]]) };
-const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", final_status: "確定", official_result_id: "NAR-TEST-0001", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
+const localRace = { race_id: "TEST0001", stream_id: "LOCAL", race_date: "2026-12-03", post_time: "2026-12-03T14:30:00+09:00", lock_verification: "verified", lock_receipt: { source: "github_push", commit: "a".repeat(40), recorded_at: "2026-12-03T05:00:00Z" }, final_status: "確定", official_result_id: "NAR-TEST-0001", entries: entries([[5, "◎"], [6, "○"], [7, "▲"], [8, "★"]]), final_ticket_odds: localOdds };
 const baseData = { timeline: { races: [] }, results: [jraRace], picks: [], hud: {}, bankroll: {} };
 // JRA 遡及精算（race_id キー）が JRA レースにだけ付くこと。
 const supplement = { races: [], retrospective_settlement: { TEST0001: jraOdds } };
@@ -106,6 +106,17 @@ const tagOnly = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: 
 check("確定タグのみ: 集計に入らず台帳は unverifiable", tagOnly.streams.LOCAL.n_races === 0 && tagOnly.streams.LOCAL.ledger[0]?.status === "unverifiable" && tagOnly.results.length === 1);
 const noLock = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, race_id: "TEST0052", entries: entries([[5, ""], [6, ""], [7, ""], [8, ""]]), ticket_plan: undefined }] });
 check("ロック証跡なし: settled にしない", noLock.streams.LOCAL.ledger[0]?.status === "unverifiable" && noLock.streams.LOCAL.n_races === 0);
+
+for (const [label, overrides] of [
+  ["ロック証明なし", { lock_receipt: undefined, locked_at: "2026-12-03T14:00:00+09:00" }],
+  ["時刻未検証", { lock_verification: "unverified_timing" }],
+  ["発走時刻以降の証明", { lock_receipt: { ...localRace.lock_receipt, recorded_at: "2026-12-03T05:30:00Z" } }],
+]) {
+  const held = mergeMonitorData(baseData, supplement, [], { races: [{ ...localRace, ...overrides }] });
+  check(label + ": 未確認・金額なし", held.streams.LOCAL.ledger[0]?.status === "unverifiable"
+    && held.streams.LOCAL.ledger[0]?.payout === null && held.hud.total_profit === 9500);
+}
+
 
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
