@@ -37,3 +37,8 @@
 ## 変更範囲の確認
 
 - 凍結パス（methodology/ data/races/ scripts/ ml_pipeline/race_db.py）は origin/main に対して差分 0。
+
+## FAIL2 決着（追記）
+- 監査の再構成 DGP（潜在12ブロック×8四半期×5レース、G=96）の完全ゲート列挙: v=6.0 で昇格は X∈{9,10,11}、298/4096=7.2754%（m=1,3,10 で同じ）。v=6.2147 では m=1 のみ 19.36%、m≥3 で 7.28%。
+- 判定 FAIL は不変。v と Holm の family 数は監査記録に無く、確定できない。
+- 材料: coordination/audit/fail2_settlement.py と fail2_settlement.json（4096 列挙の再現スクリプト）。
