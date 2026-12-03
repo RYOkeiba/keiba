@@ -123,7 +123,8 @@
           6
         ],
         "values": {}
-      }
+      },
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -231,7 +232,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -368,7 +370,8 @@
         "values": {
           "wide:11-13": 6.1
         }
-      }
+      },
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -505,7 +508,8 @@
         "values": {
           "wide:3-7": 2.5
         }
-      }
+      },
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -618,7 +622,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -741,7 +746,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -844,7 +850,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -947,7 +954,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -1070,7 +1078,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
@@ -1158,7 +1167,8 @@
         ]
       },
       "provisional": true,
-      "notes": "経路検証ベースライン（モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "lock_verification": "unverified_timing"
     },
     {
       "stream_id": "LOCAL",
