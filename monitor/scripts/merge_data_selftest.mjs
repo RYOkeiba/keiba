@@ -84,5 +84,16 @@ check("骨格契約: 空状態の表示がある", stepperSrc.includes("処理�
 const skeleton = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0030", stream_id: "LOCAL", race_date: "2026-12-03", race_name: "骨格", entries: [] }] });
 check("骨格契約: timeline 未着のままタイムラインに出る", skeleton.timeline.races.some((r) => r.race_id === "TEST0030" && r.timeline === undefined));
 
+// 9) I2: 地方台帳の版管理（訂正は版の追加、有効版だけが集計に入る、同版重複は冪等）
+const v1 = { ...localRace, result_version: 1, official_result_id: "NAR-TEST-1" };
+const v2 = { ...localRace, result_version: 2, official_result_id: "NAR-TEST-1", final_ticket_odds: { source: "https://example.com/rev", finish: [5, 6, 9], values: { "wide:5-6": 3.0 } } };
+const versioned = mergeMonitorData(baseData, supplement, [], { races: [v1, v2] });
+check("版管理: 有効版(v2)だけが地方集計に入る", versioned.streams.LOCAL.total_payout === 3000 * 3.0 && versioned.results.length === 2);
+check("版管理: 台帳に両版が残り v1 は superseded", versioned.streams.LOCAL.ledger.length === 2 && versioned.streams.LOCAL.ledger.find((e) => e.result_version === 1)?.status === "superseded" && versioned.streams.LOCAL.ledger.find((e) => e.result_version === 2)?.status === "settled");
+const dup = mergeMonitorData(baseData, supplement, [], { races: [v1, v1] });
+check("版管理: 同版の重複投入は二重計上しない", dup.streams.LOCAL.n_races === 1 && dup.streams.LOCAL.total_payout === 23000);
+const pendLed = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0040", stream_id: "LOCAL", race_date: "2026-12-09", race_name: "未確定", entries: [] }] });
+check("版管理: 未確定は台帳に pending で残る", pendLed.streams.LOCAL.ledger[0]?.status === "pending" && pendLed.streams.LOCAL.ledger[0]?.stake === null);
+
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);
