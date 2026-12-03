@@ -269,7 +269,7 @@ def _selftest_counterexample_fail1() -> None:
 
 
 def _measure_persistent_shock_fail2(_rng=None) -> None:
-    """FAIL2 の厳密計算（監査の補正値に合わせる）: 2年（8四半期）持続のショックを 12 ブロックの符号で表す帰無。
+    """FAIL2 の列挙（等大ブロックの符号列挙。監査の 298/4096 は仮定ベースの組合せ値で、本関数では再現しない）: 2年（8四半期）持続のショックを 12 ブロックの符号で表す帰無。
     各ブロックの符号は独立に等確率（X = 負のブロック数 ~ 二項(12, 1/2)）。実装の判定を各 X で評価し、
     誤昇格確率 = Σ_{昇格する X} C(12,X)/4096 を求める。
     監査補正: X=12 は全クラスター同符号ガードで拒否されるため除外。監査の値は P(9≤X≤11) = 298/4096 = 7.2754%。
@@ -293,8 +293,8 @@ def _measure_persistent_shock_fail2(_rng=None) -> None:
     audit_set = (9, 10, 11)
     audit_prob = sum(comb(12, x) for x in audit_set) / 4096
     detail = "; ".join(f"v={v}: X{p_set} -> {p * 100:.4f}%" for v, (p_set, p) in results.items())
-    print(f"FAIL2-EXACT (sign-count null, X~Bin(12,1/2), guard excludes X=12): {detail}")
-    print(f"FAIL2-AUDIT-VALUE: P(9<=X<=11)=298/4096={audit_prob * 100:.4f}% (alpha={ALPHA_FAIL2 * 100:.4f}%); "
+    print(f"FAIL2-MEASURED-EQUAL-BLOCKS (equal-magnitude sign-count enumeration, guard excludes X=12; not the audit DGP): {detail}")
+    print(f"FAIL2-ASSUMED-VALUE (assumption-based, not measured): P(9<=X<=11)=298/4096={audit_prob * 100:.4f}% (alpha={ALPHA_FAIL2 * 100:.4f}%); "
           f"DGP-MISMATCH: equal-magnitude blocks promote X in {{11}} at most in this implementation")
 
 
