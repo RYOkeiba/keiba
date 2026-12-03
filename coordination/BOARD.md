@@ -711,3 +711,5 @@ task=T-026 claim=cx scope=99/100昇格境界 src=PR191@98bd6c0
 task=T-026 src=PR191@98bd6c0 mode=selftest scope=1仮説×1窓 合成99件=昇格false/CI上限-0.128813 合成100件=昇格true/CI上限-0.129188 p_holm両方=0.000499750125 前提=暦月クラスタ・合成損失差 参照=coordination/audit/T-026-pr191-promotion.py 実データ=0 本番隔離=未検証 reviewer=Muse,cc
 
 task=T-026 claim=cx scope=更新SHA回帰 src=4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c
+
+task=T-026 target=PR191@4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c mode=selftest 合成95件=予測130不変/未来時刻拒否/再ハッシュ拒否/Lockbox重複拒否/Holm6値一致/成功2失敗2台帳再現 旧自由記述前提=拒否 旧小効果fixture+四半期宣言=全クラスタ同符号で判定不能 新強効果fixture=99件p_holm3.56999e-7昇格false/100件p_holm3.35122e-7昇格true 再現=T-026-pr191-probe.py,T-026-pr191-quarter.py 実データ=0 本番経路=未検証 reviewer=Muse,cc
