@@ -732,3 +732,12 @@ TASK=T-026 ACT=audit-r5 st=第4ラウンド独立監査（GATE=FAIL/BLOCKED、HO
 - FAIL3 DEFINITION_INTEGRITY: ワーカーは予測器の読み込みの前に、ファイル入出力（open・io.open・os.open）を許可パス（予測器ディレクトリ・作業ディレクトリ・Python の接頭辞）に限定。外部設定の読み取りは PermissionError（隠蔽の有無によらず）。許可パス内の設定は定義の一部で、変更すると出力と定義が変わる（selftest で反例を確認）。
 - FAIL4 FUNCTIONAL（評価窓の定義）: コードでは変更しない。台帳に known_open_decision（FAIL4-FUNCTIONAL、pending_owner_decision）として固定。第5ラウンドの監査では「判断待ちの既知事項」として分離。
 - 監査の範囲の注記への対応: coordination/audit/round5_repro.sh（完全 checkout・全 selftest 再実行・証拠ファイル化）を追加。
+
+## 数値補正（T-026 第5ラウンド FAIL2・監査側からの訂正）
+- 旧記載: 誤昇格率 7.30%（過大計上）。
+- 補正後: **7.2754%**（298/4096）。根拠: 負のブロック数 X ~ 二項(12, 1/2)。X=12（全ブロック同符号）は実装の全クラスター同符号ガードで拒否されるため、誤昇格に含めないのが正しい。P(9≤X≤11) = (220+66+12)/4096 = 298/4096。
+- 判定: 不変。7.2754% > alpha 1.6667%（0.05/3）のため FAIL。
+- 本リポジトリでの検証: 等しい大きさのブロックの符号列挙（t001_contract.py の FAIL2-EXACT）では、昇格するのは X=11 のみ（v≥6、0.2930%）。X=9,10 は昇格しない。したがって監査の「9≤X≤11」は、等しい大きさの帰無では再現しない（DGP-MISMATCH）。監査の DGP（ブロックの大きさの分布）を確認するまで 7.2754% は未確定。
+- 補足（実装の修正）: primary_comparison の satisfied がガードによる判定不能を無視していた（X=12 で True）。判定不能のときは満たさないよう修正。昇格の最終判定は p（Holm 後）で止まっていたため、昇格は起きていない。
+- 台帳: backtest_runs.jsonl に numeric_correction（status=recorded_pending_dgp_confirmation）を追記。
+- 旧 MC（独自の近似 DGP、sd 0.5〜4）の結果は、第6ラウンドの補足として残すが、本補正の正式な数値ではない（FAIL2-EXACT が正）。
