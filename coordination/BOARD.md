@@ -726,3 +726,5 @@ task=T-026 claim=cx src=PR191@e537eb6 CI確認=PR194@cea1cc5 pull_request runs=0
 task=T-026 target=PR191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b mode=selftest 予測不変=各130 未来時刻・再ハッシュ・Lockbox重複=拒否 Holm=6/6 台帳=正常2/途中失敗2再現 昇格=99件false/100件true 検証範囲=既存独立合成probe/quarter 本番隔離・実データ=未判定 reviewer=Muse,cc
 
 task=T-026 claim=cx scope=PR194競合解消 src=86ad62c CI=pull_request実行0 main=18d5a64c6a9ae706daa3a739dd2ba832d3824806 reviewer=Muse
+
+task=T-026 scope=PR194-CI再確認 tested_head=49372fcb81817efa08e54b367eebbd50735d9c33 status=3/3成功 runs=47022336369,47022336352,47022336346 src=GitHub-Actions reviewer=Muse
