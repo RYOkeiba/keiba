@@ -1,6 +1,6 @@
 // I1 回帰テスト: (stream_id, race_id) 結合境界の検証（合成データ、実データ0件）。
 // 実行: node monitor/scripts/merge_data_selftest.mjs
-import { mergeMonitorData } from "../src/lib/mergeData.js";
+import { mergeMonitorData } from "../src/lib/data.js";
 
 let failures = 0;
 const check = (name, cond) => {
@@ -78,7 +78,7 @@ check("未確定+暫定オッズ: タイムラインには出る", provisional.t
 // 8) LOCAL 骨格（timeline 未着）でも TimelineStepper が落ちない契約:
 //    結合出力の timeline レースは timeline を持たないことがあり、表示側は null 安全でなければならない。
 import { readFileSync } from "node:fs";
-const stepperSrc = readFileSync(new URL("../src/components/TimelineStepper.jsx", import.meta.url), "utf8");
+const stepperSrc = readFileSync(new URL("../src/components/Stepper.jsx", import.meta.url), "utf8");
 check("骨格契約: TimelineStepper は steps の null 安全化をしている", stepperSrc.includes("steps ?? []"));
 check("骨格契約: 空状態の表示がある", stepperSrc.includes("処理履歴未着"));
 const skeleton = mergeMonitorData(baseData, supplement, [], { races: [{ race_id: "TEST0030", stream_id: "LOCAL", race_date: "2026-12-03", race_name: "骨格", entries: [] }] });
