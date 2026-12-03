@@ -1408,59 +1408,122 @@
       "entries": [
         {
           "umaban": "1",
-          "name": "キョウエイアカギ"
+          "name": "キョウエイアカギ",
+          "mark": ""
         },
         {
           "umaban": "2",
-          "name": "シガ"
+          "name": "シガ",
+          "mark": ""
         },
         {
           "umaban": "3",
-          "name": "ブエンディア"
+          "name": "ブエンディア",
+          "mark": ""
         },
         {
           "umaban": "4",
-          "name": "ゴールドシュミット"
+          "name": "ゴールドシュミット",
+          "mark": ""
         },
         {
           "umaban": "5",
-          "name": "オーシンソラ"
+          "name": "オーシンソラ",
+          "mark": "★"
         },
         {
           "umaban": "6",
-          "name": "サザングルーヴ"
+          "name": "サザングルーヴ",
+          "mark": ""
         },
         {
           "umaban": "7",
-          "name": "キングビー"
+          "name": "キングビー",
+          "mark": "▲"
         },
         {
           "umaban": "8",
-          "name": "コパノシチリア"
+          "name": "コパノシチリア",
+          "mark": ""
         },
         {
           "umaban": "9",
-          "name": "アクチュエル"
+          "name": "アクチュエル",
+          "mark": "○"
         },
         {
           "umaban": "10",
-          "name": "プレストジュピター"
+          "name": "プレストジュピター",
+          "mark": ""
         },
         {
           "umaban": "11",
-          "name": "マッドシークレット"
+          "name": "マッドシークレット",
+          "mark": "◎"
         },
         {
           "umaban": "12",
-          "name": "トウヤレイク"
+          "name": "トウヤレイク",
+          "mark": ""
         },
         {
           "umaban": "13",
-          "name": "ラッキーカラー"
+          "name": "ラッキーカラー",
+          "mark": ""
         }
       ],
       "provisional": true,
-      "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）。印と買い目は19:35のロックで記録される。"
+      "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T19:35:43+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              9
+            ],
+            "amount": 3000,
+            "label": "ワイド 11-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              7
+            ],
+            "amount": 2500,
+            "label": "ワイド 11-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              5
+            ],
+            "amount": 2000,
+            "label": "ワイド 11-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              7
+            ],
+            "amount": 1500,
+            "label": "ワイド 9-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              7,
+              5
+            ],
+            "amount": 1000,
+            "label": "ワイド 7-5"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
