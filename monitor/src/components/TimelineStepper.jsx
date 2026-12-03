@@ -10,10 +10,15 @@ const STEP_ICONS = {
 };
 
 export default function TimelineStepper({ steps }) {
+  // steps は未着のレース（地方の骨格レコード等）では undefined になり得る。白画面にしない。
+  const list = steps ?? [];
+  if (list.length === 0) {
+    return <p className="text-[12px] text-slate-500">処理履歴未着</p>;
+  }
   return (
     <ol className="space-y-0">
-      {steps.map((s, i) => {
-        const isLast = i === steps.length - 1;
+      {list.map((s, i) => {
+        const isLast = i === list.length - 1;
         return (
           <li key={s.step} className="relative flex gap-3 pb-5 last:pb-0">
             {!isLast && (
