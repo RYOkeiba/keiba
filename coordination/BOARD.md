@@ -741,3 +741,5 @@ TASK=T-026 ACT=audit-r5 st=第4ラウンド独立監査（GATE=FAIL/BLOCKED、HO
 - 補足（実装の修正）: primary_comparison の satisfied がガードによる判定不能を無視していた（X=12 で True）。判定不能のときは満たさないよう修正。昇格の最終判定は p（Holm 後）で止まっていたため、昇格は起きていない。
 - 台帳: backtest_runs.jsonl に numeric_correction（status=recorded_pending_dgp_confirmation）を追記。
 - 旧 MC（独自の近似 DGP、sd 0.5〜4）の結果は、第6ラウンドの補足として残すが、本補正の正式な数値ではない（FAIL2-EXACT が正）。
+
+- 本番 manifest（ml_pipeline/alpha_factory/runs/production_manifest_lockbox_2026-12-06.json）は、意図的に 377b7dd のコード版のまま据え置く。再登録は監査 PASS 後の本番系判断（それまで新しい head への再登録は行わない）。
