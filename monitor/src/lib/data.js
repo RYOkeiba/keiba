@@ -150,6 +150,9 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
   );
   const locked = new Map(lockedList.map((race) => [streamKey(race.stream_id, race.race_id), race]));
 
+  const finishedKeys = new Set(resultsPool.map((race) => streamKey(race.stream_id, race.race_id)));
+  const officialLocalKeys = new Set(localRaces.filter((race) => isFinishedLocal(race) && race.official_result_id)
+    .map((race) => streamKey(race.stream_id, race.race_id)));
   const merge = (rows, extra) => {
     const byKey = new Map(rows.map((race) => [streamKey(race.stream_id, race.race_id), race]));
     for (const race of extra) {
@@ -164,12 +167,12 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
         ...race,
         ...(result && { entries: result.entries, bets_and_results: result.bets_and_results }),
         ...(forecast && { entries: forecast.entries, provisional: true, ticket_plan: forecast.ticket_plan }),
+        ...((finishedKeys.has(k) || officialLocalKeys.has(k)) && { provisional: false }),
         final_ticket_odds: settlements.get(k) ?? result?.final_ticket_odds ?? race.final_ticket_odds,
       };
     });
   };
 
-  const finishedKeys = new Set(resultsPool.map((race) => streamKey(race.stream_id, race.race_id)));
   const upcoming = Array.from(locked.values()).filter((race) => !finishedKeys.has(streamKey(race.stream_id, race.race_id)));
   const mergedResults = merge(resultsPool, history);
   const jraResults = mergedResults.filter((race) => race.stream_id === "JRA");
@@ -201,8 +204,12 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
     quarantine: { count: quarantine.length, items: quarantine },
     hud: {
       ...hud,
-      total_profit: t.net_profit,
-      roi_pct: t.roi_pct,
+      total_profit: streams.combined.net_profit,
+      jra_profit: t.net_profit,
+      local_profit: lt.net_profit,
+      jra_roi_pct: t.roi_pct,
+      local_roi_pct: lt.roi_pct,
+      roi_pct: null,
       legacy_total_profit: hud.total_profit ?? null,
       legacy_roi_pct: hud.roi_pct ?? null,
       ladder_n_races: t.n_races,

@@ -19,6 +19,10 @@ const VIEWS = [
   { key: "strategy", label: "戦略" },
 ];
 
+const fetchClock = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+
 export default function App() {
   const { data, error } = useDashboardData();
   const [view, setView] = useState("timeline");
@@ -35,16 +39,21 @@ export default function App() {
     return <main className="p-4 text-[13px] text-slate-400">読み込み中…</main>;
   }
   const hud = data.hud ?? {};
+  const hasLocalSettlement = (data.streams?.LOCAL?.n_races ?? 0) > 0;
+  const fetchedTime = Date.parse(data.fetched_at);
+  const fetchedLabel = Number.isFinite(fetchedTime) ? fetchClock.format(fetchedTime) + " JST" : "未確認";
   return (
     <div className="mx-auto min-h-full max-w-lg pb-20">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-navy/95 px-4 py-2.5 backdrop-blur">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-[15px] font-bold">競馬AI運用モニター</h1>
-          <span className="num text-[11px] text-slate-400">{data.generated_at ? String(data.generated_at).slice(0, 16).replace("T", " ") : ""}</span>
+        <h1 className="text-[15px] font-bold">競馬AI運用モニター</h1>
+        <div className="num flex flex-wrap gap-x-3 text-[11px] text-slate-400">
+          <span>中央生成 {data.generated_at ? String(data.generated_at).slice(0, 16).replace("T", " ") : "未確認"}</span>
+          <span>取得 {fetchedLabel}</span>
         </div>
-        <div className="num mt-1 flex gap-4 text-[12px] text-slate-300">
-          <span>損益 <b className={hud.total_profit >= 0 ? "text-emerald" : "text-red-400"}>{formatYen(hud.total_profit)}</b></span>
-          <span>回収率 <b>{formatPct(hud.roi_pct)}</b></span>
+        <div className="num mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-300">
+          <span>合計損益（検証済み分） <b className={hud.total_profit >= 0 ? "text-emerald" : "text-red-400"}>{formatYen(hud.total_profit)}</b></span>
+          <span>中央 {formatYen(hud.jra_profit)}／地方 {hasLocalSettlement ? formatYen(hud.local_profit) : "精算確認なし"}</span>
+          <span>回収率 中央 <b>{formatPct(hud.jra_roi_pct)}</b>／地方 <b>{hasLocalSettlement ? formatPct(hud.local_roi_pct) : "—"}</b></span>
           {hud.next_race && <span className="truncate">次: {hud.next_race.race_name}</span>}
         </div>
         {data.quarantine?.count > 0 && (
