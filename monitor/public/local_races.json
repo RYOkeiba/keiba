@@ -1877,10 +1877,131 @@
       "surface": "ダート",
       "distance_m": 1400,
       "head_count": 14,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ディサイドオンミー",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "オオサキサンダー",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "タツノウォリアー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "キューティーハード",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ジュアルエリモ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ケンブリッジグレイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "テンユウ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "レンソイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "バルトロ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "レモンアイカー",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "フジパールマン",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "ヴァルディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ノブレスジャン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "シューゼウス",
+          "mark": ""
+        }
+      ],
       "provisional": true,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T17:41:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              13
+            ],
+            "amount": 3000,
+            "label": "ワイド 3-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              10,
+              13
+            ],
+            "amount": 2500,
+            "label": "ワイド 10-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              13
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 9-10"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
