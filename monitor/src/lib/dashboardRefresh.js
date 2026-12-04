@@ -64,7 +64,10 @@ export function createDashboardLoader({ merge, fetcher = fetch, hash = digest, n
   let previous = null;
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   const read = async ([key, file, optional], signal) => {
-    const resp = await fetcher("./" + file, { cache: "no-store", credentials: "omit", redirect: "error", signal });
+    // JSON-only Accept prevents SPA preview servers from returning index.html for missing optional files.
+    const resp = await fetcher("./" + file, {
+      headers: { Accept: "application/json" }, cache: "no-store", credentials: "omit", redirect: "error", signal,
+    });
     if (resp.status === 404 && optional) return [key, null];
     if (!resp.ok) throw new Error(file + " HTTP " + resp.status);
     const bytes = await resp.arrayBuffer();
