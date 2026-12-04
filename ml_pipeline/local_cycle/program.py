@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 
 HOST = "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/"
 SLUGS = {"20": "ohi", "23": "kasamatsu", "27": "sonoda", "19": "funabashi", "21": "kawasaki"}
+EXCLUDED_MEETINGS = {"3"}  # Banei is outside the thoroughbred LOCAL ledger.
 RACE_NO = re.compile(r"([1-9][0-9]?)R$")
 POST_TIME = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d$")
 
@@ -138,14 +139,23 @@ def fetch_page(url):
         return payload.decode(response.headers.get_content_charset() or "utf-8", errors="strict")
 
 
-def collect(date, fetch=fetch_page):
+def collect(date, fetch=fetch_page, expected_counts=None):
     codes = meeting_codes(fetch(program_url("TodayRaceInfoTop", date)), date)
     if not codes:
         raise ValueError("no official meeting links found; cannot establish coverage")
+    codes = [code for code in codes if code not in EXCLUDED_MEETINGS]
     scheduled, issues = [], []
+    if expected_counts is not None:
+        for code in sorted(set(expected_counts) - set(codes)):
+            issues.append(f"venue {code}: absent from the official meeting index")
+        for code in sorted(set(codes) - set(expected_counts)):
+            issues.append(f"venue {code}: not in the expected meeting list")
     for code in codes:
         try:
-            scheduled.extend(scan_meeting(fetch(program_url("RaceList", date, code)), date, code))
+            rows = scan_meeting(fetch(program_url("RaceList", date, code)), date, code)
+            if expected_counts is not None and code in expected_counts and len(rows) != expected_counts[code]:
+                issues.append(f"venue {code}: expected {expected_counts[code]} races, got {len(rows)}")
+            scheduled.extend(rows)
         except (OSError, ValueError) as exc:
             issues.append(f"venue {code}: {exc}")
     return scheduled, issues
@@ -173,14 +183,29 @@ def merge_program(existing, scheduled):
     return {**existing, "races": [*old, *new]}, new
 
 
+def parse_expected(items):
+    expected = {}
+    for item in items:
+        match = re.fullmatch(r"([0-9]{1,2})=([1-9][0-9]?)", item)
+        if match is None:
+            raise ValueError("expected meeting must have the form CODE=RACES")
+        code, count = match.groups()
+        if code in expected or code in EXCLUDED_MEETINGS:
+            raise ValueError(f"duplicate or excluded expected meeting: {code}")
+        expected[code] = int(count)
+    return expected or None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", type=dt.date.fromisoformat, required=True)
     parser.add_argument("--existing", type=Path, required=True)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--expect-meeting", action="append", default=[], metavar="CODE=RACES",
+                        help="repeat for every in-scope venue to verify exact coverage")
     args = parser.parse_args()
     try:
-        scheduled, issues = collect(args.date)
+        scheduled, issues = collect(args.date, expected_counts=parse_expected(args.expect_meeting))
         merged, new = merge_program(json.loads(args.existing.read_text()), scheduled)
         print(json.dumps({"scheduled": len(scheduled), "added": len(new), "complete": not issues,
                           "issues": issues}, ensure_ascii=False))
