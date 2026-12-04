@@ -1,0 +1,65 @@
+name: t026-round7-evidence
+on:
+  push:
+    branches: [friday-t026-isolation-evidence-20261204]
+    paths: [.github/workflows/t026-round7-evidence.yml]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 44ef99ef7de0e4240ba25a7542ffebd81003facb
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Existing audited predictor selftest at pinned revision
+        env:
+          TARGET: 44ef99ef7de0e4240ba25a7542ffebd81003facb
+        run: |
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          echo "audited_revision=$TARGET run_id=$GITHUB_RUN_ID"
+          sudo -n unshare -n -m true
+          sudo -n env PATH="$PATH" python3 ml_pipeline/isolated_predictor.py --selftest
+      - name: Separate reference test of kernel file permissions with fake data
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          trap 'sudo -n rm -rf -- "$root"' EXIT
+          chmod 0755 "$root"
+          install -m 0444 /dev/null "$root/fixed"
+          install -m 0600 /dev/null "$root/hidden"
+          python_bin="$(command -v python3)"
+          sudo -n -u nobody "$python_bin" - "$root" <<'PY'
+          import errno
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          assert root.stat().st_uid != os.getuid()
+          check = """
+          import errno, os, sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          assert (root/'fixed').read_bytes() == b''
+          for file, flags in [('fixed', os.O_WRONLY), ('hidden', os.O_RDONLY)]:
+              try:
+                  fd = os.open(root/file, flags)
+              except PermissionError as e:
+                  assert e.errno in (errno.EACCES, errno.EPERM)
+                  print(f'kernel_denied: uid={os.getuid()} file={file} errno={e.errno}')
+              else:
+                  os.close(fd)
+                  raise RuntimeError(f'reference control not enforced: {file}')
+          """
+          print('scope=synthetic_reference_only run_id=' + os.getenv('GITHUB_RUN_ID', '(runner)'))
+          exec(check)
+          subprocess.run([sys.executable, '-c', check, str(root)], check=True)
+          PY
