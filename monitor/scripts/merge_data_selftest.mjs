@@ -125,7 +125,7 @@ for (const [label, overrides] of [
 
 // 11) API 作成のロック証跡は監査済みのレース・コミット・時刻・買い目が一致するときだけ受理する。
 const published = JSON.parse(readFileSync(new URL("../public/local_races.json", import.meta.url), "utf8"));
-const apiRows = published.races.filter((r) => r.lock_receipt?.source === "github_api_commit");
+const apiRows = published.races.filter((r) => r.race_date === "2026-12-03" && r.lock_receipt?.source === "github_api_commit");
 const apiMerged = mergeMonitorData(baseData, supplement, [], { races: apiRows });
 check("監査済みAPI証跡: 12/3の7件を精算できる", apiRows.length === 7
   && apiRows.every((r) => r.race_date === "2026-12-03")
@@ -141,6 +141,22 @@ for (const [label, patch] of [
 ]) {
   const rejected = mergeMonitorData(baseData, supplement, [], { races: [{ ...reviewed, ...patch }] });
   check("監査済みAPI証跡/" + label + ": 精算しない", rejected.streams.LOCAL.ledger[0]?.status === "unverifiable");
+}
+
+
+const fridayOiIds = ["20261204-ohi-7r","20261204-ohi-8r","20261204-ohi-9r","20261204-ohi-12r"];
+const fridayOiReceipts = published.races.filter((r) => r.race_date === "2026-12-04" && r.basho === "大井" && r.lock_receipt?.source === "github_api_commit");
+check("12/4大井: 窓内4件だけが証跡付与", JSON.stringify(fridayOiReceipts.map((r) => r.race_id).sort()) === JSON.stringify([...fridayOiIds].sort()));
+const fridayOi = mergeMonitorData(baseData, supplement, [], { races: fridayOiReceipts }).streams.LOCAL.ledger;
+const fridayOiExpected = [{"id":"20261204-ohi-7r","n":7,"stake":10000,"payout":5800,"net":-4200},{"id":"20261204-ohi-8r","n":8,"stake":10000,"payout":6500,"net":-3500},{"id":"20261204-ohi-9r","n":9,"stake":10000,"payout":10400,"net":400}];
+check("12/4大井: 公式確定かつ窓内証跡付きのみ精算", fridayOi.filter((r) => r.status === "settled").length === fridayOiExpected.length);
+for (const want of fridayOiExpected) {
+  const actual = fridayOi.find((r) => r.race_id === want.id);
+  check("12/4大井: " + want.n + "Rの凍結プランどおりの仮想精算", !!actual && actual.status === "settled" && actual.stake === want.stake && actual.payout === want.payout && actual.net_profit === want.net);
+}
+for (const race of fridayOiReceipts) {
+  const changed = { ...race, lock_receipt: { ...race.lock_receipt, recorded_at: "2026-12-04T00:00:00Z" } };
+  check("12/4大井: " + race.race_id + "の証跡改変を拒否", mergeMonitorData(baseData, supplement, [], { races: [changed] }).streams.LOCAL.ledger[0]?.status !== "settled");
 }
 
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
