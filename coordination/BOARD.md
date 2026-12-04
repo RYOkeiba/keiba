@@ -707,3 +707,24 @@ TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
    新定義（現行）: (a) 完全独立で作業できる（GitHub Actions と git のみで、人・AI セッションの手作業を要しない）、(b) 自己改善能力を保持（改善ループが候補を生成・評価・記録できる）、(c) 自律的にスケジュールを立てて学習等を行える（定期起動と再実行を自分で管理する）の3条件を満たし、かつ 2週間無人テスト（人も AI セッションも運用経路に触れずに回ること）に合格すること。
    旧定義（履歴。判定には使わない）: 2週間、運用経路に人も AI セッションも触らずに回ること。
 - 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
+
+
+task=T-026 claim=cx src=PR191@98bd6c0 scope=独立合成再検証
+
+task=T-026 src=PR191@98bd6c0a929b6a1eb5a86d9b983f9f43f4d38349 mode=selftest fixture=95レース×2頭 実データ=0 着順変更・確定市場変更=各130予測不変/採点変化 未来特徴・再ハッシュ分割・境界変更・Lockbox重複=拒否 族縮小=拒否 Holm=2仮説×3窓の6値を独立再計算し全件一致 promotion_pass=0 台帳=正常2・途中失敗2の開始終了対応/再実行一致 範囲外=本番隔離経路・100レース以上の昇格陽性・最終評価 判定=合成試験範囲PASS reviewer=Muse,cc
+
+task=T-026 claim=cx scope=99/100昇格境界 src=PR191@98bd6c0
+
+task=T-026 src=PR191@98bd6c0 mode=selftest scope=1仮説×1窓 合成99件=昇格false/CI上限-0.128813 合成100件=昇格true/CI上限-0.129188 p_holm両方=0.000499750125 前提=暦月クラスタ・合成損失差 参照=coordination/audit/T-026-pr191-promotion.py 実データ=0 本番隔離=未検証 reviewer=Muse,cc
+
+task=T-026 claim=cx scope=更新SHA回帰 src=4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c
+
+task=T-026 target=PR191@4ef280eecd2f4ffbe0696f88a1c9ab9d1a8f6b1c mode=selftest 合成95件=予測130不変/未来時刻拒否/再ハッシュ拒否/Lockbox重複拒否/Holm6値一致/成功2失敗2台帳再現 旧自由記述前提=拒否 旧小効果fixture+四半期宣言=全クラスタ同符号で判定不能 新強効果fixture=99件p_holm3.56999e-7昇格false/100件p_holm3.35122e-7昇格true 再現=T-026-pr191-probe.py,T-026-pr191-quarter.py 実データ=0 本番経路=未検証 reviewer=Muse,cc
+
+task=T-026 claim=cx src=PR191@e537eb6 CI確認=PR194@cea1cc5 pull_request runs=0 PR191=4成功 merge=保留
+
+task=T-026 target=PR191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b mode=selftest 予測不変=各130 未来時刻・再ハッシュ・Lockbox重複=拒否 Holm=6/6 台帳=正常2/途中失敗2再現 昇格=99件false/100件true 検証範囲=既存独立合成probe/quarter 本番隔離・実データ=未判定 reviewer=Muse,cc
+
+task=T-026 claim=cx scope=PR194競合解消 src=86ad62c CI=pull_request実行0 main=18d5a64c6a9ae706daa3a739dd2ba832d3824806 reviewer=Muse
+
+task=T-026 scope=PR194-CI再確認 tested_head=49372fcb81817efa08e54b367eebbd50735d9c33 status=3/3成功 runs=47022336369,47022336352,47022336346 src=GitHub-Actions reviewer=Muse
