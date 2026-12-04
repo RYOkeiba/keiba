@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c1b4c8284caff00b4ee3c463c62462fe77cb571c
+          ref: c812cb57aef64c786b57de2c0751c7a60b6af187
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -25,3 +25,21 @@ jobs:
       - run: node scripts/dashboard_refresh_selftest.mjs
       - run: node scripts/merge_data_selftest.mjs
       - run: npm run build
+      - name: Verify actual Vite preview in Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+          npm run preview -- --host 127.0.0.1 --port 4173 >"$RUNNER_TEMP/preview.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; cat "$RUNNER_TEMP/preview.log"' EXIT
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          for accept in '*/*' 'application/json'; do
+            printf 'Optional manifest probe, Accept %s: ' "$accept"
+            curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' -H "Accept: $accept" http://127.0.0.1:4173/local_ledger_provenance.json
+          done
+          node e2e/alpha_monitor.cjs
+          node e2e/e2e_monitor.cjs
