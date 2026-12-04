@@ -1,5 +1,5 @@
 import Stepper from "./Stepper";
-import { getTicketPlan, settleHistory, finishOf } from "../lib/ticketFormat";
+import { getTicketPlan, settleHistory, finishOf, hitKindOf, torigamiAnalysis } from "../lib/ticketFormat";
 import { formatYen } from "../lib/format";
 
 export default function RaceSheet({ race, onClose }) {
@@ -72,6 +72,31 @@ export default function RaceSheet({ race, onClose }) {
         ) : (
           <p className="mt-2 text-[12px] text-slate-500">{settlement.reason ?? ""}</p>
         )}
+        {(() => {
+          const kind = hitKindOf(race);
+          if (!kind) return null;
+          const label = kind === "hit" ? "的中" : kind === "torigami" ? "トリガミ（的中したが払戻が投資未満）" : "不的中";
+          const cls = kind === "hit" ? "text-emerald" : kind === "torigami" ? "text-amber-300" : "text-slate-400";
+          const ana = kind === "torigami" ? torigamiAnalysis(race) : null;
+          return (
+            <div className="mt-2 text-[12px]">
+              <p className={`font-bold ${cls}`}>判定: {label}</p>
+              {ana && (
+                <div className="mt-1 space-y-1 text-slate-300">
+                  <p>的中した買い目: {ana.hits.map((h) => `${h.label}（${formatYen(h.amount)} × ${h.odds} = ${formatYen(h.payout)}）`).join("、")}</p>
+                  <p>回収率 {ana.roi_pct}%・不足 {formatYen(ana.shortfall)}。主因: 最も厚く張った的中買い目 {ana.cause.label}（{formatYen(ana.cause.amount)} × {ana.cause.odds}）の戻りが薄い。</p>
+                  {ana.shift.possible ? (
+                    <p>落としどころ（事後試算）: {ana.shift.from_label} から {ana.shift.to_label} へ {formatYen(ana.shift.amount)} 移すと払戻 {formatYen(ana.shift.payout_after)} になり、トリガミを回避できた。</p>
+                  ) : ana.shift.single ? (
+                    <p>落としどころ（事後試算）: 的中が1点のみで、配分の組み替えだけでは回避できない。この買い目に {formatYen(ana.shift.needed_stake)} あれば投資と同額まで戻った（実際は {formatYen(ana.shift.actual_stake)}）。</p>
+                  ) : (
+                    <p>落としどころ（事後試算）: 的中買い目の中での組み替えでは最大 {formatYen(ana.shift.max_payout ?? ana.payout)} までで、この着順ではトリガミを回避できなかった。</p>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
         {race.final_ticket_odds?.source && (
           <a className="mt-2 inline-block text-[11px] underline" href={race.final_ticket_odds.source} target="_blank" rel="noreferrer">
             {race.stream_id === "LOCAL" ? "確定払戻（地方）" : "JRA確定払戻"}
