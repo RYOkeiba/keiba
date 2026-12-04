@@ -157,9 +157,27 @@
         "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1205.html",
         "observed_at": "2026-12-04T19:26:10+09:00",
         "method": "indexed_render_of_official_jra_program_and_numbered_card",
-        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
-        "raw_origin_html_sha256": null,
-        "canonical_card_sha256": "cd540ededa2ef98065648b0aeafdcd3ccc5b6ab99a96ef3b0743c0e7155bb068"
+        "canonical_card_sha256": "cd540ededa2ef98065648b0aeafdcd3ccc5b6ab99a96ef3b0743c0e7155bb068",
+        "independent_actions_raw_observation": {
+          "run_url": "https://github.com/RYOkeiba/keiba/actions/runs/47315841549",
+          "card": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:25:59+09:00",
+            "raw_html_sha256": "6387932c0a74ffd244402ede9b94d350f4b70d5d88116b3b56c71fac8a62c576",
+            "roster_rows": 18,
+            "driver_parsed_numbered_rows": 18
+          },
+          "program": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:25:55+09:00",
+            "raw_html_sha256": "4db8c4eb56d38debbe66d68f661daa58c7e0996a6a415b83f5633c192255635f"
+          },
+          "note": "Raw SHA-256 corresponds to an independent Actions fetch (HTTP 200), not the rendered page transcription. Runner row counts match. Where the probe's basic parser recognizes fewer numbered rows, numbering is extracted from the official indexed rendered table; full machine extraction is not claimed for that probe."
+        }
       }
     },
     {
@@ -293,9 +311,27 @@
         "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1205.html",
         "observed_at": "2026-12-04T19:26:10+09:00",
         "method": "indexed_render_of_official_jra_program_and_numbered_card",
-        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
-        "raw_origin_html_sha256": null,
-        "canonical_card_sha256": "28ae5728fed9ff7b71ef242be7d9b4d886f00a63cee8c074430295dbe321eae0"
+        "canonical_card_sha256": "28ae5728fed9ff7b71ef242be7d9b4d886f00a63cee8c074430295dbe321eae0",
+        "independent_actions_raw_observation": {
+          "run_url": "https://github.com/RYOkeiba/keiba/actions/runs/47315841549",
+          "card": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:26:04+09:00",
+            "raw_html_sha256": "a8d231d2438c782548f21c98ddce981a56dd8111063195e70ff1eeaee05d3258",
+            "roster_rows": 15,
+            "driver_parsed_numbered_rows": 14
+          },
+          "program": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:25:55+09:00",
+            "raw_html_sha256": "4db8c4eb56d38debbe66d68f661daa58c7e0996a6a415b83f5633c192255635f"
+          },
+          "note": "Raw SHA-256 corresponds to an independent Actions fetch (HTTP 200), not the rendered page transcription. Runner row counts match. Where the probe's basic parser recognizes fewer numbered rows, numbering is extracted from the official indexed rendered table; full machine extraction is not claimed for that probe."
+        }
       }
     },
     {
@@ -436,9 +472,27 @@
         "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1206.html",
         "observed_at": "2026-12-04T19:26:10+09:00",
         "method": "indexed_render_of_official_jra_program_and_numbered_card",
-        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
-        "raw_origin_html_sha256": null,
-        "canonical_card_sha256": "654893a01eafbdf0ff1f81e5007478e3509f15e8151f485e5925548e83157584"
+        "canonical_card_sha256": "654893a01eafbdf0ff1f81e5007478e3509f15e8151f485e5925548e83157584",
+        "independent_actions_raw_observation": {
+          "run_url": "https://github.com/RYOkeiba/keiba/actions/runs/47315841549",
+          "card": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:26:12+09:00",
+            "raw_html_sha256": "0685548cf513c2d1a7a07ed9f0a62edf6abc266b18f4547d95cd9ad9074d1112",
+            "roster_rows": 16,
+            "driver_parsed_numbered_rows": 13
+          },
+          "program": {
+            "run_id": "47315841549",
+            "run_attempt": "1",
+            "http": 200,
+            "fetched_at_jst": "2026-12-04T19:26:08+09:00",
+            "raw_html_sha256": "7ff51516d4dd8a35927d168557fe6c709b55873d571a215b9cac9c57cca66c90"
+          },
+          "note": "Raw SHA-256 corresponds to an independent Actions fetch (HTTP 200), not the rendered page transcription. Runner row counts match. Where the probe's basic parser recognizes fewer numbered rows, numbering is extracted from the official indexed rendered table; full machine extraction is not claimed for that probe."
+        }
       }
     }
   ]
