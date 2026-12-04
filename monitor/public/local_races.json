@@ -2556,11 +2556,144 @@
       "race_name": "Ｊ指 はくたか特別２歳一選抜",
       "distance_m": 1800,
       "head_count": 6,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "アイビーフレイア",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ワイドヴァリエンテ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "オレンジルシファー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "イノセントワールド",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "モンタナマジック",
+          "mark": "★"
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:22:26+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              4
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              6
+            ],
+            "amount": 2000,
+            "label": "ワイド 2-6"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              4
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              6
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-6"
+          }
+        ]
+      },
+      "lock_verification": "unverified_timing",
+      "paper_lock_audit": {
+        "version": "local-market-rank-plan-f-v1",
+        "cutoff": "2026-12-04T17:30:00+09:00",
+        "captured_at": "2026-12-04T17:22:26+09:00",
+        "inputs": {
+          "date": "2026-12-04",
+          "track": "大井",
+          "race_number": 7,
+          "post_time": "2026-12-04T17:45:00+09:00",
+          "market_time": "2026-12-04T17:12:00+09:00",
+          "odds_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_OddsTan?k_babaCode=20&k_raceDate=2026%2F12%2F04&k_raceNo=7",
+          "entry_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_DebaTable?k_babaCode=20&k_raceDate=2026%2F12%2F04&k_raceNo=7",
+          "changes_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_HenkouInfo?k_babaCode=20&k_raceDate=2026%2F12%2F04",
+          "official": [
+            {
+              "horse_number": 1,
+              "horse_name": "アイビーフレイア",
+              "odds": 12.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 2,
+              "horse_name": "ワイドヴァリエンテ",
+              "odds": 1.1,
+              "cancelled": false
+            },
+            {
+              "horse_number": 3,
+              "horse_name": "オレンジルシファー",
+              "odds": 8.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 4,
+              "horse_name": "イノセントワールド",
+              "odds": 9.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 5,
+              "horse_name": "タリスマックス",
+              "odds": null,
+              "cancelled": true
+            },
+            {
+              "horse_number": 6,
+              "horse_name": "モンタナマジック",
+              "odds": 9.7,
+              "cancelled": false
+            }
+          ]
+        },
+        "input_sha256": "206419beef22d6fa78a638baf23ff6d43c549693fb9b6e78fefa28013fc88efe",
+        "plan_sha256": "01b433b9434843caca9ce7d671aab2124b42d02858ce486ecb6626778a617d19",
+        "hash_serialization": "UTF-8 compact JSON, insertion order"
+      }
     },
     {
       "stream_id": "LOCAL",
