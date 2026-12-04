@@ -3091,11 +3091,132 @@
       "race_name": "スマイルシティ・品川賞Ｂ３四選抜特別",
       "distance_m": 1200,
       "head_count": 14,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ルガルバンダ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ヘイシリン",
+          "mark": "★"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "コパノトーマス",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "コスモブライヤー",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ワールドエンパイア",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ジャスミンツー",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "リック",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "モンゲーキララ",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ドライブミーホーム",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "アトモスフィア",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "フェスティヴルディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "スナイプフレイバー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "カセノタイガー",
+          "mark": ""
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "シャンデリアソング",
+          "mark": "▲"
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:55:22+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              12
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              14
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-14"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              2
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-2"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              12,
+              14
+            ],
+            "amount": 1500,
+            "label": "ワイド 12-14"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              14
+            ],
+            "amount": 1000,
+            "label": "ワイド 2-14"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
