@@ -51,7 +51,7 @@ const hasLockPlan = (race) =>
   Boolean(race.ticket_plan) || MARKS.every((m) => (race.entries ?? []).some((e) => e.mark === m));
 
 const zonedTime = (value) => typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
-const hasVerifiedLock = (race) => {
+const hasVerifiedLock = (race, actionWitnesses) => {
   const receipt = race.lock_receipt;
   const scheduled = typeof race.post_time === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(race.post_time)
     ? race.post_time + "+09:00" : race.post_time;
@@ -61,12 +61,27 @@ const hasVerifiedLock = (race) => {
     || !Number.isFinite(observed) || !(observed < start)) return false;
   if (receipt.source === "github_push") return true;
   if (race.stream_id !== "LOCAL" || receipt.source !== "github_api_commit") return false;
+  const witnessed = actionWitnesses?.version === 1 && Object.hasOwn(actionWitnesses.races ?? {}, race.race_id)
+    ? actionWitnesses.races[race.race_id] : null;
+  const attribution = receipt.server_attribution;
+  const native = attribution?.author === "github-actions[bot]" && attribution?.committer === "web-flow"
+    && attribution?.verification === "valid" && attribution?.path === "monitor/public/local_races.json"
+    && /^[0-9a-f]{40}$/.test(attribution?.blob ?? "");
+  const proposedPost = zonedTime(race.post_time);
+  const leadMinutes = (proposedPost - observed) / 60000;
+  if (witnessed && native && /^[0-9a-f]{40}$/.test(receipt.parent ?? "") && receipt.parent !== receipt.commit
+    && /^[0-9a-f]{64}$/.test(receipt.plan_sha256 ?? "") && /^[1-9]\d*$/.test(receipt.run_id ?? "")
+    && /^[1-9]\d*$/.test(receipt.run_attempt ?? "") && leadMinutes >= 15 && leadMinutes <= 75
+    && witnessed.post_time === race.post_time && canonical(witnessed.lock_receipt) === canonical(receipt)
+    && canonical(witnessed.ticket_plan) === canonical(race.ticket_plan)
+    && race.ticket_plan?.actions?.run_id === receipt.run_id && race.ticket_plan?.actions?.run_attempt === receipt.run_attempt
+    && zonedTime(receipt.run_started_at) <= observed && zonedTime(race.ticket_plan.locked_at) <= observed) return true;
   const reviewed = reviewedApiLocks.get(race.race_id);
   return !!reviewed && reviewed.commit === receipt.commit && reviewed.recorded_at === receipt.recorded_at
     && canonical(reviewed.ticket_plan) === canonical(race.ticket_plan);
 };
 
-export function settledGateMissing(race) {
+export function settledGateMissing(race, actionWitnesses) {
   const missing = [];
   if (!isFinishedLocal(race)) missing.push("公式の確定状態なし");
   if (!race.official_result_id) missing.push("公式結果IDなし");
@@ -74,12 +89,12 @@ export function settledGateMissing(race) {
   if (!odds || !Array.isArray(odds.finish) || odds.finish.length < 3 || !odds.values || Object.keys(odds.values).length === 0) {
     missing.push("計算可能な払戻なし");
   }
-  if (!hasLockPlan(race) || !hasVerifiedLock(race)) missing.push("発走前ロックの証跡なし");
+  if (!hasLockPlan(race) || !hasVerifiedLock(race, actionWitnesses)) missing.push("発走前ロックの証跡なし");
   return missing;
 }
 
 // 地方入力を「有効版の決定」「各行の状態」「台帳」に分解する。
-function resolveLocal(localInput, quarantine) {
+function resolveLocal(localInput, quarantine, actionWitnesses) {
   const byRace = new Map();
   for (const race of localInput) {
     if (!byRace.has(race.race_id)) byRace.set(race.race_id, []);
@@ -113,7 +128,7 @@ function resolveLocal(localInput, quarantine) {
     for (const race of rows) {
       if (rowStatus.has(race)) continue;
       if (effectiveByRace.get(raceId) === race) {
-        rowStatus.set(race, settledGateMissing(race).length === 0 ? "settled" : isFinishedLocal(race) ? "unverifiable" : "pending");
+        rowStatus.set(race, settledGateMissing(race, actionWitnesses).length === 0 ? "settled" : isFinishedLocal(race) ? "unverifiable" : "pending");
       } else {
         rowStatus.set(race, "superseded");
       }
@@ -128,7 +143,7 @@ function resolveLocal(localInput, quarantine) {
       official_result_id: race.official_result_id ?? null,
       result_version: versionOf(race),
       status,
-      reasons: status === "unverifiable" ? settledGateMissing(race) : undefined,
+      reasons: status === "unverifiable" ? settledGateMissing(race, actionWitnesses) : undefined,
       stake: one ? one.total_stake : null,
       payout: one ? one.total_payout : null,
       net_profit: one ? one.net_profit : null,
@@ -137,7 +152,7 @@ function resolveLocal(localInput, quarantine) {
   return { effective: [...effectiveByRace.values()], rowStatus, ledger };
 }
 
-export function mergeMonitorData(data, supplement, forecasts, local) {
+export function mergeMonitorData(data, supplement, forecasts, local, actionWitnesses) {
   const quarantine = [];
   const timelineIn = normalizeRaces(data.timeline?.races ?? [], "JRA", quarantine);
   const baseResults = normalizeRaces(data.results ?? [], "JRA", quarantine);
@@ -146,7 +161,7 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
   const localInput = normalizeRaces(local?.races ?? [], "LOCAL", quarantine);
   const lockedList = normalizeRaces((forecasts ?? []).flatMap((file) => file?.races ?? []), "JRA", quarantine);
 
-  const { effective: localRaces, rowStatus, ledger } = resolveLocal(localInput, quarantine);
+  const { effective: localRaces, rowStatus, ledger } = resolveLocal(localInput, quarantine, actionWitnesses);
   const localFinished = localRaces.filter((race) => rowStatus.get(race) === "settled");
 
   const resultsPool = [...baseResults, ...localFinished];
@@ -246,3 +261,4 @@ export function mergeMonitorData(data, supplement, forecasts, local) {
     },
   };
 }
+

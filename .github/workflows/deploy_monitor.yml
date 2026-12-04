@@ -18,7 +18,7 @@ name: deploy monitor to GitHub Pages
 on:
   workflow_dispatch: {}
   workflow_run:
-    workflows: ["ml_pipeline collection dispatcher", "alpha factory research", "build alpha historical data", "regression", "alpha monitor synthetic tests"]
+    workflows: ["ml_pipeline collection dispatcher", "alpha factory research", "build alpha historical data", "regression", "alpha monitor synthetic tests", "LOCAL paper cycle"]
     types: [completed]
     branches: [main]
 
@@ -51,6 +51,7 @@ jobs:
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
           RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           go=true
           if [ "$EVENT" = "workflow_run" ]; then
@@ -59,6 +60,12 @@ jobs:
             elif [ "$RUN_NAME" = "regression" ] || [ "$RUN_NAME" = "alpha monitor synthetic tests" ]; then
               # テスト連動（決定 2026-12-02 項目3）: テストが成功した main の変更だけをデプロイする。失敗なら公開しない（Issue は alert ジョブ）。
               if [ "$RUN_CONCLUSION" != "success" ]; then echo "テスト失敗のため公開しない: $RUN_NAME / $RUN_CONCLUSION"; go=false; fi
+            elif [ "$RUN_NAME" = "LOCAL paper cycle" ]; then
+              # A real writer (even if degraded) emits heartbeat. Do not publish from branch/observe-only runs.
+              if ! gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+                --jq '.jobs[] | select(.name=="write" and .conclusion!="skipped") | .id' | grep -q '^[0-9]'; then
+                go=false
+              fi
             elif [ "$RUN_NAME" = "build alpha historical data" ]; then
               if [ "$RUN_CONCLUSION" = success ]; then go=false; fi
             elif [ "$RUN_NAME" = "alpha factory research" ]; then
@@ -161,6 +168,11 @@ jobs:
         working-directory: monitor
         run: npm ci
 
+      - name: Validate LOCAL public witness bridge
+        run: |
+          python3 -m ml_pipeline.local_cycle.public_witness --public monitor/public
+          rm -f monitor/public/local_cycle_receipts.json
+
       - name: Build static site
         working-directory: monitor
         run: npm run build
@@ -208,3 +220,4 @@ jobs:
             body=$'main の workflow が失敗しました。実行: '"$RUN_URL"$'\n\n自動修正は行いません。原因の切り分けと修正は担当が行い、修正後に本 Issue を閉じてください。'
             gh issue create --repo "$REPO" --title "$title" --body "$body"
           fi
+
