@@ -24,7 +24,7 @@ function validate(row) {
   if (!["JRA", "LOCAL"].includes(stream_id) || !amount(generation) || !validId(candidate_id) ||
       policy_id !== POLICY || typeof run_id !== "string" || !/^[1-9]\d{0,19}\.[1-9]\d{0,5}$/.test(run_id) ||
       typeof source_commit !== "string" || !/^[0-9a-f]{40}$/.test(source_commit) ||
-      !time(evaluated_at) || !Object.hasOwn(reasonsByStatus, status) ||
+      !time(evaluated_at) || typeof status !== "string" || !Object.hasOwn(reasonsByStatus, status) ||
       !reasonsByStatus[status].has(reason) || !amount(n_races) ||
       (row.production_promotion !== undefined && row.production_promotion !== false)) return null;
 
