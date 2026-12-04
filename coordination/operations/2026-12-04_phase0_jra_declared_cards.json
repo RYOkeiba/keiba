@@ -1,0 +1,445 @@
+{
+  "schema": "phase0-jra-declared-card-v1",
+  "purpose": "2026-12-05〜06 Phase 0の公式発表時点の出馬表を、予想・ロックとは別に事前記録",
+  "status": "announced_entries_only",
+  "notice": "この記録は出馬表の観測時点の宣言情報。取消・変更・競走当日の実出走は別途公式照合が必要。予想、オッズ、買い目、ロック、精算、本番データ更新は含まない。",
+  "hash_definition": "evidence.canonical_card_sha256 is SHA-256 of card alone, serialized as UTF-8 JSON with sorted keys, no spaces, unescaped Unicode, and no trailing newline (Python json.dumps(card, ensure_ascii=False, sort_keys=True, separators=(',', ':'))). It binds the recorded transcription, not the source's raw HTML or original publication time.",
+  "registrations": [
+    {
+      "card": {
+        "race_key": "JRA:2026-12-05:09:11",
+        "stream_id": "JRA",
+        "date": "2026-12-05",
+        "venue_code": "09",
+        "venue": "阪神",
+        "meeting": 5,
+        "meeting_day": 1,
+        "race_number": 11,
+        "scheduled_post_at": "2026-12-05T15:30:00+09:00",
+        "name": "鳴尾記念",
+        "grade": "G3",
+        "iteration": 79,
+        "distance_m": 1800,
+        "course": "芝・右・外",
+        "weight_rule": "別定",
+        "declared_count": 18,
+        "declared_starters": [
+          {
+            "frame": 1,
+            "horse_number": 1,
+            "horse_name": "ホウオウビスケッツ",
+            "jockey": "岩田 康誠",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 1,
+            "horse_number": 2,
+            "horse_name": "センツブラッド",
+            "jockey": "川田 将雅",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 2,
+            "horse_number": 3,
+            "horse_name": "ファーヴェント",
+            "jockey": "C.デムーロ",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 2,
+            "horse_number": 4,
+            "horse_name": "メイショウハチコウ",
+            "jockey": "菱田 裕二",
+            "assigned_weight_kg": 56
+          },
+          {
+            "frame": 3,
+            "horse_number": 5,
+            "horse_name": "レディネス",
+            "jockey": "横山 典弘",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 3,
+            "horse_number": 6,
+            "horse_name": "レガーロデルシエロ",
+            "jockey": "幸 英明",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 4,
+            "horse_number": 7,
+            "horse_name": "キープカルム",
+            "jockey": "坂井 瑠星",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 4,
+            "horse_number": 8,
+            "horse_name": "ブエナオンダ",
+            "jockey": "田山 旺佑",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 5,
+            "horse_number": 9,
+            "horse_name": "デビットバローズ",
+            "jockey": "池添 謙一",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 5,
+            "horse_number": 10,
+            "horse_name": "ヤマニンブークリエ",
+            "jockey": "角田 大和",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 6,
+            "horse_number": 11,
+            "horse_name": "ガイアメンテ",
+            "jockey": "武 豊",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 6,
+            "horse_number": 12,
+            "horse_name": "ロングラン",
+            "jockey": "高倉 稜",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 7,
+            "horse_number": 13,
+            "horse_name": "ゾロアストロ",
+            "jockey": "岩田 望来",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 7,
+            "horse_number": 14,
+            "horse_name": "ロードデルレイ",
+            "jockey": "T.マーカンド",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 7,
+            "horse_number": 15,
+            "horse_name": "サトノシャイニング",
+            "jockey": "西村 淳也",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 8,
+            "horse_number": 16,
+            "horse_name": "ショウナンマグマ",
+            "jockey": "吉村 誠之助",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 8,
+            "horse_number": 17,
+            "horse_name": "ゴンバデカーブース",
+            "jockey": "飛田 愛斗",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 8,
+            "horse_number": 18,
+            "horse_name": "サフィラ",
+            "jockey": "松山 弘平",
+            "assigned_weight_kg": 55
+          }
+        ]
+      },
+      "evidence": {
+        "official_card_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0109202605011120261205%2F5E",
+        "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1205.html",
+        "observed_at": "2026-12-04T19:26:10+09:00",
+        "method": "indexed_render_of_official_jra_program_and_numbered_card",
+        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
+        "raw_origin_html_sha256": null,
+        "canonical_card_sha256": "cd540ededa2ef98065648b0aeafdcd3ccc5b6ab99a96ef3b0743c0e7155bb068"
+      }
+    },
+    {
+      "card": {
+        "race_key": "JRA:2026-12-05:06:11",
+        "stream_id": "JRA",
+        "date": "2026-12-05",
+        "venue_code": "06",
+        "venue": "中山",
+        "meeting": 5,
+        "meeting_day": 1,
+        "race_number": 11,
+        "scheduled_post_at": "2026-12-05T15:45:00+09:00",
+        "name": "スポーツニッポン賞ステイヤーズステークス",
+        "grade": "G2",
+        "iteration": 60,
+        "distance_m": 3600,
+        "course": "芝・右・内2周",
+        "weight_rule": "別定",
+        "declared_count": 15,
+        "declared_starters": [
+          {
+            "frame": 1,
+            "horse_number": 1,
+            "horse_name": "ゴールデンスナップ",
+            "jockey": "浜中 俊",
+            "assigned_weight_kg": 55
+          },
+          {
+            "frame": 2,
+            "horse_number": 2,
+            "horse_name": "シルブロン",
+            "jockey": "武藤 雅",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 2,
+            "horse_number": 3,
+            "horse_name": "ミラージュナイト",
+            "jockey": "丹内 祐次",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 3,
+            "horse_number": 4,
+            "horse_name": "マイネルカンパーナ",
+            "jockey": "津村 明秀",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 3,
+            "horse_number": 5,
+            "horse_name": "メリオーレム",
+            "jockey": "杉原 誠人",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 4,
+            "horse_number": 6,
+            "horse_name": "ヴェルミセル",
+            "jockey": "菅原 明良",
+            "assigned_weight_kg": 55
+          },
+          {
+            "frame": 4,
+            "horse_number": 7,
+            "horse_name": "メイショウブレゲ",
+            "jockey": "石橋 脩",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 5,
+            "horse_number": 8,
+            "horse_name": "チャックネイト",
+            "jockey": "R.ムーア",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 5,
+            "horse_number": 9,
+            "horse_name": "ローシャムパーク",
+            "jockey": "C.ルメール",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 6,
+            "horse_number": 10,
+            "horse_name": "ブレイヴロッカー",
+            "jockey": "荻野 極",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 6,
+            "horse_number": 11,
+            "horse_name": "コーチェラバレー",
+            "jockey": "横山 和生",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 7,
+            "horse_number": 12,
+            "horse_name": "パンジャ",
+            "jockey": "田辺 裕信",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 7,
+            "horse_number": 13,
+            "horse_name": "ホーエリート",
+            "jockey": "戸崎 圭太",
+            "assigned_weight_kg": 56
+          },
+          {
+            "frame": 8,
+            "horse_number": 14,
+            "horse_name": "ショウナンラプンタ",
+            "jockey": "A.プーシャン",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 8,
+            "horse_number": 15,
+            "horse_name": "コスモブッドレア",
+            "jockey": "菊沢 一樹",
+            "assigned_weight_kg": 57
+          }
+        ]
+      },
+      "evidence": {
+        "official_card_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0106202605011120261205%2F80",
+        "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1205.html",
+        "observed_at": "2026-12-04T19:26:10+09:00",
+        "method": "indexed_render_of_official_jra_program_and_numbered_card",
+        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
+        "raw_origin_html_sha256": null,
+        "canonical_card_sha256": "28ae5728fed9ff7b71ef242be7d9b4d886f00a63cee8c074430295dbe321eae0"
+      }
+    },
+    {
+      "card": {
+        "race_key": "JRA:2026-12-06:07:11",
+        "stream_id": "JRA",
+        "date": "2026-12-06",
+        "venue_code": "07",
+        "venue": "中京",
+        "meeting": 4,
+        "meeting_day": 2,
+        "race_number": 11,
+        "scheduled_post_at": "2026-12-06T15:40:00+09:00",
+        "name": "チャンピオンズカップ",
+        "grade": "G1",
+        "iteration": 27,
+        "distance_m": 1800,
+        "course": "ダート・左",
+        "weight_rule": "定量",
+        "declared_count": 16,
+        "declared_starters": [
+          {
+            "frame": 1,
+            "horse_number": 1,
+            "horse_name": "ヴァルツァーシャル",
+            "jockey": "斎藤 新",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 1,
+            "horse_number": 2,
+            "horse_name": "ドンインザムード",
+            "jockey": "荻野 極",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 2,
+            "horse_number": 3,
+            "horse_name": "テンカジョウ",
+            "jockey": "池添 謙一",
+            "assigned_weight_kg": 56
+          },
+          {
+            "frame": 2,
+            "horse_number": 4,
+            "horse_name": "パイロマンサー",
+            "jockey": "C.ルメール",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 3,
+            "horse_number": 5,
+            "horse_name": "シルバーレシオ",
+            "jockey": "C.デムーロ",
+            "assigned_weight_kg": 57
+          },
+          {
+            "frame": 3,
+            "horse_number": 6,
+            "horse_name": "カズタンジャー",
+            "jockey": "田山 旺佑",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 4,
+            "horse_number": 7,
+            "horse_name": "ラムジェット",
+            "jockey": "三浦 皇成",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 4,
+            "horse_number": 8,
+            "horse_name": "ペリエール",
+            "jockey": "武 豊",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 5,
+            "horse_number": 9,
+            "horse_name": "バトルクライ",
+            "jockey": "原 優介",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 5,
+            "horse_number": 10,
+            "horse_name": "ロードクロンヌ",
+            "jockey": "横山 和生",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 6,
+            "horse_number": 11,
+            "horse_name": "ミッキーファイト",
+            "jockey": "戸崎 圭太",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 6,
+            "horse_number": 12,
+            "horse_name": "ウィルソンテソーロ",
+            "jockey": "川田 将雅",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 7,
+            "horse_number": 13,
+            "horse_name": "ダブルハートボンド",
+            "jockey": "坂井 瑠星",
+            "assigned_weight_kg": 56
+          },
+          {
+            "frame": 7,
+            "horse_number": 14,
+            "horse_name": "ハピ",
+            "jockey": "岩田 望来",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 8,
+            "horse_number": 15,
+            "horse_name": "ルヴァレドクール",
+            "jockey": "石川 裕紀人",
+            "assigned_weight_kg": 58
+          },
+          {
+            "frame": 8,
+            "horse_number": 16,
+            "horse_name": "ムルソー",
+            "jockey": "松山 弘平",
+            "assigned_weight_kg": 58
+          }
+        ]
+      },
+      "evidence": {
+        "official_card_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0107202604021120261206%2FC9",
+        "official_program_url": "https://www.jra.go.jp/keiba/calendar2026/2026/12/1206.html",
+        "observed_at": "2026-12-04T19:26:10+09:00",
+        "method": "indexed_render_of_official_jra_program_and_numbered_card",
+        "origin_direct_access": "official card HTML was not obtained by direct HTTP from the checking environment (403); numbered rows observed in indexed rendering",
+        "raw_origin_html_sha256": null,
+        "canonical_card_sha256": "654893a01eafbdf0ff1f81e5007478e3509f15e8151f485e5925548e83157584"
+      }
+    }
+  ]
+}
