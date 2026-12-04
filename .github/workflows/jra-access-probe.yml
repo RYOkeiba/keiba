@@ -126,6 +126,7 @@ jobs:
                   raise ValueError("official runner/result table missing or ambiguous")
               horse_names=[]
               numbers=[]
+              observed_cells=[]
               for row in matching[0]:
                   if len(row)<7 or not any(x.tag=="td" for x in row):
                       continue
@@ -143,10 +144,11 @@ jobs:
                   index,name=matches[0]
                   horse_names.append(name)
                   number=normalize(row[index-1].text())
+                  observed_cells.append([index,row[index-1].attrs.get('class',''),number[:40]])
                   if re.fullmatch(r"[1-9]|1[0-8]",number):
                       numbers.append(int(number))
               if not 4<=len(horse_names)<=18 or len(set(horse_names))!=len(horse_names) or len(set(numbers))!=len(numbers) or (numbers and sorted(numbers)!=list(range(1,len(horse_names)+1))):
-                  raise ValueError("official runner rows not unique or incomplete")
+                  raise ValueError("official numbered field incomplete; bib cells="+json.dumps(observed_cells,ensure_ascii=False))
               return {"runners" if kind=="entry" else "historical_result_rows":len(horse_names),
                       "assigned_bib_rows":len(numbers),"has_full_bib_assignment":len(numbers)==len(horse_names),
                       "result_kind":None if kind=="entry" else "not_2026_results"}
@@ -162,6 +164,7 @@ jobs:
               print(json.dumps({"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
                                 **fields},ensure_ascii=False),flush=True)
           
+          TARGETS=[target for target in TARGETS if target[0] in ("stayers_entry","champions_entry")]
           blocked=False
           fail=False
           for i,(name,kind,resource,day,checks) in enumerate(TARGETS):
