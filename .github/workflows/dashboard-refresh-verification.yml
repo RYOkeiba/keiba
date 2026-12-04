@@ -1,0 +1,27 @@
+name: monitor refresh fixture verification
+on:
+  push:
+    branches: [friday-monitor-refresh-verification-20261204]
+    paths: [.github/workflows/dashboard-refresh-verification.yml]
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    defaults:
+      run:
+        working-directory: monitor
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c1b4c8284caff00b4ee3c463c62462fe77cb571c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git rev-parse HEAD
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/dashboard_refresh_selftest.mjs
+      - run: node scripts/merge_data_selftest.mjs
+      - run: npm run build
