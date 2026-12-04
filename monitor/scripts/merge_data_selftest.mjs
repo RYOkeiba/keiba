@@ -148,7 +148,7 @@ const fridayOiIds = ["20261204-ohi-7r","20261204-ohi-8r","20261204-ohi-9r","2026
 const fridayOiReceipts = published.races.filter((r) => r.race_date === "2026-12-04" && r.basho === "大井" && r.lock_receipt?.source === "github_api_commit");
 check("12/4大井: 窓内4件だけが証跡付与", JSON.stringify(fridayOiReceipts.map((r) => r.race_id).sort()) === JSON.stringify([...fridayOiIds].sort()));
 const fridayOi = mergeMonitorData(baseData, supplement, [], { races: fridayOiReceipts }).streams.LOCAL.ledger;
-const fridayOiExpected = [{"id":"20261204-ohi-7r","n":7,"stake":10000,"payout":5800,"net":-4200},{"id":"20261204-ohi-8r","n":8,"stake":10000,"payout":6500,"net":-3500},{"id":"20261204-ohi-9r","n":9,"stake":10000,"payout":10400,"net":400}];
+const fridayOiExpected = [{"id":"20261204-ohi-7r","n":7,"stake":10000,"payout":5800,"net":-4200},{"id":"20261204-ohi-8r","n":8,"stake":10000,"payout":6500,"net":-3500},{"id":"20261204-ohi-9r","n":9,"stake":10000,"payout":10400,"net":400},{"id":"20261204-ohi-12r","n":12,"stake":10000,"payout":4500,"net":-5500}];
 check("12/4大井: 公式確定かつ窓内証跡付きのみ精算", fridayOi.filter((r) => r.status === "settled").length === fridayOiExpected.length);
 for (const want of fridayOiExpected) {
   const actual = fridayOi.find((r) => r.race_id === want.id);

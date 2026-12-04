@@ -3385,7 +3385,7 @@
           "mark": "◎"
         }
       ],
-      "provisional": true,
+      "provisional": false,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
       "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
@@ -3590,6 +3590,27 @@
         "source": "github_api_commit",
         "commit": "17cf8cfe59b857d241b5cdc9d886261405da4271",
         "recorded_at": "2026-12-04T11:28:55Z"
+      },
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=12&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=12&k_babaCode=20",
+        "finish": [
+          3,
+          15,
+          13
+        ],
+        "values": {
+          "wide:3-15": 5.2,
+          "wide:3-13": 5.7,
+          "wide:13-15": 1.5
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T21:42:05.886906+09:00",
+        "official_refund_html_sha256": "6704072b6b5bcd8c34bf0d0cea266ec3a26d70433536203b1a128719c7fead27"
       }
     },
     {
