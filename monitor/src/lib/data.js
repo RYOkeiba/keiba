@@ -6,6 +6,7 @@
 // - 地方の訂正は result_version の追加で表す。同版の内容不一致は全て隔離する（順序依存を作らない）。
 // - 集計はストリーム別に返し、表示側では再計算しない。
 import { ladderTotals, ladderBreakdown } from "./ticketFormat.js";
+import { reviewedApiLocks } from "./reviewedApiLocks.js";
 
 export const KNOWN_STREAMS = ["JRA", "LOCAL"];
 export const streamKey = (streamId, raceId) => `${streamId}:${raceId}`;
@@ -56,8 +57,13 @@ const hasVerifiedLock = (race) => {
     ? race.post_time + "+09:00" : race.post_time;
   const start = zonedTime(race.actual_post_time ?? scheduled);
   const observed = zonedTime(receipt?.recorded_at);
-  return race.lock_verification === "verified" && receipt?.source === "github_push"
-    && /^[0-9a-f]{40}$/.test(receipt?.commit ?? "") && Number.isFinite(observed) && observed < start;
+  if (race.lock_verification !== "verified" || !/^[0-9a-f]{40}$/.test(receipt?.commit ?? "")
+    || !Number.isFinite(observed) || !(observed < start)) return false;
+  if (receipt.source === "github_push") return true;
+  if (race.stream_id !== "LOCAL" || receipt.source !== "github_api_commit") return false;
+  const reviewed = reviewedApiLocks.get(race.race_id);
+  return !!reviewed && reviewed.commit === receipt.commit && reviewed.recorded_at === receipt.recorded_at
+    && canonical(reviewed.ticket_plan) === canonical(race.ticket_plan);
 };
 
 export function settledGateMissing(race) {
