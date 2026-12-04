@@ -77,17 +77,80 @@ def _parse_reply(raw: bytes) -> dict:
         raise IsolatedPredictorError(f"ワーカーの出力が不正: {type(exc).__name__}: {exc}") from exc
 
 
+def _pin_code(src: str) -> str:
+    """予測器のコードを、一時ディレクトリへ読み取り専用でコピーし、コピーの閉包 SHA が元と一致することを確かめる。
+    以後の定義照合・実行はこのコピーに対して行う（照合後に元ファイルを差し替えても実行内容は変わらない）。
+    限界: 同じ権限の root は権限ビットを変えられる。照合済みコピーであることは SHA の一致で担保する。"""
+    tmp = tempfile.mkdtemp(prefix="pinned_predictor_")
+    dst = os.path.join(tmp, "code")
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if _tree_digest(src) != _tree_digest(dst):  # 閉包検査（import 等）は定義計算の時点で行う
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise RuntimeError("予測器コードの固定コピーが元と一致しない（拒否）")
+    for root, dirs, files in os.walk(dst, topdown=False):
+        for f in files:
+            os.chmod(os.path.join(root, f), 0o444)
+        for d in dirs:
+            os.chmod(os.path.join(root, d), 0o555)
+    os.chmod(dst, 0o555)
+    return dst
+
+
+def _tree_digest(root: str) -> str:
+    """ファイル名と内容だけの SHA（__pycache__ と .pyc を除く）。閉包検査は行わない（一致確認用）。"""
+    import hashlib
+    rootp = Path(root)
+    digest = hashlib.sha256()
+    for f in sorted(p for p in rootp.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"):
+        digest.update(str(f.relative_to(rootp)).encode("utf-8") + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _unpin_code(tmp: str) -> None:
+    for root, dirs, files in os.walk(tmp):
+        for d in dirs + [root]:
+            try:
+                os.chmod(os.path.join(root, d) if d != root else root, 0o755)
+            except OSError:
+                pass
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 class IsolatedPredictor:
     def __init__(self, spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
+                 max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
         """network=False のとき、ワーカーを新しいネットワーク名前空間（unshare -n）で起動し、外部通信を遮断する。
         unshare が使えない環境では、無言で通信を許すのではなく RuntimeError で止める。"""
-        self.spec, self.extra_path, self.timeout, self.max_reply_bytes = spec, extra_path, timeout, max_reply_bytes
+        self.spec, self.timeout, self.max_reply_bytes = spec, timeout, max_reply_bytes
+        # 予測器のコードは、定義の照合（SHA）と同じ内容の読み取り専用コピーに固定してから使う（第6ラウンド FAIL3）。
+        # 照合済みの内容と実行される内容を一致させ、照合後の差し替えを作れない形にする。
+        self.extra_path = _pin_code(extra_path) if extra_path else None
+        if self.extra_path:
+            import weakref
+            weakref.finalize(self, _unpin_code, os.path.dirname(self.extra_path))
         self.network = network
-        if not network and shutil.which("unshare") is None:
-            raise RuntimeError("network=False には unshare が必要（無い環境では OS 側のコンテナで遮断する）")
+        if type(hidden_paths) not in (list, tuple) or any(type(x) is not str or not x for x in hidden_paths):
+            raise ValueError("hidden_paths は空でない文字列の一覧に限る")
+        self.hidden_paths = tuple(os.path.abspath(x) for x in hidden_paths)
+        if (not network or self.hidden_paths) and shutil.which("unshare") is None:
+            raise RuntimeError("隔離には unshare が必要（無い環境では fail closed で止める）")
+        for x in self.hidden_paths:
+            if not os.path.isdir(x):
+                raise ValueError(f"隠す対象のディレクトリが無い: {x}")
         self.last_pid: int | None = None
         self.last_cwd: str | None = None
+
+    def _isolate(self, cmd):
+        """ネットワーク遮断（unshare -n）と、ファイルシステム隔離（隠すディレクトリを空の tmpfs で覆う、private 伝播）。
+        どちらも失敗した場合（mount 不可など）はワーカーが起動せず、プロセスは exit 97 で終わる（fail closed）。"""
+        if self.network and not self.hidden_paths:
+            return cmd
+        flags = ["unshare", "-m", "--propagation", "private"] + ([] if self.network else ["-n"])
+        if not self.hidden_paths:
+            return flags + cmd
+        script = ('while [ "$1" != "--" ]; do mount -t tmpfs tmpfs "$1" || exit 97; shift; done; '
+                  'shift; exec "$@"')
+        return flags + ["sh", "-c", script, "sh"] + list(self.hidden_paths) + ["--"] + cmd
 
     def __call__(self, train, test_inputs, cache):
         data = (json.dumps({"train": train, "test_inputs": test_inputs,
@@ -97,8 +160,7 @@ class IsolatedPredictor:
         # -I は PYTHON* 環境変数（PYTHONHASHSEED）を無視するため使わない。-s（ユーザー site 無し）-P（cwd を path に入れない）-B を使い、
         # 環境変数は PYTHONHASHSEED=0 のみを渡す（子プロセス間で文字列ハッシュの順序を一致させる）。
         cmd = [sys.executable, "-s", "-P", "-B", str(WORKER), self.spec] + ([self.extra_path] if self.extra_path else [])
-        if not self.network:
-            cmd = ["unshare", "-n"] + cmd
+        cmd = self._isolate(cmd)
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errfile, cwd=cwd,
                                 env={"PYTHONHASHSEED": "0"}, start_new_session=True)
         self.last_pid, self.last_cwd = proc.pid, cwd
@@ -155,9 +217,53 @@ class IsolatedPredictor:
         return None
 
 
+def module_closure_sha(extra_path: str) -> str:
+    """予測器の依存閉包の SHA（DEFINITION_INTEGRITY）。
+    - extra_path 配下の全ファイル（拡張子によらず。重み・設定・データを含む。__pycache__ と .pyc は除く）と、ワーカー本体。
+    - 予測器の import 経路は extra_path と標準ライブラリのみ（ワーカーはリポジトリのディレクトリを sys.path に入れない）。
+    - .py は静的に検査する: 許可外の import、importlib、__import__・exec・eval・compile を含むものは拒否する。
+    限界: extra_path の外のファイルを open() で読む経路は本関数では閉じない。外部ファイルは隠蔽（hidden_paths）で
+    遮断することが前提（本番経路では隠すパスを必須にしている）。動的な属性参照の追跡も静的検査の範囲外。"""
+    import ast
+    import hashlib
+    import sys as _sys
+    root = Path(extra_path)
+    all_files = sorted(f for f in root.rglob("*") if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc")
+    py_files = [f for f in all_files if f.suffix == ".py"]
+    if not py_files:
+        raise ValueError(f"予測器のコードが見つからない: {extra_path}")
+    local = {f.stem for f in py_files}
+    stdlib = set(getattr(_sys, "stdlib_module_names", ()))
+    digest = hashlib.sha256()
+    for f in all_files:
+        data = f.read_bytes()
+        if f.suffix == ".py":
+            _scan_py(ast, f, data, stdlib, local)
+        digest.update(str(f.relative_to(root)).encode("utf-8") + b"\0" + hashlib.sha256(data).digest())
+    digest.update(b"worker:" + hashlib.sha256(WORKER.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+def _scan_py(ast, f, data, stdlib, local):
+    tree = ast.parse(data, filename=str(f))
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name.split(".")[0] for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+            names = [node.module.split(".")[0]]
+        elif isinstance(node, ast.ImportFrom) and node.level:
+            raise ValueError(f"予測器に相対 import がある（依存が閉じない）: {f.name}")
+        for n in names:
+            if n == "importlib" or (n not in stdlib and n not in local):
+                raise ValueError(f"予測器の依存が閉じていない（許可外の import: {n!r} in {f.name}）")
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("__import__", "exec", "eval", "compile"):
+            raise ValueError(f"予測器に動的実行（{node.func.id}）が含まれる: {f.name}")
+
+
 def make_isolated_predictor(spec: str, extra_path: str | None = None, timeout: float = DEFAULT_TIMEOUT,
-                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False):
-    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network)
+                            max_reply_bytes: int = MAX_REPLY_BYTES, network: bool = False, hidden_paths=()):
+    return IsolatedPredictor(spec, extra_path, timeout, max_reply_bytes, network, hidden_paths)
 
 
 def selftest() -> None:
@@ -248,12 +354,14 @@ def cwd_file(train, test_inputs, cache):
                      "fetched_at": (bb._utc(f"{view['race_date']}T09:00:00+09:00") - timedelta(minutes=1)).isoformat()})
                 for h in view["horses"]]
 
-    spec = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True, lockbox_start="2099-01-01")
     cache = bb.build_feature_cache(records, features)
 
-    def run(pred):
-        return bb.evaluate_batch(spec, records, {"p": pred}, cache, expected_sha256=spec["sha256"],
-                                 correction_method="none", lockbox_start="2099-01-01", ledger_path=None)
+    def run(pred):  # 仕様の仮説定義は、実行する予測関数そのものの SHA に固定する
+        sp = bb.frozen_split_spec(records, allowed_features={"snapshot": ["q"]}, allow_post_time_as_result_proxy=True,
+                                  lockbox_start="2099-01-01", hypothesis_family={"p": bb.hypothesis_definition_sha(pred)},
+                                  correction_method="none")
+        return bb.evaluate_batch(sp, records, {"p": pred}, cache, expected_sha256=sp["sha256"],
+                                 correction_method="none", lockbox_start="2099-01-01", ledger_path=None, mode="selftest")
 
     def expect(exc_type, fn, must=""):
         try:
@@ -356,7 +464,8 @@ def cwd_file(train, test_inputs, cache):
         normal = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp), network=True)
         assert normal([{"port": port}], [], {})[("n", 1)] == 1.0, "通常実行で loopback に接続できない（テスト前提の崩れ）"
         # 既定は遮断（network=False）。unshare がある環境では省略せず必ず検査する（P0-1(c)）。
-        assert IsolatedPredictor.__init__.__defaults__[-1] is False, "既定の network は False（遮断）であること"
+        import inspect as _insp
+        assert _insp.signature(IsolatedPredictor.__init__).parameters["network"].default is False, "既定の network は False（遮断）であること"
         if shutil.which("unshare") is not None:
             sealed = make_isolated_predictor("iso_pred_mod:connect", extra_path=str(tmp))
             out = sealed([{"port": port}], [], {})
@@ -371,6 +480,62 @@ def cwd_file(train, test_inputs, cache):
                 raise AssertionError("unshare 不在で network=False が無言で通った")
     finally:
         srv.close()
+
+    # ファイルシステム隔離と入出力の許可（P0-1, DEFINITION_INTEGRITY）
+    import tempfile as _tf
+    import shutil as _sh
+    secret_dir = _tf.mkdtemp(prefix="iso_secret_")          # 予測器の許可パス外
+    ext_cfg = os.path.join(secret_dir, "config.json")
+    Path(ext_cfg).write_text('{"w": 0.5}', encoding="utf-8")
+    (tmp / "fs_probe_mod.py").write_text(f"""
+import json
+def read_secret(train, test_inputs, cache):
+    with open({ext_cfg!r}, encoding="utf-8") as fh:
+        s = fh.read()
+    return {{("f", 1): 0.5 if '"w": 0.5' in s else 0.4}}
+""", encoding="utf-8")
+    # (a) 許可パス外の読み取りは、隠蔽の有無によらず拒否される（外部設定に依存する出力を作れない）
+    refused = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp))
+    expect(IsolatedPredictorError, lambda: refused([], [], {}), "")
+    print("FS-DENY-EVIDENCE: read outside allowed roots refused (PermissionError in child), no hidden path needed")
+    # (b) 隠蔽（tmpfs）と併用しても拒否される
+    iso_fs = make_isolated_predictor("fs_probe_mod:read_secret", extra_path=str(tmp), hidden_paths=[secret_dir])
+    expect(IsolatedPredictorError, lambda: iso_fs([], [], {}), "")
+    # (b2) 第6ラウンド FAIL3: 許可されたディレクトリ fd を基点に、相対パスで許可外のファイルを開く probe は拒否される
+    target = Path(secret_dir) / "dirfd_target.txt"
+    target.write_text("SECRET-DIRFD", encoding="utf-8")
+    (tmp / "dirfd_probe_mod.py").write_text("""
+import os
+def probe(train, test_inputs, cache):
+    base = os.path.dirname(os.path.abspath(__file__))
+    target = open(base + '/target_path.txt', encoding='utf-8').read().strip()
+    rel = os.path.relpath(target, base)
+    fd = os.open(base, os.O_RDONLY)
+    f = os.open(rel, os.O_RDONLY, dir_fd=fd)
+    return {("i", 1): 0.5 if os.read(f, 100) else 0.4}
+""", encoding="utf-8")
+    (tmp / "target_path.txt").write_text(str(target), encoding="utf-8")
+    dirfd = make_isolated_predictor("dirfd_probe_mod:probe", extra_path=str(tmp))
+    expect(IsolatedPredictorError, lambda: dirfd([], [], {}), "")
+    print("DIRFD-DENY-EVIDENCE: relative open via allowed dir fd to outside file refused (FAIL3 probe)")
+    # (c) 許可パス内の設定は読める。内容を変えると定義が変わる（依存閉包の一部）
+    (tmp / "cfg_inside.json").write_text('{"w": 0.5}', encoding="utf-8")
+    (tmp / "inside_mod.py").write_text("""
+def read_inside(train, test_inputs, cache):
+    with open(__file__.rsplit('/', 1)[0] + '/cfg_inside.json', encoding='utf-8') as fh:
+        w = fh.read()
+    return {("i", 1): 0.5 if '"w": 0.5' in w else 0.4}
+""", encoding="utf-8")
+    inside = make_isolated_predictor("inside_mod:read_inside", extra_path=str(tmp))
+    assert inside([], [], {}) == {("i", 1): 0.5}, "許可パス内の設定が読めない"
+    # 第6ラウンド FAIL3: 構築後の元ファイルの差し替えは、固定コピーのため実行内容に反映されない（照合後の差し替えを防ぐ）。
+    # 変更を反映させるには作り直す（新しいコピーで照合し直す）。
+    (tmp / "cfg_inside.json").write_text('{"w": 0.9}', encoding="utf-8")
+    assert inside([], [], {}) == {("i", 1): 0.5}, "照合後の差し替えが実行に反映された（固定コピーになっていない）"
+    rebuilt = make_isolated_predictor("inside_mod:read_inside", extra_path=str(tmp))
+    assert rebuilt([], [], {}) == {("i", 1): 0.4}, "作り直した predictor に変更が反映されない"
+    print("INSIDE-CONFIG-EVIDENCE: in-root config read; post-verification edit does not reach the pinned copy; rebuild reflects it")
+    _sh.rmtree(secret_dir, ignore_errors=True)
 
     print("isolated_predictor.py 自己テストOK（同一プロセス版と結果一致、親メモリ非可視、JSON化前の厳密型検査、"
           "タイムアウト・部分出力でのプロセス回収、状態の非持ち越し、出力上限、作業ディレクトリの削除）")
