@@ -1,0 +1,93 @@
+name: LOCAL isolated write smoke
+on:
+  push:
+    branches: [friday-local-write-smoke-20261204]
+    paths: [.github/workflows/local-write-smoke.yml]
+permissions: {}
+jobs:
+  smoke:
+    if: github.repository == 'RYOkeiba/keiba' && github.ref == 'refs/heads/friday-local-write-smoke-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check first-write proof and stale CAS on scratch branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, datetime as dt, json, os, re
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          branch = 'friday-local-write-smoke-20261204'
+          assert os.environ['GITHUB_REF'] == 'refs/heads/' + branch
+          assert os.environ['GITHUB_REPOSITORY'] == 'RYOkeiba/keiba'
+          run = os.environ['GITHUB_RUN_ID']
+          attempt = os.environ['GITHUB_RUN_ATTEMPT']
+          assert all(re.fullmatch('[1-9][0-9]*',n) for n in (run,attempt))
+          path = 'coordination/smoke/local-write-' + run + '-' + attempt + '.json'
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          opener = build_opener(NoRedirect())
+          def req(route, value=None):
+              if value is not None:
+                  assert route == '/contents/' + path and value['branch'] == branch
+              data = json.dumps(value).encode() if value is not None else None
+              request = Request('https://api.github.com/repos/RYOkeiba/keiba'+route,data=data,method='GET' if data is None else 'PUT',headers={
+                  'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json',
+                  'X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json','User-Agent':'RYOkeiba branch smoke'
+              })
+              with opener.open(request,timeout=15) as res:
+                  return res.status,json.loads(res.read(300_000))
+          def read(ref):
+              _, obj = req('/contents/'+path+'?'+urlencode({'ref':ref}))
+              return json.loads(base64.b64decode(obj['content'])),obj['sha']
+          def write(obj, version, message):
+              args = {'branch':branch,'message':message,'content':base64.b64encode(json.dumps(obj).encode()).decode()}
+              if version:
+                  args['sha'] = version
+              return req('/contents/'+path,args)
+          seed = {'scope':'synthetic scratch only','race_id':'fictional-smoke','ticket_plan':None}
+          assert write(seed,None,'smoke: seed scratch ledger')[0] == 201
+          base, old = read(branch)
+          assert base == seed
+          plan = {**seed,'ticket_plan':{'synthetic':True,'run_id':run,'run_attempt':attempt}}
+          http, put = write(plan,old,'smoke: first scratch plan [Actions '+run+'.'+attempt+']')
+          assert http == 200
+          c = put['commit']
+          _, observed = req('/commits/'+c['sha'])
+          server = observed['commit']['committer']['date']
+          assert c['committer']['date'] == server and observed['sha'] == c['sha']
+          assert len(observed['parents']) == 1
+          parent = observed['parents'][0]['sha']
+          assert read(parent)[0] == seed and read(c['sha'])[0] == plan and read(branch)[0] == plan
+          _, meta = req('/actions/runs/'+run+'/attempts/'+attempt)
+          assert str(meta['id']) == run and str(meta['run_attempt']) == attempt and meta['head_branch'] == branch
+          def at(value): return dt.datetime.fromisoformat(value.replace('Z','+00:00'))
+          assert at(meta['run_started_at']) <= at(server)
+          try:
+              write(seed,old,'smoke: stale CAS must be rejected')
+          except HTTPError as exc:
+              assert exc.code in (409,422)
+              conflict = exc.code
+          else:
+              raise AssertionError('stale CAS accepted')
+          assert read(branch)[0] == plan
+          try:
+              read('main')
+          except HTTPError as exc:
+              assert exc.code == 404
+          else:
+              raise AssertionError('scratch path visible on main')
+          verification = observed['commit'].get('verification') or {}
+          print(json.dumps({'scope':'synthetic scratch only','run_id':run,'attempt':attempt,
+              'commit':c['sha'],'parent':parent,'server_recorded_at':server,'run_started_at':meta['run_started_at'],
+              'api_http':http,'stale_http':conflict,'parent_without_plan':True,'scratch_readback':True,'absent_on_main':True,
+              'verified_signature':verification.get('verified'),'committer_login':(observed.get('committer') or {}).get('login'),
+              'author_login':(observed.get('author') or {}).get('login')}))
+          PY
