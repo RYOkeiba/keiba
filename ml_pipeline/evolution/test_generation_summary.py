@@ -23,13 +23,14 @@ def fixture(count=101, edge_tie=False, winner="1"):
     }
     window = {
         "stream_id": "LOCAL", "generation": 1, "candidate_id": "test1", "run_id": "10.1",
+        "candidate_registration_commit": "e" * 40, "candidate_registration_recorded_at": at(1),
         "source_commit": "c" * 40, "evaluated_at": at(9999), "selected": [], "eligible_inventory": [],
     }
     env["windows"].append(window)
     for i in range(count):
         post = 40 + (100 if edge_tie and i == 101 else i) * 10
         row = {
-            "race_id": f"test-{i:04d}", "post_time": at(post),
+            "race_id": f"test-{i:04d}", "post_time": at(post), "prestart_features_sha256": "7" * 64,
             "market": {"1": 0.5, "2": 0.5}, "candidate": {"1": 0.67, "2": 0.33},
         }
         digest = g.sha256(g.canonical({**row, "policy_id": g.POLICY, "stream_id": "LOCAL",
@@ -83,6 +84,16 @@ class SummaryTest(unittest.TestCase):
             g.produce(x)
         x = fixture()
         x["windows"][0]["selected"][0]["snapshot_recorded_at"] = at(40)
+        with self.assertRaises(ValueError):
+            g.produce(x)
+
+    def test_candidate_registration_and_feature_proof(self):
+        x = fixture()
+        x["windows"][0]["candidate_registration_recorded_at"] = at(35)
+        with self.assertRaises(ValueError):
+            g.produce(x)
+        x = fixture()
+        x["windows"][0]["selected"][0]["prestart_features_sha256"] = "8" * 64
         with self.assertRaises(ValueError):
             g.produce(x)
 
