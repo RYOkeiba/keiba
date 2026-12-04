@@ -29,6 +29,7 @@ let merges = 0;
 let fakeNow = Date.parse("2026-12-04T09:45:00Z");
 const fetcher = async (url, options) => {
   assert.ok(url.startsWith("./"));
+  assert.equal(options.headers.Accept, "application/json");
   assert.equal(options.cache, "no-store");
   assert.equal(options.credentials, "omit");
   assert.equal(options.redirect, "error");
