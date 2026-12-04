@@ -45,6 +45,7 @@ const invalid = [
   { ...scored, run_id: "../bad" },
   { ...scored, source_commit: "unknown" },
   { ...scored, evaluated_at: "2026-02-30T06:58:05Z" },
+  { ...scored, status: { valueOf: null, toString: null } },
   { ...scored, confidence_interval_95: [-0.2, 0.01] },
   { ...scored, candidate_log_loss: "1.2" },
   { ...scored, candidate_log_loss: Infinity },
