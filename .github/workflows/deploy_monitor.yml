@@ -38,7 +38,7 @@ permissions:
 
 # 同時実行を防ぐ。進行中のデプロイは止めない(Pagesの中途半端な公開を避ける)。待機は最新1件に畳まれる。
 concurrency:
-  group: pages-monitor-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref_name || 'live' }}
+  group: ${{ (github.event_name == 'pull_request' || github.event_name == 'push') && format('pages-proof-{0}', github.ref_name) || 'pages-monitor' }}
   cancel-in-progress: false
 
 env:
