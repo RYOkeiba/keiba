@@ -71,7 +71,11 @@ export function createDashboardLoader({ merge, fetcher = fetch, hash = digest, n
     if (resp.status === 404 && optional) return [key, null];
     if (!resp.ok) throw new Error(file + " HTTP " + resp.status);
     const bytes = await resp.arrayBuffer();
-    return [key, { raw: decoder.decode(bytes), bytes }];
+    const raw = decoder.decode(bytes);
+    const media = resp.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    // Some static hosts serve the HTML shell on optional-file paths even with Accept: application/json.
+    if (optional && media === "text/html" && /^\s*<(?:!doctype\s+html|html)(?:\s|>)/i.test(raw)) return [key, null];
+    return [key, { raw, bytes }];
   };
   return async (signal) => {
     const settled = await Promise.allSettled(FILES.map((entry) => read(entry, signal)));
