@@ -2583,7 +2583,7 @@
           "mark": "★"
         }
       ],
-      "provisional": true,
+      "provisional": false,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
       "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
@@ -2637,7 +2637,7 @@
           }
         ]
       },
-      "lock_verification": "unverified_timing",
+      "lock_verification": "verified",
       "paper_lock_audit": {
         "version": "local-market-rank-plan-f-v1",
         "cutoff": "2026-12-04T17:30:00+09:00",
@@ -2693,6 +2693,32 @@
         "input_sha256": "206419beef22d6fa78a638baf23ff6d43c549693fb9b6e78fefa28013fc88efe",
         "plan_sha256": "01b433b9434843caca9ce7d671aab2124b42d02858ce486ecb6626778a617d19",
         "hash_serialization": "UTF-8 compact JSON, insertion order"
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4ee8289955635e3f26856e9e90ef67677b662068",
+        "recorded_at": "2026-12-04T08:22:27Z"
+      },
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=7&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=7&k_babaCode=20",
+        "finish": [
+          2,
+          6,
+          1
+        ],
+        "values": {
+          "wide:2-6": 2.9,
+          "wide:1-2": 1,
+          "wide:1-6": 6.1
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
       }
     },
     {
@@ -2757,7 +2783,7 @@
           "mark": ""
         }
       ],
-      "provisional": true,
+      "provisional": false,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
       "notes": "経路検証ベースライン（モデル未実装）",
@@ -2810,6 +2836,33 @@
             "label": "ワイド 4-8"
           }
         ]
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "b141a83b7f4e26378f802e1ecdeca0a0be40e572",
+        "recorded_at": "2026-12-04T08:32:53Z"
+      },
+      "lock_verification": "verified",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=8&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=8&k_babaCode=20",
+        "finish": [
+          2,
+          1,
+          8
+        ],
+        "values": {
+          "wide:1-2": 7.4,
+          "wide:2-8": 2.6,
+          "wide:1-8": 16.7
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
       }
     },
     {
@@ -2879,7 +2932,7 @@
           "mark": "★"
         }
       ],
-      "provisional": true,
+      "provisional": false,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
       "notes": "経路検証ベースライン（モデル未実装）",
@@ -2932,6 +2985,33 @@
             "label": "ワイド 1-11"
           }
         ]
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "9b5e0ba3c6594ca8a969787066a8e3ceb11cb1fb",
+        "recorded_at": "2026-12-04T08:54:04Z"
+      },
+      "lock_verification": "verified",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=9&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=9&k_babaCode=20",
+        "finish": [
+          4,
+          8,
+          11
+        ],
+        "values": {
+          "wide:4-8": 1.8,
+          "wide:4-11": 2.5,
+          "wide:8-11": 3.5
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
       }
     },
     {
@@ -3359,7 +3439,7 @@
           }
         ]
       },
-      "lock_verification": "unverified_timing",
+      "lock_verification": "verified",
       "paper_lock_audit": {
         "version": "local-market-rank-history-plan-f-v1",
         "cutoff": "2026-12-04T20:35:00+09:00",
@@ -3505,6 +3585,11 @@
         "input_sha256": "b0f9c9f00d09d14372f9834b38e523e6edac26d61ddda1912eb736b114dc8a0c",
         "plan_sha256": "0ef856052a7791000193c2b11e4289048fe6383f00640221e34f8d032e08bc02",
         "hash_serialization": "UTF-8 compact JSON, insertion order"
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "17cf8cfe59b857d241b5cdc9d886261405da4271",
+        "recorded_at": "2026-12-04T11:28:55Z"
       }
     },
     {
