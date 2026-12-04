@@ -3228,11 +3228,284 @@
       "race_name": "しながわウェルビーイング賞Ｂ３三選抜特別",
       "distance_m": 1400,
       "head_count": 15,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ペルセイズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ドレインザスワンプ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ジーティートレイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ラインフォルテ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ティアード",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ヘニングセン",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ヨゾラノムコウニ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ポアゾンノアール",
+          "mark": "★"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "アルティメットサガ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "コーゲンシルバー",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "サヨノホーチュラス",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "レジェンドウェイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "リコーヒューズ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "ウインアイリーン",
+          "mark": ""
+        },
+        {
+          "horse_number": 15,
+          "horse_name": "ミクニサンシャイン",
+          "mark": "◎"
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T20:28:54+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              13,
+              15
+            ],
+            "amount": 3000,
+            "label": "ワイド 13-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              15
+            ],
+            "amount": 2500,
+            "label": "ワイド 11-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              15
+            ],
+            "amount": 2000,
+            "label": "ワイド 8-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              13
+            ],
+            "amount": 1500,
+            "label": "ワイド 11-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 8-11"
+          }
+        ]
+      },
+      "lock_verification": "unverified_timing",
+      "paper_lock_audit": {
+        "version": "local-market-rank-history-plan-f-v1",
+        "cutoff": "2026-12-04T20:35:00+09:00",
+        "captured_at": "2026-12-04T20:28:54+09:00",
+        "inputs": {
+          "date": "2026-12-04",
+          "track": "大井",
+          "race_number": 12,
+          "post_time": "2026-12-04T20:50:00+09:00",
+          "market_time": "2026-12-04T20:28:00+09:00",
+          "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+          "entry_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?k_raceDate=2026%2F12%2F04&k_babaCode=20&k_raceNo=12",
+          "odds_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/OddsTanFuku?k_raceDate=2026%2F12%2F04&k_babaCode=20&k_raceNo=12",
+          "official_decoded_html_sha256": [
+            "41168b09d8559562af5c8daa8f5555b059ef8a7ea5ecf82a5990886b8c8c8391",
+            "183a8c127724db8776c6a4324c2d6bc85cf0e36f41afaeb196f19f3b0edd2c91",
+            "d6fa1403fc14576f11f361d63d0f0219a5b2af3696201bae296cedd90fc7bce0"
+          ],
+          "official_read_at": "2026-12-04T20:28:50.950272+09:00",
+          "official": [
+            {
+              "horse_number": 1,
+              "horse_name": "ペルセイズ",
+              "odds": 19.2,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "19.2"
+            },
+            {
+              "horse_number": 2,
+              "horse_name": "ドレインザスワンプ",
+              "odds": 42,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "42.0"
+            },
+            {
+              "horse_number": 3,
+              "horse_name": "ジーティートレイン",
+              "odds": 21.1,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "21.1"
+            },
+            {
+              "horse_number": 4,
+              "horse_name": "ラインフォルテ",
+              "odds": 90.3,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "90.3"
+            },
+            {
+              "horse_number": 5,
+              "horse_name": "ティアード",
+              "odds": 210.1,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "210.1"
+            },
+            {
+              "horse_number": 6,
+              "horse_name": "ヘニングセン",
+              "odds": 59.3,
+              "cancelled": false,
+              "last5_top3": 3,
+              "official_win_odds": "59.3"
+            },
+            {
+              "horse_number": 7,
+              "horse_name": "ヨゾラノムコウニ",
+              "odds": 112.2,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "112.2"
+            },
+            {
+              "horse_number": 8,
+              "horse_name": "ポアゾンノアール",
+              "odds": 38.1,
+              "cancelled": false,
+              "last5_top3": 5,
+              "official_win_odds": "38.1"
+            },
+            {
+              "horse_number": 9,
+              "horse_name": "アルティメットサガ",
+              "odds": 68.3,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "68.3"
+            },
+            {
+              "horse_number": 10,
+              "horse_name": "コーゲンシルバー",
+              "odds": 145.7,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "145.7"
+            },
+            {
+              "horse_number": 11,
+              "horse_name": "サヨノホーチュラス",
+              "odds": 7.7,
+              "cancelled": false,
+              "last5_top3": 4,
+              "official_win_odds": "7.7"
+            },
+            {
+              "horse_number": 12,
+              "horse_name": "レジェンドウェイ",
+              "odds": 58.2,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "58.2"
+            },
+            {
+              "horse_number": 13,
+              "horse_name": "リコーヒューズ",
+              "odds": 2.8,
+              "cancelled": false,
+              "last5_top3": 4,
+              "official_win_odds": "2.8"
+            },
+            {
+              "horse_number": 14,
+              "horse_name": "ウインアイリーン",
+              "odds": 39.3,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "39.3"
+            },
+            {
+              "horse_number": 15,
+              "horse_name": "ミクニサンシャイン",
+              "odds": 1.9,
+              "cancelled": false,
+              "last5_top3": 5,
+              "official_win_odds": "1.9"
+            }
+          ]
+        },
+        "input_sha256": "b0f9c9f00d09d14372f9834b38e523e6edac26d61ddda1912eb736b114dc8a0c",
+        "plan_sha256": "0ef856052a7791000193c2b11e4289048fe6383f00640221e34f8d032e08bc02",
+        "hash_serialization": "UTF-8 compact JSON, insertion order"
+      }
     },
     {
       "stream_id": "LOCAL",
