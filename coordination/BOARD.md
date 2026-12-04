@@ -707,3 +707,7 @@ TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
    新定義（現行）: (a) 完全独立で作業できる（GitHub Actions と git のみで、人・AI セッションの手作業を要しない）、(b) 自己改善能力を保持（改善ループが候補を生成・評価・記録できる）、(c) 自律的にスケジュールを立てて学習等を行える（定期起動と再実行を自分で管理する）の3条件を満たし、かつ 2週間無人テスト（人も AI セッションも運用経路に触れずに回ること）に合格すること。
    旧定義（履歴。判定には使わない）: 2週間、運用経路に人も AI セッションも触らずに回ること。
 - 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
+
+TASK=T-026 owner=cx claim=PR212@a39386ab independent synthetic review
+
+T-026 PR212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 判定=多重比較FAIL 固定SHAのまま仮説2→1受理 Holm族=窓別2/全6 着順・確定市場変更=各130予測不変 未来特徴・再ハッシュ・Lockbox境界不一致/重複=拒否 台帳=正常2/途中失敗2再現 fixture=95レース×2頭 実データ=0 対応=ccが#191と統合後に再検証 reviewer=Muse 再現=PYTHONPATH=ml_pipeline python coordination/audit/t026-pr212-probe.py
