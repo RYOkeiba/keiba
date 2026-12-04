@@ -129,18 +129,23 @@ jobs:
               for row in matching[0]:
                   if len(row)<7 or not any(x.tag=="td" for x in row):
                       continue
-                  index=2 if kind=="entry" else 3
-                  # A non-numbered early declaration has a blank number cell; count official
-                  # starters from the named horse column, never estimate numbers.
-                  horse_cell=row[index]
-                  names=[normalize(x.text()) for x in horse_cell.find("a") if normalize(x.text())]
-                  if not names:
-                      raise ValueError("official runner row lacks the horse link")
-                  horse_names.append(names[0])
+                  # Frame number is rowspan: find the official horse-profile link
+                  # in either allowed column, then read its immediately preceding bib.
+                  positions=(1,2) if kind=="entry" else (2,3)
+                  matches=[]
+                  for index in positions:
+                      for anchor in row[index].find("a"):
+                          attrs=" ".join(v or "" for v in anchor.attrs.values())
+                          if re.search(r"accessU(?:\.html)?|pw01dud",attrs,re.I) and normalize(anchor.text()):
+                              matches.append((index,normalize(anchor.text())))
+                  if len(matches)!=1:
+                      raise ValueError("official athlete row lacks its unique horse profile")
+                  index,name=matches[0]
+                  horse_names.append(name)
                   number=normalize(row[index-1].text())
                   if re.fullmatch(r"[1-9]|1[0-8]",number):
                       numbers.append(int(number))
-              if not 4<=len(horse_names)<=18 or len(set(horse_names))!=len(horse_names) or len(set(numbers))!=len(numbers):
+              if not 4<=len(horse_names)<=18 or len(set(horse_names))!=len(horse_names) or len(set(numbers))!=len(numbers) or (numbers and sorted(numbers)!=list(range(1,len(horse_names)+1))):
                   raise ValueError("official runner rows not unique or incomplete")
               return {"runners" if kind=="entry" else "historical_result_rows":len(horse_names),
                       "assigned_bib_rows":len(numbers),"has_full_bib_assignment":len(numbers)==len(horse_names),
