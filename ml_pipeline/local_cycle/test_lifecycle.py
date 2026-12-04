@@ -27,7 +27,10 @@ class Lifecycle(unittest.TestCase):
         self.receipt = {"source": "github_api_commit", "commit": "a" * 40, "parent": "b" * 40,
                         "recorded_at": (self.now + timedelta(seconds=5)).isoformat(),
                         "run_started_at": (self.now - timedelta(seconds=5)).isoformat(),
-                        "run_id": "1", "run_attempt": "1", "plan_sha256": digest(self.update["ticket_plan"])}
+                        "run_id": "1", "run_attempt": "1", "plan_sha256": digest(self.update["ticket_plan"]),
+                        "server_attribution": {"author":"github-actions[bot]", "committer":"web-flow",
+                                               "verification":"valid", "path":"monitor/public/local_races.json",
+                                               "blob":"d" * 40}}
         self.verified = with_receipt(self.locked, self.rid, self.receipt, self.local, self.row)
         self.payouts = {"wide:1-2": 210, "wide:1-3": 440, "wide:2-3": 840}
 
@@ -109,6 +112,9 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(v2["races"][:len(v1["races"])], v1["races"])
         self.assertEqual(locate(v2, self.rid)[1]["paper_settlement"]["payout_yen"], 30200)
         self.assertEqual(v2["races"][0], self.jra)
+        with self.assertRaisesRegex(ValueError, "superseded"):
+            settlement(v2, self.rid, "official", 3, [1,2,3], self.payouts)
+        self.assertEqual(locate(v2, self.rid)[1]["result_version"],2)
 
     def test_intake_after_correction_preserves_versions(self):
         from .program import merge_program

@@ -63,9 +63,13 @@ const hasVerifiedLock = (race, actionWitnesses) => {
   if (race.stream_id !== "LOCAL" || receipt.source !== "github_api_commit") return false;
   const witnessed = actionWitnesses?.version === 1 && Object.hasOwn(actionWitnesses.races ?? {}, race.race_id)
     ? actionWitnesses.races[race.race_id] : null;
+  const attribution = receipt.server_attribution;
+  const native = attribution?.author === "github-actions[bot]" && attribution?.committer === "web-flow"
+    && attribution?.verification === "valid" && attribution?.path === "monitor/public/local_races.json"
+    && /^[0-9a-f]{40}$/.test(attribution?.blob ?? "");
   const proposedPost = zonedTime(race.post_time);
   const leadMinutes = (proposedPost - observed) / 60000;
-  if (witnessed && /^[0-9a-f]{40}$/.test(receipt.parent ?? "") && receipt.parent !== receipt.commit
+  if (witnessed && native && /^[0-9a-f]{40}$/.test(receipt.parent ?? "") && receipt.parent !== receipt.commit
     && /^[0-9a-f]{64}$/.test(receipt.plan_sha256 ?? "") && /^[1-9]\d*$/.test(receipt.run_id ?? "")
     && /^[1-9]\d*$/.test(receipt.run_attempt ?? "") && leadMinutes >= 15 && leadMinutes <= 75
     && witnessed.post_time === race.post_time && canonical(witnessed.lock_receipt) === canonical(receipt)

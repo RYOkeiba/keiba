@@ -38,7 +38,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test rate limit, time boundaries, replay, concurrency, corrections and stream safety
-        run: python3 -m unittest -v ml_pipeline.local_cycle.test_program ml_pipeline.local_cycle.test_lifecycle ml_pipeline.local_cycle.test_nar
+        run: python3 -m unittest -v ml_pipeline.local_cycle.test_program ml_pipeline.local_cycle.test_lifecycle ml_pipeline.local_cycle.test_nar ml_pipeline.local_cycle.test_activation_safety
       - run: node ml_pipeline/local_cycle/test_monitor_witness.mjs
 
   observe:

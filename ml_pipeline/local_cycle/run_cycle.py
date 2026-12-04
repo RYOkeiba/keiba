@@ -45,35 +45,64 @@ def group_rows(ledger, day, lookback):
     return groups
 
 
+def coverage_valid(ledger, day):
+    key = str(day)
+    coverage = ledger.get("local_program_coverage", {}).get(key)
+    if not isinstance(coverage, dict) or not isinstance(coverage.get("race_ids"), list):
+        return False
+    official = coverage["race_ids"]
+    existing = {r.get("race_id") for r in ledger["races"]
+                if r.get("stream_id") == "LOCAL" and r.get("race_date") == key}
+    return bool(official) and len(official) == len(set(official)) and set(official) <= existing
+
+
+def merged_intake(ledger, planned, day, complete, now):
+    updated, added = program.merge_program(ledger, planned)
+    if not complete:
+        # Valid venues can proceed; incomplete coverage never becomes an intake certificate.
+        return updated, added
+    certificate = {"race_ids": sorted(r["race_id"] for r in planned), "official_count": len(planned)}
+    old = ledger.get("local_program_coverage", {}).get(str(day), {})
+    if all(old.get(k) == v for k,v in certificate.items()):
+        return updated, added
+    certificate["recorded_at"] = now.isoformat(timespec="seconds")
+    return {**updated, "local_program_coverage": {**ledger.get("local_program_coverage",{}),
+                                                  str(day): certificate}}, added
+
+
 def cycle(adapter, official, day, mode, live, now=lambda: datetime.now(JST), lookback=1):
     counts = dict(program=0, added=0, lock_ready=0, locked=0, verified=0, settlement_ready=0, settled=0)
     problems = []
     state, _ = adapter.read()
-    if mode == "intake":
-        planned, problems = program.collect(day, fetch=official.get)
+    # A missed 09:50 intake, a partial run, or a missing row makes the next scheduled
+    # pass rescan. Fetched data never manufactures a past lock.
+    if mode == "intake" or not coverage_valid(state, day):
+        try:
+            planned, errors = program.collect(day, fetch=official.get)
+        except LimitedVenue as exc:
+            planned, errors = [], [f"official meeting index HTTP {exc.status}"]
+        counts["program"] = len(planned)
+        problems.extend(errors)
         if official.limited:
             problems.append("official HTTP 403/429; deferred until next cycle")
-        counts["program"] = len(planned)
-        if not problems:
-            next_state, added = program.merge_program(state, planned)
+        complete = bool(planned) and not errors and not official.limited
+        if planned:
+            revised, added = merged_intake(state, planned, day, complete, now())
             counts["added"] = len(added)
-            if live and added:
-                optimistic(adapter, lambda ledger: program.merge_program(ledger, planned)[0], "LOCAL paper program intake")
+            if live:
+                optimistic(adapter, lambda ledger: merged_intake(ledger, planned, day, complete, now())[0],
+                           "LOCAL paper program intake" if mode == "intake" else "LOCAL paper program recovery")
+                state, _ = adapter.read()
+            else:
+                state = revised
+        if not complete and not problems:
+            problems.append("no verified official coverage")
+    else:
+        counts["program"] = len(state["local_program_coverage"][str(day)]["race_ids"])
+    if mode == "intake":
         return counts, problems
 
     groups = group_rows(state, day, lookback)
-    if not any(race_date == str(day) for _, race_date in groups):
-        # A delayed/cancelled intake should not leave the day silent. Rescan in the next cycle.
-        planned, errors = program.collect(day, fetch=official.get)
-        counts["program"] = len(planned)
-        problems.extend(errors)
-        if not errors and not official.limited and planned:
-            if live:
-                optimistic(adapter, lambda ledger: program.merge_program(ledger, planned)[0], "LOCAL paper program recovery")
-                state, _ = adapter.read()
-            else:
-                state, _ = program.merge_program(state, planned)
-            groups = group_rows(state, day, lookback)
     for (venue, day_text), races in sorted(groups.items()):
         if venue in official.limited:
             continue

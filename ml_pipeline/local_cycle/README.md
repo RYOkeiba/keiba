@@ -15,8 +15,12 @@
 ## 受入試験
 
 ```sh
-python3 -m unittest -v ml_pipeline.local_cycle.test_program ml_pipeline.local_cycle.test_lifecycle ml_pipeline.local_cycle.test_nar
+python3 -m unittest -v ml_pipeline.local_cycle.test_program ml_pipeline.local_cycle.test_lifecycle ml_pipeline.local_cycle.test_nar ml_pipeline.local_cycle.test_activation_safety
 node ml_pipeline/local_cycle/test_monitor_witness.mjs
 ```
 
 書き込みなしの検証時は Actions から `intake` または `cycle` を選択し、write_paper_ledger は未チェックにする。実際の初回書き込み試行は統合緑を確認してから別途行う。
+
+稼働前の追加条件: native Contents API の署名が `verified=true / reason=valid`、author が `github-actions[bot]`、committer が `web-flow`、対象パスが LOCAL 台帳1ファイルだけであることを、初回応答と復旧の両方で照合する。署名された変更 blob と SHA 指定の Contents 再読も照合する。過去に superseded となった同一公式払戻が再出現しても、古い配信と区別できないため再訂正には数えない。
+
+09:50実行が欠けたときは、当日公式件数の登録証明が付くまで次の30分パスで日付指定の公式番組を再取得し、検証できた開催場の骨格だけを前の記録を保ったままCASで追加する。遅れて登録したレースの事後ロックはしない。`LOCAL paper watchdog` は別スケジュールで GitHub 側の定期起動と heartbeat を確認し、欠落時は同じ件名の未解決 Issue を増やさない。手動起動は読み取りのみ。書き込み無効時は watchdog から起票しない。

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-from .lifecycle import SHA, digest, eligible, when
+from .lifecycle import SHA, digest, eligible, native_attribution, when
 
 
 def exported(ledger, manifest):
@@ -24,7 +24,7 @@ def exported(ledger, manifest):
         try:
             if (not isinstance(receipt,dict) or not isinstance(plan,dict)
                     or evidence != {"ticket_plan":plan,"post_time":row["post_time"],"lock_receipt":receipt}
-                    or receipt["source"] != "github_api_commit" or not SHA.fullmatch(receipt["commit"])
+                    or receipt["source"] != "github_api_commit" or not native_attribution(receipt) or not SHA.fullmatch(receipt["commit"])
                     or not SHA.fullmatch(receipt["parent"]) or receipt["commit"] == receipt["parent"]
                     or not all(re.fullmatch(r"[1-9]\d*",receipt[k]) for k in ("run_id","run_attempt"))
                     or plan["actions"] != {k:receipt[k] for k in ("run_id","run_attempt")}

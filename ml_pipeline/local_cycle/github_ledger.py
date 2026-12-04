@@ -21,6 +21,22 @@ WITNESS = "monitor/public/local_cycle_receipts.json"
 MAX = 7_000_000
 
 
+def attest_commit_shape(observed, sha):
+    """Accept the native Actions Contents API signature/attribution and ledger-only write."""
+    parents = observed.get("parents", [])
+    record = observed.get("commit") or {}
+    verify = record.get("verification") or {}
+    files = observed.get("files", [])
+    if (observed.get("sha") != sha or len(parents) != 1 or not SHA.fullmatch(parents[0].get("sha",""))
+            or (observed.get("author") or {}).get("login") != "github-actions[bot]"
+            or (observed.get("committer") or {}).get("login") != "web-flow"
+            or verify.get("verified") is not True or verify.get("reason") != "valid"
+            or len(files) != 1 or files[0].get("filename") != PATH or files[0].get("status") != "modified"
+            or not SHA.fullmatch(files[0].get("sha",""))):
+        raise ValueError("first-write commit signature, Actions attribution or LOCAL ledger path is unverified")
+    return record, parents[0]["sha"], files[0]["sha"]
+
+
 def lock_message(race_id, run, attempt):
     if not re.fullmatch(r"[0-9]{8}-(?:[a-z]+|nar-[0-9]{1,2})-[1-9][0-9]?r", race_id):
         raise ValueError("unknown race identity format")
@@ -157,10 +173,7 @@ class GitHubLedger:
         if not SHA.fullmatch(sha):
             raise ValueError("invalid API response SHA")
         observed = self.request("/commits/" + sha)
-        parents = observed.get("parents", [])
-        if observed.get("sha") != sha or len(parents) != 1 or not SHA.fullmatch(parents[0].get("sha","")):
-            raise ValueError("bad first-write GitHub commit")
-        record = observed["commit"]
+        record, parent, changed_blob = attest_commit_shape(observed, sha)
         marker = re.fullmatch(r"LOCAL paper lock " + re.escape(rid) + r" \[Actions ([1-9]\d*)\.([1-9]\d*)\]", record["message"])
         if not marker:
             raise ValueError("Unexpected Actions lock commit message")
@@ -168,17 +181,21 @@ class GitHubLedger:
         if race["ticket_plan"].get("actions") != {"run_id": run, "run_attempt": attempt}:
             raise ValueError("lock provenance disagrees with verified source")
         meta = self.run_meta(run, attempt)
-        parent = parents[0]["sha"]
         recorded = record["committer"]["date"]
         if response_commit.get("committer", {}).get("date") != recorded:
             raise ValueError("API response and commit time mismatch")
         previous = locate(self.file(PATH, parent)[0], rid)[1]
-        committed = locate(self.file(PATH, sha)[0], rid)[1]
+        committed_file, committed_blob = self.file(PATH, sha)
+        if committed_blob != changed_blob:
+            raise ValueError("signed commit path blob differs from Contents readback")
+        committed = locate(committed_file, rid)[1]
         main = locate(self.read()[0], rid)[1]
         if main.get("ticket_plan") != committed.get("ticket_plan") or committed.get("ticket_plan") != race.get("ticket_plan"):
             raise ValueError("main readback differs from first-write lock")
         # Direct Contents write names main explicitly and checks SHA, parent and current plan separately.
         receipt = {"source": "github_api_commit", "commit": sha, "parent": parent, "recorded_at": recorded,
                    "run_id": run, "run_attempt": attempt, "run_started_at": meta["run_started_at"],
-                   "plan_sha256": digest(main["ticket_plan"])}
+                   "plan_sha256": digest(main["ticket_plan"]),
+                   "server_attribution": {"author":"github-actions[bot]", "committer":"web-flow",
+                                          "verification":"valid", "path":PATH, "blob":changed_blob}}
         return receipt, previous, committed

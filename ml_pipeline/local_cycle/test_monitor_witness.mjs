@@ -5,6 +5,8 @@ const receipt = {
   source: "github_api_commit", commit: "a".repeat(40), parent: "b".repeat(40),
   recorded_at: "2026-12-04T17:50:01+09:00", run_started_at: "2026-12-04T17:49:45+09:00", run_id: "101",
   run_attempt: "1", plan_sha256: "c".repeat(64),
+  server_attribution: {author:"github-actions[bot]", committer:"web-flow", verification:"valid",
+    path:"monitor/public/local_races.json", blob:"d".repeat(40)},
 };
 const plan = { locked_at: "2026-12-04T17:50:00+09:00",
   tickets: [ { type: "wide", numbers: [1,2], amount: 3000 } ], actions: { run_id:"101", run_attempt:"1" } };
@@ -16,6 +18,10 @@ const row = { stream_id: "LOCAL", race_id: "synthetic-local-action", post_time: 
 const manifest = {version:1, races: {[row.race_id]: {post_time:row.post_time,lock_receipt:receipt,ticket_plan:plan}}};
 assert(settledGateMissing(row).includes("発走前ロックの証跡なし"));
 assert.deepEqual(settledGateMissing(row,manifest),[]);
+const forged = {...receipt, server_attribution: {...receipt.server_attribution, committer:"look-alike"}};
+assert(settledGateMissing({...row, lock_receipt:forged}, {
+  version:1,races:{[row.race_id]:{...manifest.races[row.race_id],lock_receipt:forged}}
+}).includes("発走前ロックの証跡なし"));
 assert(settledGateMissing({...row, ticket_plan:{...plan, locked_at:"2026-12-04T17:52:00+09:00"}},manifest).length);
 assert(settledGateMissing({...row, stream_id:"JRA"},manifest).length);
 assert(settledGateMissing({...row, actual_post_time:"2026-12-04T17:50:00+09:00"},manifest).length);

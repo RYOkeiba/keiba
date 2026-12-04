@@ -130,10 +130,17 @@ def with_lock(ledger, race_id, captured_post, update, now):
     return out
 
 
+def native_attribution(receipt):
+    source = receipt.get("server_attribution") or {}
+    return (source.get("author") == "github-actions[bot]" and source.get("committer") == "web-flow"
+            and source.get("verification") == "valid" and source.get("path") == "monitor/public/local_races.json"
+            and bool(SHA.fullmatch(source.get("blob", ""))))
+
+
 def prefix(receipt, parent_row, committed_row, current_row):
     """Check first addition, exact same plan, run metadata and server commit time."""
     if (receipt.get("source") != "github_api_commit" or not SHA.fullmatch(receipt.get("commit", ""))
-            or not SHA.fullmatch(receipt.get("parent", "")) or receipt["parent"] == receipt["commit"]
+            or not SHA.fullmatch(receipt.get("parent", "")) or receipt["parent"] == receipt["commit"] or not native_attribution(receipt)
             or not re.fullmatch(r"[1-9]\d*", str(receipt.get("run_id", "")))
             or not re.fullmatch(r"[1-9]\d*", str(receipt.get("run_attempt", "")))):
         raise ValueError("invalid GitHub Actions evidence identifiers")
@@ -188,12 +195,17 @@ def settlement(ledger, race_id, official_id, version, finish, payouts_yen):
             raise ValueError("same-version official result conflicts")
         if version != prev + 1:
             raise ValueError("missing intervening result revision")
+        # The official page has no source ordinal. A previously superseded exact
+        # payload may be a stale cache/responses out of order, not a new correction.
+        if any(ref_match(row, race_id) and row.get("official_result_id") == official_id
+               and row.get("final_ticket_odds") == update["final_ticket_odds"] for row in ledger["races"]):
+            raise ValueError("previously superseded official payload reappeared; hold for verification")
     elif version != 1:
         raise ValueError("initial result version must be one")
     # A malformed or legacy receipt is left unavailable to this automated settlement.
     receipt = old.get("lock_receipt") or {}
     if (old.get("lock_verification") != "verified" or not old.get("ticket_plan")
-            or not receipt.get("run_id") or receipt.get("source") != "github_api_commit"
+            or not receipt.get("run_id") or receipt.get("source") != "github_api_commit" or not native_attribution(receipt)
             or not SHA.fullmatch(receipt.get("commit", ""))
             or digest(old["ticket_plan"]) != receipt.get("plan_sha256")
             or not eligible(old["post_time"], when(receipt["recorded_at"]))):
