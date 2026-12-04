@@ -2705,11 +2705,112 @@
       "race_name": "子どもの未来応援賞Ｃ１二 三 四",
       "distance_m": 1600,
       "head_count": 10,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "クアッズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "アズライトアスール",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ヴァンビー",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "シンエンドーツダ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "スカイイズユアーズ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "マイネルイージス",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ユウユウスターリー",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "アクアジェット",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "フクオトコ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "アフロライデル",
+          "mark": ""
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:32:39+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              8
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              4
+            ],
+            "amount": 2000,
+            "label": "ワイド 2-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              8
+            ],
+            "amount": 1500,
+            "label": "ワイド 5-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              8
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-8"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
