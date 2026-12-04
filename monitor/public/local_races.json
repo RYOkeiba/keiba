@@ -2822,11 +2822,117 @@
       "race_name": "しあわせ多彩区賞Ｃ１二 三 四",
       "distance_m": 1400,
       "head_count": 11,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ノベンバーステップ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ミライヘノヒーロー",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "サマニデンカ",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ガーベラフレイバー",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "カヴァス",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "エスピエグル",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ティーズリンク",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ディアシンバ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ユウトザアシゲ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ミノコクシュタルク",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ファーストフォルテ",
+          "mark": "★"
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:33:16+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              8
+            ],
+            "amount": 3000,
+            "label": "ワイド 4-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              4
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              11
+            ],
+            "amount": 2000,
+            "label": "ワイド 4-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-11"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
