@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install audited selftest dependencies
+        run: python3 -m pip install numpy==2.2.6 beautifulsoup4==4.13.4
       - name: Existing audited predictor selftest at pinned revision
         env:
           TARGET: 44ef99ef7de0e4240ba25a7542ffebd81003facb
