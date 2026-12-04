@@ -2944,11 +2944,142 @@
       "race_name": "しながわ魅力発掘賞Ｃ１二 三 四選抜特別",
       "distance_m": 1200,
       "head_count": 16,
-      "entries": [],
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ジュエルハウス",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "インペリオ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ボナーテソーロ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "スタールビーピアス",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "アンモニャイト",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "エイシンネクタル",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ヤンノカステップ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "シュルーズベリー",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ビーンスモークモカ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "トップレジェンド",
+          "mark": "○"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ピコピンク",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "マドモアゼルレンヌ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ヤマノウォーリア",
+          "mark": ""
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "ドピエッタ",
+          "mark": ""
+        },
+        {
+          "horse_number": 15,
+          "horse_name": "アートフォーム",
+          "mark": ""
+        },
+        {
+          "horse_number": 16,
+          "horse_name": "グラスコメット",
+          "mark": ""
+        }
+      ],
       "provisional": true,
       "cancelled": false,
       "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
-      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:54:33+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              10,
+              11
+            ],
+            "amount": 3000,
+            "label": "ワイド 10-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              11
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              9
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-9"
+          }
+        ]
+      }
     },
     {
       "stream_id": "LOCAL",
