@@ -1,0 +1,125 @@
+name: local-access-probe
+on:
+  push:
+    branches: [friday-local-access-probe-20261204]
+    paths: [.github/workflows/local-access-probe.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  official-read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read four NAR pages without credentials or ledger writes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import re
+          import time
+          from html.parser import HTMLParser
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode, urlsplit
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+          host = 'www.keiba.go.jp'
+          root = 'https://' + host + '/KeibaWeb/TodayRaceInfo/'
+          jst = dt.timezone(dt.timedelta(hours=9))
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          class Table(HTMLParser):
+              def __init__(self, html):
+                  super().__init__(convert_charrefs=True)
+                  self.rows, self.text, self.links = [], [], []
+                  self.row = self.cell = None
+                  self.feed(html)
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'tr':
+                      self.row = []
+                  elif tag in ('td', 'th') and self.row is not None:
+                      self.cell = []
+                  elif tag == 'a':
+                      self.links.append(dict(attrs).get('href', ''))
+
+              def handle_endtag(self, tag):
+                  if tag in ('td', 'th') and self.cell is not None:
+                      self.row.append(' '.join(''.join(self.cell).split()))
+                      self.cell = None
+                  elif tag == 'tr' and self.row is not None:
+                      self.rows.append(self.row)
+                      self.row = None
+
+              def handle_data(self, value):
+                  self.text.append(value)
+                  if self.cell is not None:
+                      self.cell.append(value)
+
+          def emit(**row):
+              print(json.dumps(dict(run_id=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], **row), ensure_ascii=False), flush=True)
+
+          opener = build_opener(NoRedirect())
+          now = dt.datetime.now(jst)
+          clocks = [(9, 18, 55), (10, 19, 30), (11, 20, 10), (12, 20, 50)]
+          nr, hour, minute = next(((n,h,m) for n,h,m in clocks
+              if 15 <= (now.replace(hour=h,minute=m,second=0,microsecond=0) - now).total_seconds()/60 <= 75), (9,18,55))
+          failures = 0
+          for i, (name, date, race) in enumerate([
+              ('RaceList','2026/12/04',None), ('DebaTable','2026/12/04',nr),
+              ('OddsTanFuku','2026/12/04',nr), ('RefundMoneyList','2026/12/03',None)]):
+              if i:
+                  time.sleep(3)
+              params = {'k_babaCode':'20','k_raceDate':date}
+              if race:
+                  params['k_raceNo'] = race
+              started = dt.datetime.now(jst)
+              status, count, detail = None, 0, ''
+              try:
+                  req = Request(root + name + '?' + urlencode(params), headers={'User-Agent':'RYOkeiba local access probe (read-only)'})
+                  with opener.open(req, timeout=12) as res:
+                      status = res.status
+                      data = res.read(2_000_001)
+                      if status != 200 or len(data) > 2_000_000 or urlsplit(res.geturl()).hostname != host:
+                          raise ValueError('unexpected response')
+                      page = Table(data.decode(res.headers.get_content_charset() or 'utf-8'))
+                  text = ' '.join(' '.join(page.text).split())
+                  y, m, d = map(int,date.split('/'))
+                  if f'{y}年{m}月{d}日' not in text or '大井' not in text:
+                      raise ValueError('date or venue not found')
+                  if race and not re.search(r'第\s*' + str(race) + r'\s*競走',text):
+                      raise ValueError('race identity not found')
+                  if name == 'RaceList':
+                      count = len({r[0] for r in page.rows if r and re.fullmatch(r'\d{1,2}R',r[0])})
+                      if count != 12: raise ValueError('expected 12 races')
+                  elif name == 'DebaTable':
+                      count = sum(len(r)>=8 and any('父' in c for c in r) and any('母' in c for c in r) for r in page.rows)
+                      # The card may render pedigree on separate rows; verify race-specific horse detail links instead.
+                      horses = {u.split('?')[-1] for u in page.links if 'HorseMarkInfo' in u or 'HorseInfo' in u}
+                      count = len(horses) or count
+                      if not count: raise ValueError('no horse rows')
+                  elif name == 'OddsTanFuku':
+                      count = sum(len(r)>=8 and any(re.fullmatch(r'\d+\.\d',c) for c in r) for r in page.rows)
+                      snap = re.search(r'オッズ\s*[（(]\s*(\d\d:\d\d)\s*現在',text)
+                      if not count or not snap: raise ValueError('no timestamped odds rows')
+                      h,m = map(int,snap[1].split(':'))
+                      if not (started.hour*60+started.minute < hour*60+minute and h*60+m < hour*60+minute):
+                          raise ValueError('no live pre-off sample; retry during an eligible meeting')
+                      detail = 'official_snapshot=' + snap[1]
+                  else:
+                      count = sum(bool(r) and r[0]=='ワイド' and any('円' in c for c in r) for r in page.rows)
+                      if count != 12: raise ValueError('expected 12 wide payout groups')
+              except HTTPError as exc:
+                  status, detail = exc.code, 'official HTTP error'
+                  failures += 1
+              except (OSError, ValueError) as exc:
+                  detail = str(exc)
+                  failures += 1
+              emit(endpoint=name, date=date, race=race, http=status, fetched_at=dt.datetime.now(jst).isoformat(timespec='seconds'), parsed=count, detail=detail)
+              if status in (403,429):
+                  break
+          raise SystemExit(bool(failures))
+          PY
