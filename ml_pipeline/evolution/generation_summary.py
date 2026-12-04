@@ -90,14 +90,15 @@ def losses(market, candidate, winner):
     return loss(candidate), loss(market)
 
 
-def trusted_race(row, registered, evaluated, stream, generation, candidate_id):
+def trusted_race(row, candidate_registered, evaluated, stream, generation, candidate_id):
     race_id = row["race_id"]
     locked, post, final = (stamp(row[field]) for field in ("snapshot_recorded_at", "post_time", "result_recorded_at"))
-    need(matches(race_id, TOKEN) and registered < locked < post < final <= evaluated and
+    need(matches(race_id, TOKEN) and candidate_registered < locked < post < final <= evaluated and
          matches(row.get("snapshot_commit"), SHA1) and matches(row.get("result_commit"), SHA1) and
+         matches(row.get("prestart_features_sha256"), SHA256) and
          row["snapshot_commit"] != row["result_commit"], "incomplete pre-start or official result receipt")
     # Compare the immutable forecast payload with the payload attested upstream.
-    forecast = {k: row[k] for k in ("race_id", "post_time", "market", "candidate")}
+    forecast = {k: row[k] for k in ("race_id", "post_time", "market", "candidate", "prestart_features_sha256")}
     forecast.update(policy_id=POLICY, stream_id=stream, generation=generation, candidate_id=candidate_id)
     need(row.get("forecast_sha256") == sha256(canonical(forecast).encode()), "forecast digest mismatch")
     return race_id, post, losses(row["market"], row["candidate"], row["winner"])
@@ -139,6 +140,9 @@ def produce(envelope):
         stream, generation, cid, run_id, commit, at = (window[k] for k in
             ("stream_id", "generation", "candidate_id", "run_id", "source_commit", "evaluated_at"))
         evaluated = stamp(at)
+        candidate_registered = stamp(window["candidate_registration_recorded_at"])
+        need(matches(window.get("candidate_registration_commit"), SHA1) and
+             registered <= candidate_registered < evaluated, "unregistered candidate")
         need(stream in used and integer(generation) and matches(cid, TOKEN) and matches(run_id, RUN)
              and matches(commit, SHA1) and evaluated > registered, "invalid generation identity")
         key = stream, generation, cid
@@ -146,7 +150,7 @@ def produce(envelope):
         keys.add(key)
         rows = window["selected"]
         need(isinstance(rows, list), "invalid selected inventory")
-        verified = [trusted_race(row, registered, evaluated, stream, generation, cid) for row in rows]
+        verified = [trusted_race(row, candidate_registered, evaluated, stream, generation, cid) for row in rows]
         chosen = [p[0] for p in verified]
         chosen_set = set(chosen)
         need(len(chosen_set) == len(chosen) and not (chosen_set & used[stream]), "reused or duplicate race")
@@ -155,7 +159,7 @@ def produce(envelope):
         need(verified == sorted(verified, key=lambda p: (p[1], p[0])), "noncanonical race order")
         # Source inventory records the ordered, complete eligible frontier, including endpoint ties.
         inventory = [(stamp(item["post_time"]), item["race_id"]) for item in window["eligible_inventory"]]
-        need(all(registered < p <= evaluated and matches(i, TOKEN) for p, i in inventory) and
+        need(all(candidate_registered < p <= evaluated and matches(i, TOKEN) for p, i in inventory) and
              inventory == sorted(inventory) and len({i for _, i in inventory}) == len(inventory),
              "invalid eligible frontier")
         frontier = [(p, i) for p, i in inventory
