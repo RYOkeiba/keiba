@@ -3,6 +3,7 @@
 import base64
 import binascii
 from datetime import datetime
+import hashlib
 import json
 import os
 import re
@@ -56,6 +57,7 @@ class GitHubLedger:
             raise ValueError("invalid Actions run ID")
         self.api = "https://api.github.com/repos/" + REPO
         self._meta = {}
+        self.last_ledger_write = None
 
     def request(self, path, value=None):
         if not path.startswith("/") or path.startswith("//"):
@@ -73,11 +75,26 @@ class GitHubLedger:
                 raise ValueError("GitHub content too large")
             return json.loads(raw)
 
-    def file(self, path, ref=BRANCH):
+    @staticmethod
+    def ledger_bytes(data):
+        return (json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n").encode()
+
+    def file_raw(self, path, ref=BRANCH):
         payload = self.request("/contents/" + path + "?" + urlencode({"ref":ref}))
-        if payload.get("encoding") != "base64" or not SHA.fullmatch(payload.get("sha","")):
+        sha = payload.get("sha","")
+        if not SHA.fullmatch(sha):
             raise ValueError("invalid GitHub content blob")
-        return json.loads(base64.b64decode("".join(payload["content"].split()), validate=True)), payload["sha"]
+        if payload.get("encoding") != "base64":
+            # Contents API can omit inline bytes on larger files; the Git blob
+            # still names the exact immutable payload and supplies base64.
+            payload = self.request("/git/blobs/" + sha)
+            if payload.get("sha") != sha or payload.get("encoding") != "base64":
+                raise ValueError("invalid exact Git blob response")
+        return base64.b64decode("".join(payload["content"].split()), validate=True), sha
+
+    def file(self, path, ref=BRANCH):
+        raw, sha = self.file_raw(path,ref)
+        return json.loads(raw), sha
 
     def read(self):
         return self.file(PATH)
@@ -86,7 +103,7 @@ class GitHubLedger:
         if path not in (PATH, META, WITNESS):
             raise ValueError("refusing write outside LOCAL ledger and heartbeat")
         pack = {"branch": BRANCH, "message": message,
-                "content": base64.b64encode((json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)+"\n").encode()).decode()}
+                "content": base64.b64encode(self.ledger_bytes(data)).decode()}
         if version:
             pack["sha"] = version
         try:
@@ -102,7 +119,24 @@ class GitHubLedger:
             raise
 
     def write(self, data, version, message):
-        return self.put(PATH, data, version, message)
+        result = self.put(PATH, data, version, message)
+        commit, blob = (result.get("commit") or {}).get("sha",""), (result.get("content") or {}).get("sha","")
+        if not SHA.fullmatch(commit) or not SHA.fullmatch(blob):
+            raise ValueError("ledger write response lacks commit and blob")
+        raw, checked = self.file_raw(PATH,commit)
+        if checked != blob or raw != self.ledger_bytes(data):
+            raise ValueError("ledger write response does not match its exact Git object")
+        self.last_ledger_write = {"commit_sha":commit, "blob_sha":blob, "sha256":hashlib.sha256(raw).hexdigest()}
+        return result
+
+    def observe_publication(self):
+        raw, blob = self.file_raw(PATH,BRANCH)
+        checksum = hashlib.sha256(raw).hexdigest()
+        witness = self.last_ledger_write
+        if witness and (witness["blob_sha"] != blob or witness["sha256"] != checksum):
+            # The active main ledger was superseded by a different write.
+            witness = None
+        return {"blob_sha":blob,"sha256":checksum,"write_receipt":witness}
 
     def heartbeat(self, value):
         try:

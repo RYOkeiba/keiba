@@ -17,6 +17,17 @@ name: deploy monitor to GitHub Pages
 
 on:
   workflow_dispatch: {}
+  schedule:
+    # Recover a LOCAL mirror lag if Pages' pending event was coalesced.
+    - cron: "7,37 0-14 * * *"
+  push:
+    branches: [friday-local-publication-proof-20261204]
+    paths: [.github/workflows/deploy_monitor.yml]
+  pull_request:
+    paths:
+      - .github/workflows/deploy_monitor.yml
+      - ml_pipeline/local_cycle/publication_proof.py
+      - ml_pipeline/local_cycle/test_publication_proof.py
   workflow_run:
     workflows: ["ml_pipeline collection dispatcher", "alpha factory research", "build alpha historical data", "regression", "alpha monitor synthetic tests", "LOCAL paper cycle"]
     types: [completed]
@@ -27,14 +38,54 @@ permissions:
 
 # 同時実行を防ぐ。進行中のデプロイは止めない(Pagesの中途半端な公開を避ける)。待機は最新1件に畳まれる。
 concurrency:
-  group: pages-monitor
+  group: pages-monitor-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref_name || 'live' }}
   cancel-in-progress: false
 
 env:
   THROTTLE_MIN: "15"
 
 jobs:
+  proof-fixtures:
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exercise LOCAL publication safety fixtures
+        run: |
+          python3 -m unittest -v ml_pipeline.local_cycle.test_publication_proof
+          python3 -m unittest -v ml_pipeline.local_cycle.test_activation_safety
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: monitor/package-lock.json
+      - name: Build real Pages candidate without deploying
+        run: |
+          set -euo pipefail
+          python3 -m ml_pipeline.local_cycle.public_witness --public monitor/public
+          python3 -m ml_pipeline.local_cycle.publication_proof prepare --github-output "$RUNNER_TEMP/local-proof.env"
+          export LOCAL_PROVENANCE="$(sed 's/^manifest=//' "$RUNNER_TEMP/local-proof.env")"
+          npm ci --prefix monitor
+          npm run build --prefix monitor
+          python3 -m ml_pipeline.local_cycle.publication_proof built
+      - name: Check real public site without publishing
+        run: |
+          python3 - <<'PY'
+          import os
+          from ml_pipeline.local_cycle.publication_proof import pages, digest
+          data = pages("local_races.json","readonly-"+os.environ["GITHUB_RUN_ID"])
+          assert len(data)>0
+          print("Read-only Pages existing ledger",len(data),digest(data))
+          PY
+
   gate:
+    if: github.repository == 'RYOkeiba/keiba' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -43,6 +94,12 @@ jobs:
     outputs:
       go: ${{ steps.decide.outputs.go }}
     steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
       - name: Decide whether to deploy
         id: decide
         env:
@@ -54,7 +111,11 @@ jobs:
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           go=true
-          if [ "$EVENT" = "workflow_run" ]; then
+          if [ "$EVENT" = "schedule" ]; then
+            proof=$(python3 -m ml_pipeline.local_cycle.publication_proof lag) || proof=error
+            if [ "$proof" = current ]; then go=false; fi
+            echo "LOCAL periodic mirror check: $proof"
+          elif [ "$EVENT" = "workflow_run" ]; then
             if [ "$RUN_BRANCH" != "main" ]; then
               go=false
             elif [ "$RUN_NAME" = "regression" ] || [ "$RUN_NAME" = "alpha monitor synthetic tests" ]; then
@@ -94,8 +155,14 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      local_provenance: ${{ steps.release.outputs.manifest }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -173,9 +240,21 @@ jobs:
           python3 -m ml_pipeline.local_cycle.public_witness --public monitor/public
           rm -f monitor/public/local_cycle_receipts.json
 
+      - name: Prepare exact LOCAL publication provenance
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRIGGER_LOCAL_RUN: ${{ github.event.workflow_run.name == 'LOCAL paper cycle' && github.event.workflow_run.id || '' }}
+        run: python3 -m ml_pipeline.local_cycle.publication_proof prepare --github-output "$GITHUB_OUTPUT"
+
       - name: Build static site
         working-directory: monitor
         run: npm run build
+
+      - name: Verify artifact contains untouched LOCAL ledger bytes
+        env:
+          LOCAL_PROVENANCE: ${{ steps.release.outputs.manifest }}
+        run: python3 -m ml_pipeline.local_cycle.publication_proof built
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -188,13 +267,29 @@ jobs:
     permissions:
       pages: write
       id-token: write
+      contents: read
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Stop a stale candidate before deploying
+        env:
+          LOCAL_PROVENANCE: ${{ needs.build.outputs.local_provenance }}
+        run: python3 -m ml_pipeline.local_cycle.publication_proof before
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify served LOCAL bytes are still current
+        env:
+          LOCAL_PROVENANCE: ${{ needs.build.outputs.local_provenance }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m ml_pipeline.local_cycle.publication_proof after | tee -a "$GITHUB_STEP_SUMMARY"
 
   # 失敗通知（決定 2026-12-02 項目4）: GitHub Issue の自動起票のみ。自動修正はしない。同名のオープンな Issue があれば増やさない。
   alert:
