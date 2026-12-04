@@ -21,9 +21,11 @@ export function useDashboardData() {
       }),
       optionalJson("historical_supplement.json"),
       optionalJson("local_races.json"),
+      optionalJson("local_cycle_receipts_validated.json"),
     ])
-      .then(([base, supplement, local]) => setData({ ...mergeMonitorData(base, supplement, forecasts, local), fetched_at: new Date().toISOString() }))
+      .then(([base, supplement, local, localCycleReceipts]) => setData({ ...mergeMonitorData(base, supplement, forecasts, local, localCycleReceipts), fetched_at: new Date().toISOString() }))
       .catch((err) => setError(err.message));
   }, []);
   return { data, error };
 }
+

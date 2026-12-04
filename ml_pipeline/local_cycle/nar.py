@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from lifecycle import JST, LimitedVenue, digest
+from .lifecycle import JST, LimitedVenue, digest
 
 
 ROOT = "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/"
@@ -90,7 +90,7 @@ class Official:
         self.opener = opener or build_opener(NoRedirect())
         self.monotonic, self.sleep = monotonic, sleep
         self.last_finished = None
-        self.limited = set()
+        self.limited = {}
 
     def get(self, url):
         parts = urlsplit(url)
@@ -99,7 +99,7 @@ class Official:
                 or parts.path.split("/")[-1] not in ENDPOINTS):
             raise ValueError("unapproved official URL")
         if venue in self.limited or None in self.limited:
-            raise LimitedVenue()
+            raise LimitedVenue(self.limited.get(venue, self.limited.get(None)))
         if self.last_finished is not None:
             self.sleep(max(0, 3 - (self.monotonic() - self.last_finished)))
         status, size = None, 0
@@ -116,9 +116,9 @@ class Official:
                 return data.decode(page.headers.get_content_charset() or "utf-8")
         except HTTPError as exc:
             status = exc.code
-            if status == 429:
-                self.limited.add(venue)
-                raise LimitedVenue() from exc
+            if status in (403,429):
+                self.limited[venue] = status
+                raise LimitedVenue(status) from exc
             raise
         finally:
             self.last_finished = self.monotonic()
@@ -177,7 +177,10 @@ def odds(html, day, venue_name, race, post, runners):
     tree = Tree(html)
     check_identity(tree, day, venue_name, race, post)
     title = one(h for h in tree.root.find("h4") if re.search(r"オッズ\s*[（(].*現在", h.string))
-    h, m = map(int, re.search(r"オッズ\s*[（(]\s*(\d\d):(\d\d)\s*現在",title.string).groups())
+    match = re.search(r"オッズ\s*[（(]\s*(\d\d):(\d\d)\s*現在",title.string)
+    if not match:
+        raise ValueError("official odds snapshot has no valid time")
+    h, m = map(int, match.groups())
     snapshot = datetime(day.year, day.month, day.day, h, m, tzinfo=JST)
     table = one(tree.root.find("table", "odd_popular_table_02"))
     rows = []
@@ -215,6 +218,8 @@ def refund(html, day, venue, venue_name, race):
     if not groups:
         return None
     group = one(groups)
+    if any(flag in group.string for flag in ("返還", "同着", "取止", "競走中止")):
+        raise ValueError("nonstandard result or refunds; requires separate verification")
     links = [n for n in group.find("a","resultBtn") if n.string == "競走成績"]
     if not links:
         return None

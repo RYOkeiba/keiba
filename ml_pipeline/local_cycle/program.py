@@ -167,10 +167,34 @@ def merge_program(existing, scheduled):
         raise ValueError("existing data must contain a races array")
     def key(row):
         return row["race_date"], row["basho"], int(row["race_number"])
-    by_key = {key(r): r for r in old if r.get("stream_id") == "LOCAL"}
+    by_key = {}
+    groups = {}
+    keys_by_id = {}
     by_id = {r.get("race_id") for r in old}
-    if len(by_key) != sum(r.get("stream_id") == "LOCAL" for r in old):
-        raise ValueError("duplicate existing LOCAL race keys; no automatic write")
+    for row in old:
+        if row.get("stream_id") != "LOCAL":
+            continue
+        race_key = key(row)
+        race_id = row.get("race_id")
+        if not isinstance(race_id, str) or not race_id:
+            raise ValueError("invalid existing LOCAL race identity")
+        if keys_by_id.setdefault(race_id, race_key) != race_key:
+            raise ValueError("existing LOCAL race identity reused across program keys")
+        groups.setdefault(race_key, []).append(row)
+        by_key.setdefault(race_key, row)
+    for rows in groups.values():
+        if len(rows) < 2:
+            continue
+        versions = [row.get("result_version") for row in rows]
+        first = rows[0]
+        if (any(type(v) is not int or v < 1 for v in versions)
+                or sorted(versions) != list(range(1, len(rows)+1))
+                or not first.get("official_result_id")
+                or any(row.get("race_id") != first["race_id"]
+                    or row.get("official_result_id") != first["official_result_id"]
+                    or row.get("ticket_plan") != first.get("ticket_plan")
+                    or row.get("lock_receipt") != first.get("lock_receipt") for row in rows)):
+            raise ValueError("conflicting existing LOCAL version lineage; no automatic write")
     new = []
     for row in scheduled:
         if key(row) in by_key:
@@ -223,3 +247,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

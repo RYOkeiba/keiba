@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from fractions import Fraction
 import hashlib
 import json
 import re
@@ -33,8 +34,12 @@ def eligible(post, now):
     return LATEST <= when(post) - now <= EARLIEST
 
 
-class LimitedVenue(Exception):
+class LimitedVenue(OSError):
     """Stop requests for this meeting until the next pass."""
+
+    def __init__(self, status=429):
+        self.status = status
+        super().__init__(f"official HTTP {status}; venue deferred")
 
 
 class StaleSnapshot(Exception):
@@ -47,7 +52,7 @@ def build_plan(race, now, market_at, runners):
     if not eligible(race["post_time"], now):
         raise ValueError("outside 15–75 minute lock window")
     snap = when(market_at)
-    if not eligible(race["post_time"], snap) or snap > now:
+    if not eligible(race["post_time"], snap) or snap > now or now - snap > timedelta(minutes=10):
         raise ValueError("invalid/stale pre-start snapshot")
     items = []
     seen = set()
@@ -79,10 +84,16 @@ def build_plan(race, now, market_at, runners):
     for a, b, amount in combinations:
         x, y = sorted((pick[a], pick[b]))
         tickets.append({"type": "wide", "numbers": [x, y], "amount": amount, "label": f"ワイド {x}-{y}"})
+    inverse = {number: 1 / Fraction(odds) for odds, number, _, _ in ranked}
+    scale = sum(inverse.values())
+    market = {str(n): str(weight / scale) for n, weight in sorted(inverse.items())}
     return {
         "entries": [{"horse_number": k, "horse_name": name, "mark": by_number.get(k, "")}
                     for _, k, name, _ in sorted(items, key=lambda x: x[1])],
-        "ticket_plan": {"locked_at": now.isoformat(timespec="seconds"), "tickets": tickets},
+        "ticket_plan": {"locked_at": now.isoformat(timespec="seconds"), "tickets": tickets,
+                        "model_version":"market-baseline-plan-f-v1",
+                        "research_prediction":{"method":"normalized_inverse_win_odds_rational_v1",
+                                               "probabilities":market,"status":"market_baseline_only"}},
         "lock_verification": "unverified_timing",
         "notes": "経路検証ベースライン（モデル未実装／仮想）",
     }
@@ -198,6 +209,11 @@ def settlement(ledger, race_id, official_id, version, finish, payouts_yen):
             or t["numbers"][0] >= t["numbers"][1] for t in tickets)):
         raise ValueError("invalid stored Plan F amounts or combinations")
     update["paper_settlement"] = {"stake_yen": stake, "payout_yen": payout, "profit_yen": payout - stake}
+    prediction = old["ticket_plan"].get("research_prediction", {})
+    probabilities = prediction.get("probabilities", {})
+    update["research_outcome"] = {"official_winner":str(finish[0]),
+                                  "prediction_status":("market_baseline_scorable"
+                                  if str(finish[0]) in probabilities else "unscorable_no_prestart_probability")}
     out = deepcopy(ledger)
     if old.get("official_result_id"):
         out["races"].append({**old, **update})

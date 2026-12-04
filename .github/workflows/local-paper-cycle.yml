@@ -1,0 +1,101 @@
+name: LOCAL paper cycle
+on:
+  push:
+    branches: [friday-local-cycle-20261204]
+    paths: [.github/workflows/local-paper-cycle.yml]
+  pull_request:
+    paths:
+      - ml_pipeline/local_cycle/**
+      - .github/workflows/local-paper-cycle.yml
+      - monitor/src/lib/**
+  schedule:
+    # JST 09:50 program, 10:10–22:40 by half-hour slots.
+    - cron: "50 0 * * *"
+    - cron: "10,40 1-13 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: intake
+        options: [intake, cycle]
+      write_paper_ledger:
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: local-paper-cycle-${{ github.event_name == 'pull_request' && github.ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test rate limit, time boundaries, replay, concurrency, corrections and stream safety
+        run: python3 -m unittest -v ml_pipeline.local_cycle.test_program ml_pipeline.local_cycle.test_lifecycle ml_pipeline.local_cycle.test_nar
+      - run: node ml_pipeline/local_cycle/test_monitor_witness.mjs
+
+  observe:
+    needs: fixtures
+    if: >-
+      github.repository == 'RYOkeiba/keiba' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'schedule' && vars.LOCAL_PAPER_WRITE_ENABLED != 'yes') ||
+       (github.event_name == 'workflow_dispatch' && !inputs.write_paper_ledger))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read official inputs without a write-capable token
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || (github.event.schedule == '10,40 1-13 * * *' && 'cycle' || 'intake') }}
+        run: python3 -m ml_pipeline.local_cycle.run_cycle --mode "$MODE"
+      - name: Preserve read-only receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-cycle-observation
+          path: ${{ runner.temp }}/local-cycle-heartbeat.json
+          if-no-files-found: warn
+
+  write:
+    needs: fixtures
+    if: >-
+      github.repository == 'RYOkeiba/keiba' && github.ref == 'refs/heads/main' &&
+      vars.LOCAL_PAPER_WRITE_ENABLED == 'yes' &&
+      (github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_dispatch' && inputs.write_paper_ledger))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Update only LOCAL simulated ledger, witness and heartbeat
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          LOCAL_PAPER_WRITE_ENABLED: ${{ vars.LOCAL_PAPER_WRITE_ENABLED }}
+          MODE: ${{ inputs.mode || (github.event.schedule == '50 0 * * *' && 'intake' || 'cycle') }}
+        run: python3 -m ml_pipeline.local_cycle.run_cycle --mode "$MODE" --live
+      - name: Preserve write result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-cycle-write
+          path: ${{ runner.temp }}/local-cycle-heartbeat.json
+          if-no-files-found: warn

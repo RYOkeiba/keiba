@@ -2,7 +2,7 @@ import unittest
 from copy import deepcopy
 from datetime import timedelta
 
-from lifecycle import (
+from .lifecycle import (
     StaleSnapshot, LimitedVenue, build_plan, digest, eligible, locate, optimistic,
     settlement, venue_pass, when, with_lock, with_receipt,
 )
@@ -42,6 +42,10 @@ class Lifecycle(unittest.TestCase):
         marks = {x["mark"]: x["horse_number"] for x in self.row["entries"] if x["mark"]}
         self.assertEqual(marks, {"◎": 1, "○": 2, "▲": 3, "★": 5})
         self.assertEqual(sum(t["amount"] for t in self.row["ticket_plan"]["tickets"]), 10000)
+        from fractions import Fraction
+        prediction = self.row["ticket_plan"]["research_prediction"]
+        self.assertEqual(sum(map(Fraction,prediction["probabilities"].values())), Fraction(1,1))
+        self.assertNotIn("7",prediction["probabilities"])
         self.assertEqual(self.update, build_plan(self.local, self.now, self.now.isoformat(), self.runners[::-1]))
 
     def test_429_skips_only_venue_and_no_retry_in_pass(self):
@@ -105,6 +109,30 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(v2["races"][:len(v1["races"])], v1["races"])
         self.assertEqual(locate(v2, self.rid)[1]["paper_settlement"]["payout_yen"], 30200)
         self.assertEqual(v2["races"][0], self.jra)
+
+    def test_intake_after_correction_preserves_versions(self):
+        from .program import merge_program
+        v1 = settlement(self.verified, self.rid, "official", 1, [1, 2, 3], self.payouts)
+        v2 = settlement(v1,self.rid,"official",2,[1,2,3],{**self.payouts,"wide:1-2":220})
+        fields = {"race_date":"2026-12-04","basho":"大井","race_number":8}
+        for row in v2["races"][1:]:
+            row.update(fields)
+        next_day = dict(fields,stream_id="LOCAL",race_id="20261205-ohi-8r",race_date="2026-12-05")
+        out, new = merge_program(v2,[{**self.local,**fields},next_day])
+        self.assertEqual(out["races"][:-1],v2["races"])
+        self.assertEqual(new,[next_day])
+        corrupted = deepcopy(v2)
+        corrupted["races"][-1]["result_version"] = 1
+        with self.assertRaises(ValueError):
+            merge_program(corrupted,[next_day])
+
+    def test_resume_late_receipt_never_settles(self):
+        # Simulates crash after Contents PUT and replay using the genuine late result.
+        late = {**self.receipt, "recorded_at": (when(self.post) - timedelta(minutes=14,seconds=59)).isoformat()}
+        with self.assertRaises(ValueError):
+            with_receipt(self.locked,self.rid,late,self.local,self.row)
+        with self.assertRaises(ValueError):
+            settlement(self.locked,self.rid,"official",1,[1,2,3],self.payouts)
 
     def test_dead_heat_and_missing_history_fail_closed(self):
         with self.assertRaises(ValueError):

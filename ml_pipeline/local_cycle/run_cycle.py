@@ -7,13 +7,13 @@ import json
 import os
 from urllib.parse import parse_qs, urlsplit
 
-import program
-from github_ledger import GitHubLedger, lock_message
-from lifecycle import (
+from . import program
+from .github_ledger import GitHubLedger, lock_message
+from .lifecycle import (
     JST, LimitedVenue, build_plan, digest, eligible, locate, optimistic, prefix,
     settlement, when, with_lock, with_receipt,
 )
-from nar import Official, card, odds, refund, url_for
+from .nar import Official, card, odds, refund, url_for
 
 
 def venue_from(row):
@@ -52,7 +52,7 @@ def cycle(adapter, official, day, mode, live, now=lambda: datetime.now(JST), loo
     if mode == "intake":
         planned, problems = program.collect(day, fetch=official.get)
         if official.limited:
-            problems.append("official HTTP 429; deferred until next cycle")
+            problems.append("official HTTP 403/429; deferred until next cycle")
         counts["program"] = len(planned)
         if not problems:
             next_state, added = program.merge_program(state, planned)
@@ -116,6 +116,10 @@ def cycle(adapter, official, day, mode, live, now=lambda: datetime.now(JST), loo
                         raise ValueError("registered headcount differs from official card")
                     update = build_plan(r,now(),snapshot.isoformat(),market)
                     update["ticket_plan"].update(market_at=snapshot.isoformat(), market_sha256=digest(market),
+                                                 card_sha256=digest(lineup), selection_sha256=digest(update["entries"]),
+                                                 source_inputs=[{"horse_number":v["horse_number"],"win_odds":v["win_odds"],
+                                                                  "last5_top3":v["last5_top3"],"withdrawn":v["withdrawn"]}
+                                                                 for v in sorted(market,key=lambda v:v["horse_number"])],
                                                  card_source=card_url, market_source=odds_url,
                                                  actions={"run_id": adapter.run, "run_attempt":adapter.attempt})
                     counts["lock_ready"] += 1
@@ -156,15 +160,16 @@ def cycle(adapter, official, day, mode, live, now=lambda: datetime.now(JST), loo
                             if present != expected:
                                 version += 1  # Number distinct official payloads locally; no source ordinal.
                         return settlement(ledger,rid,identity,version,finish,pays)
-                    if apply(adapter.read()[0]) != adapter.read()[0]:
+                    observed, _ = adapter.read()
+                    if apply(observed) != observed:
                         counts["settlement_ready"] += 1
                     if live:
                         wrote = optimistic(adapter,apply,"LOCAL official paper settlement " + rid)
                         counts["settled"] += int(bool(wrote))
                 except ValueError as exc:
                     problems.append(f"{rid}: settlement pending: {exc}")
-        except LimitedVenue:
-            problems.append(f"venue {venue}: deferred after official HTTP 429")
+        except LimitedVenue as exc:
+            problems.append(f"venue {venue}: deferred after official HTTP {exc.status}")
     return counts, problems
 
 
@@ -185,8 +190,8 @@ def main():
     try:
         counts, issues = cycle(adapter, Official(),opts.date or now.date(),opts.mode,opts.live)
         info.update(counts=counts,issues=issues,result="degraded" if issues else "success")
-    except LimitedVenue:
-        info.update(result="deferred",issues=["official meeting index HTTP 429"])
+    except LimitedVenue as exc:
+        info.update(result="deferred",issues=[f"official meeting index HTTP {exc.status}"])
     except Exception as exc:
         # Keep credentials and source bytes out of persistent logs.
         info.update(result="failed",issues=[f"{type(exc).__name__}: {exc}"])

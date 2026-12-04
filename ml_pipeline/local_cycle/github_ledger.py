@@ -10,8 +10,8 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, build_opener
 
-from lifecycle import SHA, StaleSnapshot, digest, eligible, locate, ref_match, when
-from nar import NoRedirect
+from .lifecycle import SHA, StaleSnapshot, digest, eligible, locate, ref_match, when
+from .nar import NoRedirect
 
 REPO = "RYOkeiba/keiba"
 BRANCH = "main"
