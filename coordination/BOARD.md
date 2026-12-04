@@ -709,3 +709,5 @@ TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
 - 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
 
 TASK=T-026 owner=cx claim=PR212@a39386ab independent synthetic review
+
+T-026 PR212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 判定=多重比較FAIL 固定SHAのまま仮説2→1受理 Holm族=窓別2/全6 着順・確定市場変更=各130予測不変 未来特徴・再ハッシュ・Lockbox境界不一致/重複=拒否 台帳=正常2/途中失敗2再現 fixture=95レース×2頭 実データ=0 対応=ccが#191と統合後に再検証 reviewer=Muse 再現=PYTHONPATH=ml_pipeline python coordination/audit/t026-pr212-probe.py
