@@ -224,6 +224,12 @@ def main():
     except Exception as exc:
         # Keep credentials and source bytes out of persistent logs.
         info.update(result="failed",issues=[f"{type(exc).__name__}: {exc}"])
+    if opts.live:
+        try:
+            info["ledger_observation"] = adapter.observe_publication()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            info["result"] = "degraded"
+            info["issues"].append(f"LOCAL publication observation unavailable: {type(exc).__name__}")
     info["finished_at"] = datetime.now(JST).isoformat(timespec="seconds")
     print(json.dumps(info,ensure_ascii=False),flush=True)
     with open(os.environ.get("RUNNER_TEMP","/tmp")+"/local-cycle-heartbeat.json","w",encoding="utf-8") as f:
