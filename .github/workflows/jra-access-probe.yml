@@ -1,0 +1,199 @@
+name: JRA official access probe
+on:
+  push:
+    branches: [friday-jra-access-probe-20261204]
+    paths: [.github/workflows/jra-access-probe.yml]
+permissions: {}
+jobs:
+  official-read:
+    if: github.repository == 'RYOkeiba/keiba' && github.ref == 'refs/heads/friday-jra-access-probe-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read official JRA fixture endpoints only
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import hashlib
+          import json
+          import os
+          import re
+          import time
+          import unicodedata
+          from html.parser import HTMLParser
+          from urllib.error import HTTPError
+          from urllib.parse import parse_qs, urlsplit
+          from urllib.request import HTTPRedirectHandler, Request, build_opener
+          
+          HOST="www.jra.go.jp"
+          BASE="https://"+HOST
+          JST=dt.timezone(dt.timedelta(hours=9))
+          VOID=set("area base br col embed hr img input link meta param source track wbr".split())
+          TARGETS=[
+              ("program_1205","program","/keiba/calendar2026/2026/12/1205.html","2026年12月5日",("中山","阪神")),
+              ("naruo_entry","entry","/JRADB/accessD.html?CNAME=pw01dde0109202605011120261205%2F5E","2026年12月5日",("5回阪神1日","鳴尾記念","15時30分")),
+              ("stayers_entry","entry","/JRADB/accessD.html?CNAME=pw01dde0106202605011120261205%2F80","2026年12月5日",("5回中山1日","ステイヤーズステークス","15時45分")),
+              ("program_1206","program","/keiba/calendar2026/2026/12/1206.html","2026年12月6日",("中京",)),
+              ("champions_entry","entry","/JRADB/accessD.html?CNAME=pw01dde0107202604021120261206%2FC9","2026年12月6日",("4回中京2日","チャンピオンズカップ","15時40分")),
+              ("champions_2025_result","history","/JRADB/accessS.html?CNAME=pw01sde1007202505021120251207%2F4B","2025年12月7日",("5回中京2日","チャンピオンズカップ","15時40分")),
+          ]
+          def normalize(text):
+              return re.sub(r"\s+","",unicodedata.normalize("NFKC",text))
+          
+          class Node:
+              def __init__(self, tag, attrs=()):
+                  self.tag, self.attrs, self.children = tag,dict(attrs),[]
+              def text(self):
+                  if self.tag in ("script","style"):
+                      return ""
+                  if self.tag=="img":
+                      return self.attrs.get("alt","")
+                  return "".join(x.text() if isinstance(x,Node) else x for x in self.children)
+              def find(self,tag):
+                  for node in self.children:
+                      if isinstance(node,Node):
+                          if node.tag==tag:
+                              yield node
+                          yield from node.find(tag)
+          
+          class Doc(HTMLParser):
+              def __init__(self,html):
+                  super().__init__(convert_charrefs=True)
+                  self.root=Node("root")
+                  self.stack=[self.root]
+                  self.feed(html)
+                  self.close()
+              def handle_starttag(self,tag,attrs):
+                  node=Node(tag,attrs)
+                  self.stack[-1].children.append(node)
+                  if tag not in VOID:
+                      self.stack.append(node)
+              def handle_endtag(self,tag):
+                  for i in range(len(self.stack)-1,0,-1):
+                      if self.stack[i].tag==tag:
+                          del self.stack[i:]
+                          break
+              def handle_startendtag(self,tag,attrs):
+                  self.handle_starttag(tag,attrs)
+                  self.handle_endtag(tag)
+              def handle_data(self,data):
+                  self.stack[-1].children.append(data)
+          
+          def rows_in(table):
+              def gather(owner):
+                  for item in owner.children:
+                      if not isinstance(item,Node):
+                          continue
+                      if item.tag=="tr":
+                          yield [x for x in item.children if isinstance(x,Node) and x.tag in ("td","th")]
+                      elif item.tag in ("thead","tbody","tfoot"):
+                          yield from gather(item)
+              return list(gather(table))
+          
+          def header_has(rows,wants):
+              return any(all(part in normalize("".join(x.text() for x in r)) for part in wants)
+                         for r in rows[:2])
+          
+          def parse(html,kind,day,checks):
+              root=Doc(html).root
+              visible=normalize(root.text())
+              if not all(normalize(part) in visible for part in (day,*checks)):
+                  raise ValueError("official page identity not present")
+              if kind=="program":
+                  meetings=[]
+                  for table in root.find("table"):
+                      rows=rows_in(table)
+                      if not header_has(rows,("レース番号","発走時刻")):
+                          continue
+                      nums=[]
+                      for row in rows[1:]:
+                          if not row:
+                              continue
+                          found=re.fullmatch(r"(?:第)?([1-9]|1[0-2])(?:R|レース)?",normalize(row[0].text()))
+                          if found and "時" in normalize("".join(x.text() for x in row[1:])):
+                              nums.append(int(found[1]))
+                      if sorted(nums)!=list(range(1,13)):
+                          raise ValueError("official meeting rows missing or noncontiguous")
+                      meetings.append(len(nums))
+                  if len(meetings)<len(checks):
+                      raise ValueError("official meeting tables not complete")
+                  return {"meeting_tables":len(meetings),"program_races":sum(meetings),"races_per_table":meetings,
+                          "program_kind":"announced_provisional_not_current_entry"}
+              wanted=("枠","馬番","馬名","騎手名") if kind=="entry" else ("着順","馬番","馬名","騎手名")
+              matching=[rows_in(table) for table in root.find("table") if header_has(rows_in(table),wanted)]
+              if len(matching)!=1:
+                  raise ValueError("official runner/result table missing or ambiguous")
+              horse_names=[]
+              numbers=[]
+              for row in matching[0]:
+                  if len(row)<7 or not any(x.tag=="td" for x in row):
+                      continue
+                  index=2 if kind=="entry" else 3
+                  # A non-numbered early declaration has a blank number cell; count official
+                  # starters from the named horse column, never estimate numbers.
+                  horse_cell=row[index]
+                  names=[normalize(x.text()) for x in horse_cell.find("a") if normalize(x.text())]
+                  if not names:
+                      raise ValueError("official runner row lacks the horse link")
+                  horse_names.append(names[0])
+                  number=normalize(row[index-1].text())
+                  if re.fullmatch(r"[1-9]|1[0-8]",number):
+                      numbers.append(int(number))
+              if not 4<=len(horse_names)<=18 or len(set(horse_names))!=len(horse_names) or len(set(numbers))!=len(numbers):
+                  raise ValueError("official runner rows not unique or incomplete")
+              return {"runners" if kind=="entry" else "historical_result_rows":len(horse_names),
+                      "assigned_bib_rows":len(numbers),"has_full_bib_assignment":len(numbers)==len(horse_names),
+                      "result_kind":None if kind=="entry" else "not_2026_results"}
+          
+          class SameResourceRedirect(HTTPRedirectHandler):
+              def redirect_request(self,req,fp,code,msg,headers,newurl):
+                  a,b=urlsplit(req.full_url),urlsplit(newurl)
+                  if (b.scheme,b.netloc,b.path,parse_qs(b.query))!=(a.scheme,HOST,a.path,parse_qs(a.query)):
+                      return None
+                  return super().redirect_request(req,fp,code,msg,headers,newurl)
+          
+          def emit(**fields):
+              print(json.dumps({"run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+                                **fields},ensure_ascii=False),flush=True)
+          
+          blocked=False
+          fail=False
+          for i,(name,kind,resource,day,checks) in enumerate(TARGETS):
+              url=BASE+resource
+              if blocked:
+                  emit(target=name,state="skipped_after_host_denial",http=None,url=url)
+                  continue
+              if i:
+                  time.sleep(3)
+              http=None
+              raw=None
+              parsed={}
+              note=None
+              try:
+                  request=Request(url,headers={"User-Agent":"RYOkeiba public JRA reachability audit (read-only)"})
+                  with build_opener(SameResourceRedirect()).open(request,timeout=15) as reply:
+                      http=reply.status
+                      raw=reply.read(3_000_001)
+                      encoding=reply.headers.get_content_charset()
+                      if len(raw)>3_000_000:
+                          raise ValueError("official page exceeded audit size")
+                  if not encoding:
+                      meta=re.search(rb"charset\s*=\s*['\"]?([A-Za-z0-9_-]+)",raw[:10000],re.I)
+                      encoding=meta[1].decode() if meta else "utf-8"
+                  if encoding.casefold() in ("shift_jis","shift-jis","sjis"):
+                      encoding="cp932"
+                  parsed=parse(raw.decode(encoding),kind,day,checks)
+              except HTTPError as error:
+                  http=error.code
+                  blocked=http in (403,429)
+                  note="official host denied access; no retry" if blocked else "official HTTP response failed"
+                  fail=True
+              except (OSError,ValueError,LookupError) as error:
+                  note=str(error)
+                  fail=True
+              emit(target=name,category=kind,url=url,http=http,fetched_at_jst=dt.datetime.now(JST).isoformat(timespec="seconds"),
+                   payload_sha256=hashlib.sha256(raw).hexdigest() if raw else None,parsed=parsed,note=note,
+                   state="http_200_parsed" if http==200 and parsed else "not_verified")
+          raise SystemExit(int(fail))
+          PY
