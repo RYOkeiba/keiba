@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import { buildTickets, ticketTotal } from './src/lib/ticketFormat.js';
+import { buildTicketsF as buildTickets, ticketTotal } from './src/lib/ticketFormat.js';
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error('Usage: node monitor/lock-provisional.mjs <input.json> <monitor/src/provisional-YYYY-MM-DD.json>');
