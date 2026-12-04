@@ -25,6 +25,7 @@ const manifest = {
 };
 const manifestPath = "local_ledger_provenance.json";
 const loadSignal = () => new AbortController().signal;
+const HTML_FALLBACK = Symbol("same-origin SPA shell");
 let merges = 0;
 let fakeNow = Date.parse("2026-12-04T09:45:00Z");
 const fetcher = async (url, options) => {
@@ -36,6 +37,9 @@ const fetcher = async (url, options) => {
   if (options.signal.aborted) throw options.signal.reason;
   const doc = body[url.slice(2)];
   if (doc === null) return new Response(null, { status: 404 });
+  if (doc === HTML_FALLBACK) return new Response("<!doctype html><html><title>SPA shell</title></html>", {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
   if (typeof doc === "number") return new Response(null, { status: doc });
   assert.equal(typeof doc, "string");
   return new Response(doc);
@@ -43,6 +47,7 @@ const fetcher = async (url, options) => {
 const load = createDashboardLoader({
   fetcher, now: () => fakeNow, merge: (...args) => ({ args, seq: ++merges }),
 });
+body[manifestPath] = HTML_FALLBACK;
 const start = await load(loadSignal());
 assert.equal(start.publication.status, "unverified");
 assert.equal(start.data.args[1], null);
@@ -60,7 +65,14 @@ const same = await load(loadSignal());
 assert.equal(same.data, firstVerified.data);
 assert.equal(same.publication, firstVerified.publication);
 
+// A same-origin HTML fallback is absence, not a new snapshot; previously present must stay stale.
+body[manifestPath] = HTML_FALLBACK;
+await assert.rejects(load(loadSignal()), /未着/);
+body[manifestPath] = JSON.stringify(manifest);
+
 // Transient resources, mixed release bytes, and rollback must not touch last good merge.
+body["dashboard_data.json"] = HTML_FALLBACK;
+await assert.rejects(load(loadSignal()), SyntaxError);
 body["dashboard_data.json"] = 503;
 await assert.rejects(load(loadSignal()), /HTTP 503/);
 body["dashboard_data.json"] = JSON.stringify(base);
