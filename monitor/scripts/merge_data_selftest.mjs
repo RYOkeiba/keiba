@@ -123,5 +123,25 @@ for (const [label, overrides] of [
   check(label + ": 公式結果確定と精算確認は別", held.timeline.races.find((r) => r.stream_id === "LOCAL")?.provisional === false);
 }
 
+// 11) API 作成のロック証跡は監査済みのレース・コミット・時刻・買い目が一致するときだけ受理する。
+const published = JSON.parse(readFileSync(new URL("../public/local_races.json", import.meta.url), "utf8"));
+const apiRows = published.races.filter((r) => r.lock_receipt?.source === "github_api_commit");
+const apiMerged = mergeMonitorData(baseData, supplement, [], { races: apiRows });
+check("監査済みAPI証跡: 12/3の7件を精算できる", apiRows.length === 7
+  && apiRows.every((r) => r.race_date === "2026-12-03")
+  && apiMerged.streams.LOCAL.ledger.length === 7 && apiMerged.streams.LOCAL.ledger.every((r) => r.status === "settled"));
+const reviewed = apiRows[0];
+for (const [label, patch] of [
+  ["別レース", { race_id: "TEST-OTHER" }],
+  ["別コミット", { lock_receipt: { ...reviewed.lock_receipt, commit: "a".repeat(40) } }],
+  ["別時刻", { lock_receipt: { ...reviewed.lock_receipt, recorded_at: "2026-12-03T00:00:00Z" } }],
+  ["買い目の改変", { ticket_plan: { ...reviewed.ticket_plan, tickets: [] } }],
+  ["発走後", { actual_post_time: reviewed.lock_receipt.recorded_at }],
+  ["公式結果IDなし", { official_result_id: null }],
+]) {
+  const rejected = mergeMonitorData(baseData, supplement, [], { races: [{ ...reviewed, ...patch }] });
+  check("監査済みAPI証跡/" + label + ": 精算しない", rejected.streams.LOCAL.ledger[0]?.status === "unverifiable");
+}
+
 console.log(failures === 0 ? "ALL PASS" : `${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

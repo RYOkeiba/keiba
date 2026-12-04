@@ -1391,6 +1391,12 @@
         "values": {
           "wide:6-7": 2.5
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "39e6536e2c6a46572f6ba8111a448fa48e3bd2d2",
+        "recorded_at": "2026-12-03T16:11:33+09:00"
       }
     },
     {
@@ -1674,6 +1680,12 @@
         "values": {
           "wide:9-10": 4
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4a7c6d1c49f95e92408718cd3c6fd357c7f97103",
+        "recorded_at": "2026-12-03T16:17:17+09:00"
       }
     },
     {
@@ -1817,6 +1829,12 @@
           "wide:1-4": 1.3,
           "wide:1-9": 2.3
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "87c8f88c887c06e3b198a92a4a02b4c4e71b3420",
+        "recorded_at": "2026-12-03T16:19:35+09:00"
       }
     },
     {
@@ -1941,6 +1959,12 @@
           "wide:2-5": 1.7,
           "wide:3-5": 1.6
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "b92aa591ea3f654211f9b7a28d977abb19b1fabc",
+        "recorded_at": "2026-12-03T16:37:35+09:00"
       }
     },
     {
@@ -2093,6 +2117,12 @@
           "wide:3-13": 1.3,
           "wide:9-13": 2.4
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "9e994d8a362a67616d2b2bc0ad80cfb2cca2d0f9",
+        "recorded_at": "2026-12-03T17:43:45+09:00"
       }
     },
     {
@@ -2244,6 +2274,12 @@
         "values": {
           "wide:6-13": 3.2
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4ec05e9ccbeca0dbd77f77bd1cc41746caa7d382",
+        "recorded_at": "2026-12-03T17:44:31+09:00"
       }
     },
     {
@@ -2390,6 +2426,12 @@
         "values": {
           "wide:5-11": 2.8
         }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "150b79158828cf9d930b32e84190fb0423790b43",
+        "recorded_at": "2026-12-03T19:00:09+09:00"
       }
     },
     {
