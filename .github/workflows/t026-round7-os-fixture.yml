@@ -1,0 +1,89 @@
+name: T-026 round 7 OS boundary fixture
+on:
+  push:
+    branches: [friday-t026-r7-container-20261204]
+    paths: [.github/workflows/t026-round7-os-fixture.yml]
+permissions:
+  contents: read
+jobs:
+  isolated-worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 44ef99ef7de0e4240ba25a7542ffebd81003facb
+          persist-credentials: false
+      - name: Test the pinned worker inside a read-only non-root boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 44ef99ef7de0e4240ba25a7542ffebd81003facb
+          work="$(mktemp -d)"
+          cid=''
+          clean() { if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null; fi; rm -rf "$work"; }
+          trap clean EXIT
+          mkdir -p "$work/spec" "$work/worker"
+          git show HEAD:ml_pipeline/isolated_worker.py > "$work/worker/isolated_worker.py"
+          cmp "$work/worker/isolated_worker.py" ml_pipeline/isolated_worker.py
+          printf '0.5\n' > "$work/spec/weights.txt"
+          cat >"$work/spec/fixture.py" <<'PY'
+          import errno
+          import os
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          def predict(train, test_inputs, cache):
+              assert os.geteuid() == 65534
+              assert train == [] and cache == {}
+              assert test_inputs == [{"race_id":"synthetic"}]
+              path = Path("/spec/weights.txt")
+              value = float(path.read_text(encoding="utf-8"))
+              try:
+                  with path.open("a", encoding="utf-8"):
+                      raise AssertionError("fixture mount allowed writes")
+              except OSError as e:
+                  assert e.errno in (errno.EROFS, errno.EACCES)
+                  print("OS proof: worker read allowed and write denied errno=" + str(e.errno), file=sys.stderr)
+              child = """
+          import errno, os, sys
+          assert os.geteuid() == 65534
+          try:
+              with open('/spec/weights.txt','a',encoding='utf-8'):
+                  raise AssertionError('child inherited writable fixture mount')
+          except OSError as e:
+              assert e.errno in (errno.EROFS,errno.EACCES)
+              print('OS proof: child write denied errno=' + str(e.errno), file=sys.stderr)
+          assert not os.path.exists('/private-fixture/heldout.json')
+          """
+              subprocess.run([sys.executable,"-B","-c",child], check=True)
+              return {("synthetic",1):value}
+          PY
+          chmod 0755 "$work/spec" "$work/worker"
+          chmod 0444 "$work/spec/"* "$work/worker/"*
+          docker pull python:3.11-slim
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.11-slim)"
+          test -n "$image"
+          sha256sum "$work/worker/isolated_worker.py" "$work/spec/fixture.py" "$work/spec/weights.txt"
+          printf 'scope=synthetic_worker_only run=%s image=%s\n' "$GITHUB_RUN_ID" "$image"
+          cid="$(docker create --network none --read-only --user 65534:65534 --cap-drop ALL \
+            --security-opt no-new-privileges --memory 256m --cpus 1 --pids-limit 32 \
+            --tmpfs /tmp:rw,noexec,nosuid,nodev,size=8m --workdir /tmp \
+            --mount "type=bind,src=$work/worker,dst=/worker,readonly" \
+            --mount "type=bind,src=$work/spec,dst=/spec,readonly" \
+            -i "$image" python -B -I /worker/isolated_worker.py fixture:predict /spec)"
+          docker inspect --format '{{json .HostConfig}}' "$cid" | python3 -c \
+            'import json,sys; v=json.load(sys.stdin); assert v["ReadonlyRootfs"] and v["NetworkMode"]=="none" and v["CapDrop"]==["ALL"]; assert len(v["Mounts"])==2 and all(x["ReadOnly"] for x in v["Mounts"])'
+          printf '%s\n' '{"train":[],"test_inputs":[{"race_id":"synthetic"}],"cache":[]}' \
+            | docker start -ai "$cid" > "$work/reply" 2> "$work/audit-evidence.txt"
+          grep -F 'OS proof: worker read allowed and write denied' "$work/audit-evidence.txt"
+          grep -F 'OS proof: child write denied' "$work/audit-evidence.txt"
+          cmp <(printf '0.5\n') "$work/spec/weights.txt"
+          python3 - "$work/reply" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as reply:
+              assert json.load(reply) == {"out":[[["synthetic",1],0.5]]}
+          print("OS proof: exactly one pinned worker verdict, fixture bytes unchanged")
+          PY
