@@ -1,8 +1,12 @@
 import unittest
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from ml_pipeline.local_cycle.program import main
 from urllib.parse import urlsplit
 
-from ml_pipeline.local_cycle.program import collect, meeting_codes, merge_program, scan_meeting
+from ml_pipeline.local_cycle.program import collect, meeting_codes, merge_program, parse_expected, scan_meeting
 
 DAY = date(2026, 12, 3)
 QUERY = "k_raceDate=2026%2F12%2F03"
@@ -59,6 +63,43 @@ class ProgramTest(unittest.TestCase):
         self.assertEqual(len(races), 2)
         self.assertEqual(len(issues), 1)
         self.assertIn("venue 27", issues[0])
+
+    def test_banei_kept_out_of_thoroughbred_ledger(self):
+        def fetch(url):
+            if urlsplit(url).path.endswith("TodayRaceInfoTop"):
+                return anchor("RaceList", "3") + anchor("RaceList", "20")
+            self.assertIn("k_babaCode=20", urlsplit(url).query)
+            return card()
+        rows, issues = collect(DAY, fetch, expected_counts={"20": 2})
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(issues, [])
+
+    def test_expected_coverage_detects_missing_venue_and_contiguous_truncation(self):
+        def fetch(url):
+            if urlsplit(url).path.endswith("TodayRaceInfoTop"):
+                return anchor("RaceList", "20")
+            return card(numbers=(1, 2))
+        _, issues = collect(DAY, fetch, expected_counts={"20": 3, "27": 12})
+        self.assertEqual(issues, ["venue 27: absent from the official meeting index",
+                                  "venue 20: expected 3 races, got 2"])
+
+    def test_expected_coverage_rejects_duplicate_or_excluded_venue(self):
+        for items in (["20=12", "20=11"], ["3=12"], ["20=0"]):
+            with self.subTest(items=items), self.assertRaises(ValueError):
+                parse_expected(items)
+
+    def test_incomplete_run_never_writes_candidate(self):
+        with TemporaryDirectory() as work:
+            existing, output = Path(work) / "input.json", Path(work) / "output.json"
+            existing.write_text('{"races": []}', encoding="utf-8")
+            with patch("sys.argv", ["program", "--date", DAY.isoformat(),
+                                   "--existing", str(existing), "--output", str(output),
+                                   "--expect-meeting", "20=12"]), patch(
+                       "ml_pipeline.local_cycle.program.collect", return_value=([], ["incomplete"])) as read:
+                self.assertEqual(main(), 1)
+                read.assert_called_once_with(DAY, expected_counts={"20": 12})
+            self.assertFalse(output.exists())
+            self.assertEqual(existing.read_text(encoding="utf-8"), '{"races": []}')
 
 
 if __name__ == "__main__":
