@@ -22,6 +22,47 @@ WITNESS = "monitor/public/local_cycle_receipts.json"
 MAX = 7_000_000
 
 
+class ContentsWriteConflict(RuntimeError):
+    """A bounded diagnostic for a non-retriable Contents conflict."""
+
+
+def _conflict_details(error):
+    """Classify the GitHub message without logging body, URL, or credentials."""
+    request_id=(error.headers or {}).get("X-GitHub-Request-Id", "")
+    if not isinstance(request_id,str) or not re.fullmatch(r"[0-9A-Fa-f]{1,12}(?::[0-9A-Fa-f]{1,12}){1,5}",request_id):
+        request_id=None
+    reason="unclassified"
+    try:
+        raw=error.read(4097)
+        body=json.loads(raw) if isinstance(raw,bytes) and len(raw)<=4096 else {}
+    except (AttributeError,OSError,TypeError,ValueError):
+        body={}
+    if isinstance(body,dict):
+        messages=[body.get("message")]
+        errors=body.get("errors")
+        if isinstance(errors,list):
+            for item in errors[:12]:
+                if isinstance(item,dict):
+                    messages.extend(item.get(k) for k in ("message","code"))
+                elif isinstance(item,str):
+                    messages.append(item)
+        text=" ".join(m for m in messages if isinstance(m,str)).casefold()
+        rules=(
+            ("pull_request_required",r"changes must be made through a pull request|require[^.\n]{0,60}pull request"),
+            ("verified_signature_required",r"verified signature|signed commit required"),
+            ("required_checks",r"required status check|required check[^.\n]{0,40}expected"),
+            ("branch_protection_or_ruleset",r"\bgh006\b|\bgh013\b|protected branch|branch protection|repository rule|ruleset"),
+            ("integration_permission",r"resource not accessible|permission denied|push access|not authorized|forbidden"),
+            ("stale_blob_reported",r"does not match|sha[^.\n]{0,36}(?:missing|required)|expected sha|stale sha"),
+            ("ref_conflict",r"not a fast forward|branch was updated|reference update failed|cannot update.*(?:branch|ref)"),
+        )
+        for label,pattern in rules:
+            if re.search(pattern,text):
+                reason=label
+                break
+    return {"status":error.code,"github_reason":reason,"request_id":request_id}
+
+
 def attest_commit_shape(observed, sha):
     """Accept the native Actions Contents API signature/attribution and ledger-only write."""
     parents = observed.get("parents", [])
@@ -109,14 +150,25 @@ class GitHubLedger:
         try:
             return self.request("/contents/" + path, pack)
         except HTTPError as exc:
-            if exc.code in (409,422):
-                try:
-                    _, current = self.file(path)
-                except HTTPError:
-                    raise exc
-                if current != version:
-                    raise StaleSnapshot("GitHub blob changed") from exc
-            raise
+            if exc.code not in (409,422):
+                raise
+            details=_conflict_details(exc)
+            readback="unavailable"
+            try:
+                _,current=self.file(path)
+                readback="blob_changed" if current!=version else "blob_unchanged"
+            except HTTPError as check:
+                if check.code==404:
+                    readback="path_not_found"
+            except (OSError,ValueError,TypeError,KeyError):
+                pass
+            details.update(target={PATH:"ledger",META:"heartbeat",WITNESS:"witness"}[path],
+                           readback=readback,retryable=readback=="blob_changed")
+            diagnostic=json.dumps(details,sort_keys=True,separators=(",",":"))
+            print("LOCAL Contents conflict " + diagnostic,flush=True)
+            if details["retryable"]:
+                raise StaleSnapshot("GitHub blob changed") from None
+            raise ContentsWriteConflict(diagnostic) from None
 
     def write(self, data, version, message):
         result = self.put(PATH, data, version, message)
