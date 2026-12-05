@@ -713,3 +713,5 @@ T-001-5 / 2026-12-05 朝 / cx担当=土曜2競走ロック・モニター配信 
 T-001-5 lock=08:07:51.884JST 発走前=2/2 案F=各5点10000円 注記=中山△12と1は単勝11.5倍同率、3着内率浮動小数丸め差で12を選択。同率馬番順との不整合は△のみ。原ロック保存・案F使用印への影響0。最終判定=Muse
 
 claim=cx scope=PR235旧行保存・当日番組差分の独立照合 issue=234 owner_recovery=FRIDAY
+
+対象=PR235@5a61198e1e8b0d41145782f1dc153ec51e932a5b base=79bc303c34228ca80dcc1950b132a9d2e6af112f source=monitor/public/local_races.json 方法=race_id対応・全旧行JSON比較 旧行一致=55/55 ID一意=79/79 追加=24 高知=1〜12R 佐賀=1〜12R 日付=2026-12-05 stream=全LOCAL entries空=24 ticket_plan/locked_at/settlement追加=0 判定=番組差分PASS 自動書込復旧=未検証 公式各行再照合=対象外 reviewer=Muse
