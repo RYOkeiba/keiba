@@ -3,8 +3,13 @@ from datetime import date
 from unittest import TestCase
 from unittest.mock import patch
 
-from .github_ledger import GitHubLedger, PATH, attest_commit_shape, lock_message
-from .lifecycle import when
+import io
+import json
+from contextlib import redirect_stdout
+from urllib.error import HTTPError
+
+from .github_ledger import ContentsWriteConflict, GitHubLedger, META, PATH, attest_commit_shape, lock_message
+from .lifecycle import StaleSnapshot, when
 from .run_cycle import cycle, coverage_valid
 from .watchdog import inspect, ISSUE
 
@@ -104,3 +109,40 @@ class ActivationSafety(TestCase):
         self.assertEqual(inspect(now,[{**run,"status":"in_progress"}],{},[])["status"],"scheduled_in_progress")
         self.assertEqual(inspect(now,[run],{**heartbeat,"writes_enabled":False},[])["status"],"missing_heartbeat")
         self.assertEqual(inspect(now,[run],heartbeat,[])["status"],"received")
+
+
+    def test_contents_conflict_is_bounded_and_sanitized(self):
+        adapter=object.__new__(GitHubLedger)
+        token='ghs_MUST_NOT_PRINT'
+        body={'message':'GH013','errors':[{'message':'Changes must be made through a pull request. '+token}],'content':'source-secret'}
+        error=HTTPError('https://api.github.com/internal',409,token,
+                        {'X-GitHub-Request-Id':'DEAD:BEEF:1234:5678'},io.BytesIO(json.dumps(body).encode()))
+        def put(*_): raise error
+        def missing(*_): raise HTTPError('https://api.github.com/internal',404,'Not Found',{},None)
+        adapter.request=put
+        adapter.file=missing
+        output=io.StringIO()
+        with redirect_stdout(output),self.assertRaises(ContentsWriteConflict) as raised:
+            adapter.put(META, {'source':'private-content'},None,'private-message')
+        result=json.loads(str(raised.exception))
+        self.assertEqual(result,{'status':409,'target':'heartbeat','readback':'path_not_found','retryable':False,
+                                 'github_reason':'pull_request_required','request_id':'DEAD:BEEF:1234:5678'})
+        for secret in (token,'source-secret','private-content','private-message','https://api.github.com/internal'):
+            self.assertNotIn(secret,output.getvalue()+str(raised.exception))
+
+    def test_contents_conflict_retries_only_a_changed_blob(self):
+        adapter=object.__new__(GitHubLedger)
+        for code,actual,expected,exc in [(409,'b'*40,'a'*40,StaleSnapshot),(422,'a'*40,'a'*40,ContentsWriteConflict)]:
+            with self.subTest(code=code):
+                def put(*_):
+                    raise HTTPError('https://api.github.com/internal',code,'Conflict',
+                                    {'X-GitHub-Request-Id':'secret-invalid'},io.BytesIO(b'x'*5000))
+                adapter.request=put
+                adapter.file=lambda _: ({},actual)
+                output=io.StringIO()
+                with redirect_stdout(output),self.assertRaises(exc):
+                    adapter.put(PATH,{},expected,'private-message')
+                captured=json.loads(output.getvalue().partition('LOCAL Contents conflict ')[2])
+                self.assertEqual(captured['retryable'],actual!=expected)
+                self.assertEqual(captured['github_reason'],'unclassified')
+                self.assertIsNone(captured['request_id'])
