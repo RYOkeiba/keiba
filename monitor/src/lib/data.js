@@ -164,7 +164,8 @@ export function mergeMonitorData(data, supplement, forecasts, local, actionWitne
   const { effective: localRaces, rowStatus, ledger } = resolveLocal(localInput, quarantine, actionWitnesses);
   const localFinished = localRaces.filter((race) => rowStatus.get(race) === "settled");
 
-  const resultsPool = [...baseResults, ...localFinished];
+  const lockedHistory = history.filter((race) => race.final_status === 'settled' && race.postrace_evaluation?.locked_blob);
+  const resultsPool = [...lockedHistory, ...baseResults, ...localFinished];
   const recordedResults = new Map(resultsPool.map((race) => [streamKey(race.stream_id, race.race_id), race]));
   const settlements = new Map(
     Object.entries(supplement?.retrospective_settlement ?? {}).map(([raceId, value]) => [streamKey("JRA", raceId), value]),

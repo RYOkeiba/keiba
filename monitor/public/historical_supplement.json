@@ -355,6 +355,137 @@
           "note_text": "着順1-5着: ⑮ラフターラインズ・⑦カムニャック・⑯アクアヴァーナル・②レイクラシック・⑩セキトバイースト(netkeiba race_id=202608050411で確認、2026-12-01取得)。持ち主提供値(15・7・16・2・10)と完全一致(5件とも)。当初BOARDに記録した「着順3件との形式差異」の懸念は、実際には1-5着まで渡されていたと判明したため解消。"
         }
       ]
+    },
+    {
+      "race_id": "202609050111",
+      "stream_id": "JRA",
+      "race_name": "鳴尾記念",
+      "race_date": "2026-12-05",
+      "basho": "阪神",
+      "race_number": 11,
+      "grade": "G3",
+      "post_time": "2026-12-05T15:30:00+09:00",
+      "surface": "芝",
+      "distance_m": 1800,
+      "head_count": 18,
+      "final_status": "settled",
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0109202605011120261205/1A",
+      "postrace_evaluation": {
+        "locked_blob": "5ec30192095d014cdfe59cc92909db29d9824e56",
+        "locked_at": "2026-12-04T23:07:51.884Z",
+        "official_result_url": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0109202605011120261205/1A",
+        "final_win_odds_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0109202605011120261205%2F5E",
+        "final_win_odds_by_number": {
+          "1": 8.3,
+          "2": 42.5,
+          "3": 14.9,
+          "4": 30.7,
+          "5": 9.3,
+          "6": 27.9,
+          "7": 34.4,
+          "8": 272.1,
+          "9": 8.4,
+          "10": 178.6,
+          "11": 15.7,
+          "12": 383.9,
+          "13": 3.3,
+          "14": 7.1,
+          "15": 5.5,
+          "16": 389.5,
+          "17": 86.4,
+          "18": 93.8
+        },
+        "model_log_loss": 2.334060967950926,
+        "market_log_loss": 2.462121360482937,
+        "delta_model_minus_market": -0.12806039253201096,
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000
+      },
+      "timeline": [],
+      "bets_and_results": [
+        {
+          "race_id": "202609050111",
+          "settled": 1,
+          "finish_1": "5",
+          "finish_2": "1",
+          "finish_3": "10",
+          "bet_type": "案F合計",
+          "stake": 10000,
+          "payout": 0,
+          "hit": false,
+          "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0109202605011120261205/1A"
+        }
+      ],
+      "notes": [
+        {
+          "note_text": "朝ロック案F 5点・投資10,000円・払戻0円・損益−10,000円。対数損失（自然対数） 朝2.3341／確定市場2.4621／差-0.1281。市場は全頭の確定単勝逆数を正規化。"
+        }
+      ]
+    },
+    {
+      "race_id": "202606050111",
+      "stream_id": "JRA",
+      "race_name": "スポーツニッポン賞ステイヤーズステークス",
+      "race_date": "2026-12-05",
+      "basho": "中山",
+      "race_number": 11,
+      "grade": "G2",
+      "post_time": "2026-12-05T15:45:00+09:00",
+      "surface": "芝",
+      "distance_m": 3600,
+      "head_count": 15,
+      "final_status": "settled",
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605011120261205/3C",
+      "postrace_evaluation": {
+        "locked_blob": "5ec30192095d014cdfe59cc92909db29d9824e56",
+        "locked_at": "2026-12-04T23:07:51.884Z",
+        "official_result_url": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605011120261205/3C",
+        "final_win_odds_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0106202605011120261205%2F80",
+        "final_win_odds_by_number": {
+          "1": 14.5,
+          "2": 127.5,
+          "3": 5.1,
+          "4": 27.4,
+          "5": 74.6,
+          "6": 66,
+          "7": 210,
+          "8": 13.9,
+          "9": 5.5,
+          "10": 38,
+          "11": 4.9,
+          "12": 17.9,
+          "13": 3.4,
+          "14": 13.1,
+          "15": 320.3
+        },
+        "model_log_loss": 2.1340157058537605,
+        "market_log_loss": 1.9329199815554339,
+        "delta_model_minus_market": 0.20109572429832667,
+        "stake": 10000,
+        "payout": 0,
+        "net": -10000
+      },
+      "timeline": [],
+      "bets_and_results": [
+        {
+          "race_id": "202606050111",
+          "settled": 1,
+          "finish_1": "9",
+          "finish_2": "8",
+          "finish_3": "12",
+          "bet_type": "案F合計",
+          "stake": 10000,
+          "payout": 0,
+          "hit": false,
+          "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605011120261205/3C"
+        }
+      ],
+      "notes": [
+        {
+          "note_text": "朝ロック案F 5点・投資10,000円・払戻0円・損益−10,000円。対数損失（自然対数） 朝2.1340／確定市場1.9329／差0.2011。市場は全頭の確定単勝逆数を正規化。"
+        }
+      ]
     }
   ],
   "retrospective_settlement": {
@@ -412,9 +543,9 @@
         "wide:8-12": 16.4,
         "wide:8-10": 4.1,
         "trio:8-10-12": 44.7,
-        "place:12": 4.0,
+        "place:12": 4,
         "place:10": 1.4,
-        "place:8": 2.0,
+        "place:8": 2,
         "umaren:10-12": 25.9
       }
     },
@@ -452,7 +583,7 @@
         "trio:6-12-15": 16351.7,
         "place:6": 19.6,
         "place:15": 10.2,
-        "place:12": 12.0,
+        "place:12": 12,
         "umaren:6-15": 1359.8
       },
       "marks": {
@@ -523,9 +654,9 @@
         "wide:5-7": 34.6,
         "wide:7-11": 20.8,
         "trio:5-7-11": 168.3,
-        "place:5": 2.0,
+        "place:5": 2,
         "place:11": 1.6,
-        "place:7": 8.0,
+        "place:7": 8,
         "umaren:5-11": 11.9
       },
       "marks": {
@@ -543,6 +674,32 @@
           2,
           13
         ]
+      }
+    },
+    "202609050111": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0109202605011120261205/1A",
+      "finish": [
+        5,
+        1,
+        10
+      ],
+      "values": {
+        "wide:1-5": 8.8,
+        "wide:5-10": 184.3,
+        "wide:1-10": 187.5
+      }
+    },
+    "202606050111": {
+      "source": "https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde0106202605011120261205/3C",
+      "finish": [
+        9,
+        8,
+        12
+      ],
+      "values": {
+        "wide:8-9": 10.3,
+        "wide:9-12": 17.1,
+        "wide:8-12": 41.3
       }
     }
   }
