@@ -20,11 +20,60 @@ MEMORY_BYTES = 4 * 1024 ** 3
 FILE_BYTES = 64 * 1024 ** 2  # stderr 等へ書けるファイルサイズの上限
 
 
+def _restrict_open(extra_path: str | None) -> None:
+    """予測器のファイル入出力を許可パスに限る（DEFINITION_INTEGRITY: 外部設定の読み取りを遮断）。
+    許可: 予測器のディレクトリ（extra_path）・カレント（空の作業ディレクトリ）・Python の接頭辞（標準ライブラリ）。
+    それ以外への open()・io.open()・os.open() は PermissionError。既に開いたファイル記述子（int）は通す。
+    限界: C 拡張や os.read 等の低水準の経路は本関数では閉じない（ファイルシステム隔離＝tmpfs と併用して閉じる）。"""
+    import builtins
+    import io
+    import os as _os
+    roots = [Path(sys.base_prefix).resolve(), Path(sys.prefix).resolve(), Path.cwd().resolve()]
+    if extra_path:
+        roots.append(Path(extra_path).resolve())
+
+    def allowed(path) -> bool:
+        try:
+            p = Path(_os.fspath(path)).resolve()
+        except (TypeError, ValueError, OSError):
+            return False
+        return any(p == r or r in p.parents for r in roots)
+
+    real_open = builtins.open
+
+    def guarded_open(file, *a, **k):
+        if isinstance(file, int) or allowed(file):
+            return real_open(file, *a, **k)
+        raise PermissionError(f"予測器のファイル入出力は許可パスのみ: {file!r}")
+
+    builtins.open = guarded_open
+    io.open = guarded_open
+    real_os_open = _os.open
+
+    def guarded_os_open(path, flags, mode=0o777, *, dir_fd=None):
+        # dir_fd 指定時の相対パスは、そのディレクトリ fd の実パス（/proc/self/fd の解決）を基点に絶対化して検査する
+        # （第6ラウンド FAIL3）。解決できなければ拒否（fail closed）。
+        if dir_fd is None:
+            target = path
+        else:
+            try:
+                base = _os.readlink(f"/proc/self/fd/{int(dir_fd)}")
+                target = _os.path.join(base, _os.fsdecode(_os.fspath(path)))
+            except (OSError, TypeError, ValueError):
+                raise PermissionError(f"dir_fd の実パスを解決できない（拒否）: {path!r}")
+        if not allowed(target):
+            raise PermissionError(f"予測器のファイル入出力は許可パスのみ: {target!r}")
+        return real_os_open(path, flags, mode, dir_fd=dir_fd)
+
+    _os.open = guarded_os_open
+
+
 def _load(spec: str, extra_path: str | None):
     module_name, _, func_name = spec.partition(":")
     if not module_name or not func_name:
         raise SystemExit(f"予測器の指定が不正（module:function）: {spec!r}")
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    _restrict_open(extra_path)  # モジュールの import より前に適用（import 時の外部読み取りも遮断）
+    # 予測器の import 経路は extra_path（と標準ライブラリ）のみ。リポジトリのモジュールは届かない（依存閉包の前提）。
     if extra_path:
         sys.path.insert(0, extra_path)
     return getattr(importlib.import_module(module_name), func_name)
