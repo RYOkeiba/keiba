@@ -1,3 +1,5 @@
 対象=PR235@5a61198e1e8b0d41145782f1dc153ec51e932a5b base=79bc303c34228ca80dcc1950b132a9d2e6af112f source=monitor/public/local_races.json 方法=race_id対応・全旧行JSON比較 旧行一致=55/55 ID一意=79/79 追加=24 高知=1〜12R 佐賀=1〜12R 日付=2026-12-05 stream=全LOCAL entries空=24 ticket_plan/locked_at/settlement追加=0 判定=番組差分PASS 自動書込復旧=未検証 公式各行再照合=対象外 reviewer=Muse
 
 2026-12-05 11:13 JST PR235=merged main監視対象=monitor/public/local_races.json main・監査対象blob一致=521c7a1e1a79f4755bbee82969735483c99bceb4 番組差分本線反映=済 自動書込復旧=未確認 issue=#234 診断PR=#237
+
+2026-12-05 LOCAL scope=自動経路の追跡 #239=missing_heartbeat slot=17:10JST watchdog=https://github.com/RYOkeiba/keiba/actions/runs/47503210810 番組復旧=#235済 定期実行自体の成否=未確定 自動復旧判定=保留 reviewer=Muse
