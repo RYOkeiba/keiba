@@ -719,3 +719,5 @@ T-001-5 2026-12-05 夕方精算 lock=#233 blob=5ec30192095d014cdfe59cc92909db29d
 T-001-5 claim=cx scope=12/6中京チャンピオンズC朝ロック source=#230
 
 T-001-5 12/6 中京11R lock=07:57:26JST post=15:40JST commit=86586effe8b476a2d2e29f498c7431fcababf9f1 正本=monitor/src/provisional-2026-12-06.json 宣言版=#230 公式表示照合=16/16 馬番・馬名・斤量・騎手略称一致、取消表示0、発走時刻一致。単勝=発走前取得・公式更新時刻不明。構築=公開資産alpha-factory-data-v1（#89、2025-12まで）、run #69以降全履歴未照合。代替=Phase0-market-v1 不足=独立モデル・直前軌跡・朝ワイド。案F=5点10000円。暫定版（未検証のパイプライン実地テスト）。最終照合=Muse。
+
+T-001-5 claim=cx scope=12/6夕方仮想精算 lock=#240
