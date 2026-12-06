@@ -486,6 +486,71 @@
           "note_text": "朝ロック案F 5点・投資10,000円・払戻0円・損益−10,000円。対数損失（自然対数） 朝2.1340／確定市場1.9329／差0.2011。市場は全頭の確定単勝逆数を正規化。"
         }
       ]
+    },
+    {
+      "race_id": "202607040211",
+      "stream_id": "JRA",
+      "race_name": "チャンピオンズカップ",
+      "race_date": "2026-12-06",
+      "basho": "中京",
+      "race_number": 11,
+      "grade": "G1",
+      "post_time": "2026-12-06T15:40:00+09:00",
+      "surface": "ダート",
+      "distance_m": 1800,
+      "head_count": 16,
+      "final_status": "settled",
+      "source": "https://www.jra.go.jp/datafile/seiseki/g1/jcd/result/jcd2026.html",
+      "postrace_evaluation": {
+        "locked_blob": "fa8e173edfe32680940a20748e984a99ff903f4f",
+        "locked_at": "2026-12-05T22:57:26Z",
+        "official_result_url": "https://www.jra.go.jp/datafile/seiseki/g1/jcd/result/jcd2026.html",
+        "final_win_odds_url": "https://www.jra.go.jp/JRADB/accessD.html?CNAME=pw01dde0107202604021120261206%2FC9",
+        "final_win_odds_by_number": {
+          "1": 42.6,
+          "2": 38.9,
+          "3": 143.5,
+          "4": 23.8,
+          "5": 7.6,
+          "6": 305.9,
+          "7": 42,
+          "8": 25.7,
+          "9": 206.7,
+          "10": 11.1,
+          "11": 1.9,
+          "12": 8.9,
+          "13": 6.1,
+          "14": 133.8,
+          "15": 64.6,
+          "16": 17.7
+        },
+        "model_log_loss": 1.0246822586243816,
+        "market_log_loss": 0.8830127939604713,
+        "delta_model_minus_market": 0.14166946466391028,
+        "stake": 10000,
+        "payout": 6400,
+        "net": -3600
+      },
+      "timeline": [],
+      "bets_and_results": [
+        {
+          "race_id": "202607040211",
+          "settled": 1,
+          "finish_1": "11",
+          "finish_2": "12",
+          "finish_3": "4",
+          "bet_type": "案F合計",
+          "stake": 10000,
+          "payout": 6400,
+          "hit": true,
+          "source": "https://www.jra.go.jp/datafile/seiseki/g1/jcd/result/jcd2026.html"
+        }
+      ],
+      "notes": [
+        {
+          "note_text": "朝ロック案F 5点。ワイド11–12のみ的中、2,000円×3.2＝6,400円、損益−3,600円。対数損失 朝1.024682／市場0.883013。暫定経路試験。"
+        }
+      ]
     }
   ],
   "retrospective_settlement": {
@@ -700,6 +765,19 @@
         "wide:8-9": 10.3,
         "wide:9-12": 17.1,
         "wide:8-12": 41.3
+      }
+    },
+    "202607040211": {
+      "source": "https://www.jra.go.jp/datafile/seiseki/g1/jcd/result/jcd2026.html",
+      "finish": [
+        11,
+        12,
+        4
+      ],
+      "values": {
+        "wide:11-12": 3.2,
+        "wide:4-11": 8.6,
+        "wide:4-12": 22.8
       }
     }
   }
