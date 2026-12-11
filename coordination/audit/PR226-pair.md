@@ -23,3 +23,24 @@ for item, expected in zip(out["race_audit"], [math.log(1.5), math.log(.5), None,
     print(item["race_id"], value, item["reason"])
     assert value is None if expected is None else abs(value - expected) <= 1e-12
 ```
+
+## 網羅性の追加試験
+
+2026-12-11 claim=cx #226@a5f61a858e5fdd7747ba92ad3f4413b89dc5c6a8 網羅性追加試験。正常2・不足1・宣言外1（採点可）。各軸で予定4/採点3/不足1、0件区分と宣言外の分離、1400/1401m境界、入力逆順一致を要求。
+
+2026-12-11 #226 網羅性PASS 会場・距離・馬場の各軸で予定4/採点3/不足1。B・dry各0件、宣言外各1件を分離。1400mはshort、1401mはmid、逆順でも出力一致。既存7件と#242掲載5件も再現。合成限定、上流の予定一覧・本番未検証。reviewer=Muse,Claude Code
+
+```python
+from test_shadow_ablation import row, fixture, a
+rows = [row(), row("r2", distance_m=1401, winner="2"), row("r3"), row("r4","X",2200,"X")]
+rows[2]["upstream_gap"] = "missing_official_result"
+out = a.assess(fixture(*rows))
+assert out == a.assess(fixture(*reversed(rows)))
+for dim, expected in {"venue":{"A":(3,2),"B":(0,0)}, "condition":{"heavy":(3,2),"dry":(0,0)}, "distance":{"short":(2,1),"mid":(1,1)}}.items():
+    subset = [c for c in out["cohorts"] if c["dimension"] == dim]
+    expected[None] = (1,1)
+    assert len(subset) == len(expected)
+    assert {c["cohort_id"]:(c["n_expected"],c["n_scored"]) for c in subset} == expected
+    assert all(c["n_unscored"] == c["n_expected"] - c["n_scored"] for c in subset)
+    print(dim, expected)
+```
