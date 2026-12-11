@@ -9,6 +9,9 @@ import json
 
 import backtest_batch as bt
 
+if not __debug__:
+    raise SystemExit("Assertions required: disable Python optimization")
+
 records = []
 cache = {}
 boundary = "2025-01-01"
@@ -103,9 +106,16 @@ with TemporaryDirectory() as tmp:
     def stable(row):
         return {k:v for k,v in row.items() if k not in {"run_id","started_at","ended_at"}}
     assert stable(data[1]) == stable(data[7]) and stable(data[3]) == stable(data[5])
-    print("PASS traces",len(first),"ledger", [r["status"] for r in data[1::2]])
+    statuses = [r["status"] for r in data[1::2]]
+    assert statuses == ["completed", "failed", "failed", "completed"], statuses
+    assert len(first) == 130
+    print("partial checks: traces", len(first), "ledger", statuses)
     print("family",data[1]["family_size"],"method",data[1]["correction_method"],
           "window stats",sorted(original["A"][0]["stats"]))
 
-    smaller=run(models={"A":predict})["results"]
-    print("reduced family accepted",len(smaller),"family sizes",[x["stats"]["holm_family_size"] for x in original["A"]])
+    # This fixture targets the pinned #212 API. Recheck the rejection
+    # reason on integration before treating a new API as passing.
+    sizes = [w["stats"]["holm_family_size"] for windows in original.values() for w in windows]
+    assert len(sizes) == 6 and data[1]["correction_method"] == "holm"
+    smaller = run(models={"A": predict})["results"]
+    raise SystemExit(f"FAIL: reduced family accepted ({len(smaller)}), Holm sizes {sizes}, expected 6 each")
