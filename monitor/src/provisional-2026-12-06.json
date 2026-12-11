@@ -1,0 +1,284 @@
+{
+  "races": [
+    {
+      "race_id": "202607040211",
+      "race_date": "2026-12-06",
+      "stream_id": "JRA",
+      "race_name": "チャンピオンズカップ",
+      "basho": "中京",
+      "race_number": 11,
+      "grade": "G1",
+      "post_time": "2026-12-06T15:40:00+09:00",
+      "distance_m": 1800,
+      "surface": "ダート",
+      "head_count": 16,
+      "source": "https://app.jra.jp/JRADB/accessD.html?CNAME=sw01ddd0107202604021120261206%2F90",
+      "declared_card_sha256": "654893a01eafbdf0ff1f81e5007478e3509f15e8151f485e5925548e83157584",
+      "odds_as_of": null,
+      "model_version": "Phase0-market-v1 / inverse-win-odds + Plackett-Luce top3",
+      "notes": [
+        "暫定版（未検証のパイプライン実地テスト）",
+        "全頭の単勝逆数を正規化。★・△は残候補の推定3着内率順、同率は馬番順。市場に対する独立した優位性は未検証。",
+        "◎○のみ的中時の仮想払戻=3,000円×確定ワイド倍率、損益=払戻−10,000円。朝のワイド倍率は未取得。",
+        "JRA取得時点の出馬表表示値。オッズの公式更新時刻は表示なし。"
+      ],
+      "entries": [
+        {
+          "umaban": 1,
+          "horse_name": "ヴァルツァーシャル",
+          "waku": 1,
+          "jockey_name": "斎藤 新",
+          "assigned_weight_kg": 58,
+          "odds": 35.8,
+          "model_prob": 0.022055951776679236,
+          "popularity": 10,
+          "top3_prob": 0.08265280648052051
+        },
+        {
+          "umaban": 2,
+          "horse_name": "ドンインザムード",
+          "waku": 1,
+          "jockey_name": "荻野 極",
+          "assigned_weight_kg": 58,
+          "odds": 34.2,
+          "model_prob": 0.02308780916974025,
+          "popularity": 9,
+          "top3_prob": 0.08642202534724906
+        },
+        {
+          "umaban": 3,
+          "horse_name": "テンカジョウ",
+          "waku": 2,
+          "jockey_name": "池添 謙一",
+          "assigned_weight_kg": 56,
+          "odds": 101.3,
+          "model_prob": 0.007794699640721783,
+          "popularity": 14,
+          "top3_prob": 0.029658010948216556
+        },
+        {
+          "umaban": 4,
+          "horse_name": "パイロマンサー",
+          "waku": 2,
+          "jockey_name": "C.ルメール",
+          "assigned_weight_kg": 57,
+          "odds": 21.2,
+          "model_prob": 0.03724542800024135,
+          "popularity": 7,
+          "top3_prob": 0.1372218273897512
+        },
+        {
+          "umaban": 5,
+          "horse_name": "シルバーレシオ",
+          "waku": 3,
+          "jockey_name": "C.デムーロ",
+          "assigned_weight_kg": 57,
+          "odds": 6.7,
+          "model_prob": 0.11785120501568903,
+          "popularity": 3,
+          "top3_prob": 0.39049211295083697,
+          "mark": "▲",
+          "theory": {
+            "tag": "市場勝率順位",
+            "evidence": "単勝6.7倍、正規化勝率11.79%、推定3着内率39.05%",
+            "falsification": "同じ計算法で勝率順位が変われば選定根拠が崩れる"
+          }
+        },
+        {
+          "umaban": 6,
+          "horse_name": "カズタンジャー",
+          "waku": 3,
+          "jockey_name": "田山 旺佑",
+          "assigned_weight_kg": 58,
+          "odds": 199.3,
+          "model_prob": 0.003961881954867619,
+          "popularity": 16,
+          "top3_prob": 0.015134586865109868
+        },
+        {
+          "umaban": 7,
+          "horse_name": "ラムジェット",
+          "waku": 4,
+          "jockey_name": "三浦 皇成",
+          "assigned_weight_kg": 58,
+          "odds": 45,
+          "model_prob": 0.01754673496900259,
+          "popularity": 11,
+          "top3_prob": 0.06607708872170932
+        },
+        {
+          "umaban": 8,
+          "horse_name": "ペリエール",
+          "waku": 4,
+          "jockey_name": "武 豊",
+          "assigned_weight_kg": 58,
+          "odds": 20,
+          "model_prob": 0.039480153680255835,
+          "popularity": 6,
+          "top3_prob": 0.14508150551320564
+        },
+        {
+          "umaban": 9,
+          "horse_name": "バトルクライ",
+          "waku": 5,
+          "jockey_name": "原 優介",
+          "assigned_weight_kg": 58,
+          "odds": 134.5,
+          "model_prob": 0.005870654822342875,
+          "popularity": 15,
+          "top3_prob": 0.02238197599465428
+        },
+        {
+          "umaban": 10,
+          "horse_name": "ロードクロンヌ",
+          "waku": 5,
+          "jockey_name": "横山 和生",
+          "assigned_weight_kg": 58,
+          "odds": 10.5,
+          "model_prob": 0.07520029272429682,
+          "popularity": 5,
+          "top3_prob": 0.2645041778033085,
+          "mark": "△",
+          "theory": {
+            "tag": "連下適性",
+            "evidence": "単勝10.5倍、正規化勝率7.52%、推定3着内率26.45%",
+            "falsification": "上位3頭を除く候補の3着内率順位が変われば選定根拠が崩れる"
+          }
+        },
+        {
+          "umaban": 11,
+          "horse_name": "ミッキーファイト",
+          "waku": 6,
+          "jockey_name": "戸崎 圭太",
+          "assigned_weight_kg": 58,
+          "odds": 2.2,
+          "model_prob": 0.3589104880023257,
+          "popularity": 1,
+          "top3_prob": 0.778620361830985,
+          "mark": "◎",
+          "theory": {
+            "tag": "市場勝率順位",
+            "evidence": "単勝2.2倍、正規化勝率35.89%、推定3着内率77.86%",
+            "falsification": "同じ計算法で勝率順位が変われば選定根拠が崩れる"
+          }
+        },
+        {
+          "umaban": 12,
+          "horse_name": "ウィルソンテソーロ",
+          "waku": 6,
+          "jockey_name": "川田 将雅",
+          "assigned_weight_kg": 58,
+          "odds": 8.3,
+          "model_prob": 0.0951329004343514,
+          "popularity": 4,
+          "top3_prob": 0.3257572888905818,
+          "mark": "★",
+          "theory": {
+            "tag": "激走指標・市場由来3着内率",
+            "evidence": "単勝8.3倍、正規化勝率9.51%、推定3着内率32.58%",
+            "falsification": "上位3頭を除く候補の3着内率順位が変われば選定根拠が崩れる"
+          }
+        },
+        {
+          "umaban": 13,
+          "horse_name": "ダブルハートボンド",
+          "waku": 7,
+          "jockey_name": "坂井 瑠星",
+          "assigned_weight_kg": 56,
+          "odds": 5.6,
+          "model_prob": 0.14100054885805655,
+          "popularity": 2,
+          "top3_prob": 0.4505484715531376,
+          "mark": "○",
+          "theory": {
+            "tag": "市場勝率順位",
+            "evidence": "単勝5.6倍、正規化勝率14.10%、推定3着内率45.05%",
+            "falsification": "同じ計算法で勝率順位が変われば選定根拠が崩れる"
+          }
+        },
+        {
+          "umaban": 14,
+          "horse_name": "ハピ",
+          "waku": 7,
+          "jockey_name": "岩田 望来",
+          "assigned_weight_kg": 58,
+          "odds": 87.7,
+          "model_prob": 0.009003455799374192,
+          "popularity": 13,
+          "top3_prob": 0.034213939190958505
+        },
+        {
+          "umaban": 15,
+          "horse_name": "ルヴァレドクール",
+          "waku": 8,
+          "jockey_name": "石川 裕紀人",
+          "assigned_weight_kg": 58,
+          "odds": 50.6,
+          "model_prob": 0.015604803826188077,
+          "popularity": 12,
+          "top3_prob": 0.058886768314707974
+        },
+        {
+          "umaban": 16,
+          "horse_name": "ムルソー",
+          "waku": 8,
+          "jockey_name": "松山 弘平",
+          "assigned_weight_kg": 58,
+          "odds": 26.1,
+          "model_prob": 0.030252991325866535,
+          "popularity": 8,
+          "top3_prob": 0.11234705220506697
+        }
+      ],
+      "input_sha256": "43529656ccfb55c422fa12a2c5b5a68a2cac7891f010c961e7507f0a9bac7458",
+      "input_hash_definition": "UTF-8 compact JSON arrays in gate order: umaban, horse_name, assigned_weight_kg, jockey_name, odds, popularity (kg integral where exact)",
+      "provisional": true,
+      "ticket_plan": {
+        "locked_at": "2026-12-05T22:57:26Z",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              13
+            ],
+            "amount": 3000
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              5
+            ],
+            "amount": 2500
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              12
+            ],
+            "amount": 2000
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              13,
+              5
+            ],
+            "amount": 1500
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              12
+            ],
+            "amount": 1000
+          }
+        ]
+      },
+      "observed_at": "2026-12-05T22:57:26Z"
+    }
+  ]
+}

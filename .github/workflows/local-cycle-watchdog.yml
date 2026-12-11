@@ -1,0 +1,81 @@
+name: LOCAL paper watchdog
+on:
+  push:
+    branches: [friday-local-cycle-20261204]
+    paths: [.github/workflows/local-cycle-watchdog.yml]
+  schedule:
+    - cron: "25,55 1-14 * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: local-paper-watchdog
+  cancel-in-progress: false
+jobs:
+  dry-run:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/friday-local-cycle-20261204'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run fixture-only watchdog entry point
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/watchdog-fixture"
+          mkdir -p "$work"
+          printf '[]\n' > "$work/runs.json"
+          printf '{}\n' > "$work/heartbeat.json"
+          printf '[]\n' > "$work/issues.json"
+          python3 -m ml_pipeline.local_cycle.watchdog --runs "$work/runs.json" --heartbeat "$work/heartbeat.json" \
+            --issues "$work/issues.json" --now '2026-12-04T10:55:00+09:00' | tee "$work/result.json"
+          jq -e '.status == "missing_schedule" and .open_issue == true' "$work/result.json"
+  watch:
+    if: github.repository == 'RYOkeiba/keiba' && github.ref == 'refs/heads/main' && vars.LOCAL_PAPER_WRITE_ENABLED == 'yes' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect independent schedule and heartbeat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ISSUE_TITLE: "[自動] LOCAL paper cycle の定期実行またはハートビート未着"
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/local-paper-watchdog"
+          mkdir -p "$out"
+          gh run list --repo "$REPO" --workflow local-paper-cycle.yml --branch main --event schedule --limit 12 \
+            --json databaseId,event,headBranch,createdAt,status > "$out/runs.json"
+          if ! gh api "repos/$REPO/contents/monitor/public/local_cycle_heartbeat.json?ref=main" \
+            --jq '.content' 2>"$out/heartbeat.err" | base64 -d > "$out/heartbeat.json"; then
+            if grep -q 'HTTP 404' "$out/heartbeat.err"; then
+              printf '{}\n' > "$out/heartbeat.json"
+            else
+              cat "$out/heartbeat.err" >&2
+              exit 1
+            fi
+          fi
+          gh issue list --repo "$REPO" --state open --search "\"$ISSUE_TITLE\" in:title" --limit 50 \
+            --json title,state > "$out/issues.json"
+          python3 -m ml_pipeline.local_cycle.watchdog --runs "$out/runs.json" --heartbeat "$out/heartbeat.json" \
+            --issues "$out/issues.json" | tee "$out/decision.json"
+          if [ "$EVENT" = schedule ] && jq -e '.open_issue == true' "$out/decision.json" >/dev/null; then
+            # Re-check the exact title immediately before writing; concurrent runs are serialized.
+            existing=$(gh issue list --repo "$REPO" --state open --search "\"$ISSUE_TITLE\" in:title" --limit 50 \
+              --json title | jq --arg title "$ISSUE_TITLE" '[.[] | select(.title == $title)] | length')
+            if [ "$existing" = 0 ]; then
+              evidence=$(jq -r '"状態: " + .status + "\n対象スロット: " + .due_since' "$out/decision.json")
+              gh issue create --repo "$REPO" --title "$ISSUE_TITLE" \
+                --body "$(printf '%s\n検査実行: https://github.com/%s/actions/runs/%s\n仮想運用の記録欠落のみ。自動修正・実投票なし。' "$evidence" "$REPO" "$GITHUB_RUN_ID")"
+            fi
+          fi

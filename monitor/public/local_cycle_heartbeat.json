@@ -1,0 +1,5 @@
+{
+  "result": "seeded",
+  "note": "Initial heartbeat placeholder. Subsequent runs will overwrite via Contents API.",
+  "seeded_at": "2026-12-05T09:54:00+09:00"
+}

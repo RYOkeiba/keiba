@@ -2,6 +2,1405 @@
   "races": [
     {
       "stream_id": "LOCAL",
+      "race_id": "20261203-kasamatsu-8r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T14:03:00",
+      "basho": "笠松",
+      "race_number": 8,
+      "race_name": "Ｂ６組",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "クロイゼルング",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "コスモフルール",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "チュウワジョーダン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "カントゥータ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "リケアペンネ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "チュウワギフト",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "アメリータ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ナデシコザクラ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "メイショウイタマエ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "サイモンカーチス",
+          "mark": "○"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T13:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              10
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              4
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 8-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              8
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-8"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=23",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=23",
+        "finish": [
+          10,
+          7,
+          6
+        ],
+        "values": {}
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-8r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T14:10:00",
+      "basho": "園田",
+      "race_number": 8,
+      "race_name": "Ｃ１ ３歳以上",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "アサカラヴラヴ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ブルーダイヤシチー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "プエルトガレラ",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ムキズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ベラジオアブロード",
+          "mark": "★"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "タマモキャロル",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ミストルティン",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ピンクマーベル",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "アングラー",
+          "mark": "◎"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T13:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              9
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              9
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              9
+            ],
+            "amount": 2000,
+            "label": "ワイド 5-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              2
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-2"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              5
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-5"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=27",
+        "finish": [
+          2,
+          5,
+          3
+        ],
+        "values": {}
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-1r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T14:30:00",
+      "basho": "大井",
+      "race_number": 1,
+      "race_name": "３歳一 二",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ホーリーモミジ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "リッジライン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "マーゴットリック",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ラジャブルック",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ラヴィレット",
+          "mark": "○"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "コンプレックス",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "サラン",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "リアライズアリス",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ニシノナスタチウム",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ラヴィアンコール",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "エトワールブルー",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ホウショウリュウ",
+          "mark": "★"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T13:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              11
+            ],
+            "amount": 3000,
+            "label": "ワイド 6-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 9-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              13
+            ],
+            "amount": 2000,
+            "label": "ワイド 11-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              9
+            ],
+            "amount": 1500,
+            "label": "ワイド 6-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              13
+            ],
+            "amount": 1000,
+            "label": "ワイド 9-13"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=1&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=1&k_babaCode=20",
+        "finish": [
+          11,
+          4,
+          13
+        ],
+        "values": {
+          "wide:11-13": 6.1
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-kasamatsu-9r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T14:35:00",
+      "basho": "笠松",
+      "race_number": 9,
+      "race_name": "Ｂ５組",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ダブルブラック",
+          "mark": "★"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "エイシンジャンブル",
+          "mark": "○"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "グッドロマンス",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "マウンテンピオニー",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ハイエストランク",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "アルマヘクトール",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "マルカベント",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ツインレイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "カンナリリー",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "シャルメイビス",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "マーゴットメネス",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "カジカライズ",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T13:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              7
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              7
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              7
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 1500,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              3
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-3"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=23",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=23",
+        "finish": [
+          7,
+          5,
+          3
+        ],
+        "values": {
+          "wide:3-7": 2.5
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-9r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T14:45:00",
+      "basho": "園田",
+      "race_number": 9,
+      "race_name": "２歳特別一２歳一",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "モーモーインパクト",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "スマートウェイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "モーモーシャイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ハルディナ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "コパノジャマイカ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "スマイルトークン",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "エイシンズームイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ヒナデコルテ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ラゲルサ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "シェナグレース",
+          "mark": "▲"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T13:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              10
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 5-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 8-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=27",
+        "finish": [
+          5,
+          1,
+          10
+        ],
+        "values": {
+          "wide:1-5": 1.9,
+          "wide:1-10": 11.5,
+          "wide:5-10": 4.1
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-10r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T15:30:00",
+      "basho": "園田",
+      "race_number": 10,
+      "race_name": "ポインセチア賞Ｃ２ ３歳以上",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "スマルト",
+          "mark": "○"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "イレブンアップ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "シャークリュウセイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "シーシェル",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "アレナトーレ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "マインドユアリズム",
+          "mark": "★"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "リザレクティア",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "リネアベルタ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "オーバーランダー",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "タプチャン",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ヨシノアヴァンセ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "スーパーアスラーダ",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              10
+            ],
+            "amount": 2500,
+            "label": "ワイド 8-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              8
+            ],
+            "amount": 2000,
+            "label": "ワイド 6-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 6-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=10&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=10&k_babaCode=27",
+        "finish": [
+          3,
+          8,
+          4
+        ],
+        "values": {}
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-3r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T15:35:00",
+      "basho": "大井",
+      "race_number": 3,
+      "race_name": "２歳新馬",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "レッドシフト",
+          "mark": "○"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "サンダージャポン",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "アルモニー",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "プレストレオ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ザローズ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ジプソフィリア",
+          "mark": "★"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "シコツコブルー",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "タイセツブゴールド",
+          "mark": "▲"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              8
+            ],
+            "amount": 2500,
+            "label": "ワイド 5-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              6
+            ],
+            "amount": 2000,
+            "label": "ワイド 5-6"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              8
+            ],
+            "amount": 1000,
+            "label": "ワイド 6-8"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=3&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=3&k_babaCode=20",
+        "finish": [
+          5,
+          1,
+          3
+        ],
+        "values": {
+          "wide:1-5": 1.9
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-kasamatsu-11r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T15:45:00",
+      "basho": "笠松",
+      "race_number": 11,
+      "race_name": "養老温泉特別２歳１",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "カンヒザクラ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ベアケイ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ティルマン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ナインシンフォニー",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "テーオーベリー",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "オンベイト",
+          "mark": "○"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "エムティルージュ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "キックアウト",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              6
+            ],
+            "amount": 3000,
+            "label": "ワイド 5-6"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              5
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              6
+            ],
+            "amount": 1500,
+            "label": "ワイド 2-6"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              2
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-2"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=23",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=23",
+        "finish": [
+          5,
+          2,
+          6
+        ],
+        "values": {
+          "wide:2-5": 3.1,
+          "wide:2-6": 3.4,
+          "wide:5-6": 1.1
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-11r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:00:00",
+      "basho": "園田",
+      "race_number": 11,
+      "race_name": "師走特別Ｂ１ ３歳以上",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "タンバブショウ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "アンブロジアーナ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "クレスコユウシャ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ケンジーフェイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "アシャカデュメ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "トリニティノット",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "カッパギ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "エコロヴァイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "スコーピオンイメル",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ニシノヴィヴィ",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ショートストップ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "デイドリームビーチ",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              7
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              3
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              7
+            ],
+            "amount": 1500,
+            "label": "ワイド 2-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              7
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-7"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=27",
+        "finish": [
+          3,
+          5,
+          9
+        ],
+        "values": {}
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-4r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:07:00",
+      "basho": "大井",
+      "race_number": 4,
+      "race_name": "２歳新馬",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ジャスミンフルール",
+          "mark": "○"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "パッショングレース",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "カズノタカトラ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ブランシュガルド",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "デンショウバローズ",
+          "mark": "▲"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              2
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-2"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 2000,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              5
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              5
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-5"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=4&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=4&k_babaCode=20",
+        "finish": [
+          2,
+          1,
+          4
+        ],
+        "values": {
+          "wide:1-2": 1.3
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-kasamatsu-12r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:15:00",
+      "basho": "笠松",
+      "race_number": 12,
+      "race_name": "下呂温泉特別Ｃ１－１",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "テーオーライラ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ミスエベレスト",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "アーリドラータ",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "リノルアナ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "バジガクチャモ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "リアルケンチャン",
+          "mark": "★"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ヒャクレツケン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "エルモサカスターノ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ミラヴェリタ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ガラード",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "アスタウイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "アンヘリート",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T15:14:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              7,
+              9
+            ],
+            "amount": 3000,
+            "label": "ワイド 7-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              7,
+              8
+            ],
+            "amount": 2500,
+            "label": "ワイド 7-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              7
+            ],
+            "amount": 2000,
+            "label": "ワイド 6-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              9
+            ],
+            "amount": 1500,
+            "label": "ワイド 8-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              8
+            ],
+            "amount": 1000,
+            "label": "ワイド 6-8"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=23",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=23",
+        "finish": [
+          7,
+          6,
+          5
+        ],
+        "values": {
+          "wide:6-7": 2.5
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "39e6536e2c6a46572f6ba8111a448fa48e3bd2d2",
+        "recorded_at": "2026-12-03T16:11:33+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
       "race_id": "20261203-ohi-11r",
       "race_date": "2026-12-03",
       "post_time": "2026-12-03T20:10+09:00",
@@ -15,59 +1414,3005 @@
       "entries": [
         {
           "umaban": "1",
-          "name": "キョウエイアカギ"
+          "name": "キョウエイアカギ",
+          "mark": ""
         },
         {
           "umaban": "2",
-          "name": "シガ"
+          "name": "シガ",
+          "mark": ""
         },
         {
           "umaban": "3",
-          "name": "ブエンディア"
+          "name": "ブエンディア",
+          "mark": ""
         },
         {
           "umaban": "4",
-          "name": "ゴールドシュミット"
+          "name": "ゴールドシュミット",
+          "mark": ""
         },
         {
           "umaban": "5",
-          "name": "オーシンソラ"
+          "name": "オーシンソラ",
+          "mark": "★"
         },
         {
           "umaban": "6",
-          "name": "サザングルーヴ"
+          "name": "サザングルーヴ",
+          "mark": ""
         },
         {
           "umaban": "7",
-          "name": "キングビー"
+          "name": "キングビー",
+          "mark": "▲"
         },
         {
           "umaban": "8",
-          "name": "コパノシチリア"
+          "name": "コパノシチリア",
+          "mark": ""
         },
         {
           "umaban": "9",
-          "name": "アクチュエル"
+          "name": "アクチュエル",
+          "mark": "○"
         },
         {
           "umaban": "10",
-          "name": "プレストジュピター"
+          "name": "プレストジュピター",
+          "mark": ""
         },
         {
           "umaban": "11",
-          "name": "マッドシークレット"
+          "name": "マッドシークレット",
+          "mark": "◎"
         },
         {
           "umaban": "12",
-          "name": "トウヤレイク"
+          "name": "トウヤレイク",
+          "mark": ""
         },
         {
           "umaban": "13",
-          "name": "ラッキーカラー"
+          "name": "ラッキーカラー",
+          "mark": ""
         }
       ],
       "provisional": true,
-      "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）。印と買い目は19:35のロックで記録される。"
+      "notes": "経路検証の暫定ロック（市場順位ベース、モデル予想ではない）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T19:35:43+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              9
+            ],
+            "amount": 3000,
+            "label": "ワイド 11-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              7
+            ],
+            "amount": 2500,
+            "label": "ワイド 11-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              5
+            ],
+            "amount": 2000,
+            "label": "ワイド 11-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              7
+            ],
+            "amount": 1500,
+            "label": "ワイド 9-7"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              7,
+              5
+            ],
+            "amount": 1000,
+            "label": "ワイド 7-5"
+          }
+        ]
+      },
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=11&k_babaCode=20",
+        "finish": [
+          9,
+          7,
+          4
+        ],
+        "values": {
+          "wide:7-9": 3.3
+        }
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-sonoda-12r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:30:00",
+      "basho": "園田",
+      "race_number": 12,
+      "race_name": "カンツバキ賞Ｃ１ ３歳以上特別",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "リオンセーラス",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ジーティーマジカル",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "テイケイウル",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "グディカンワル",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "クリノチャンプ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ドゥラルーナ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ワンボイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "レイナボニータ",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ストリートクイーン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "サマーパーク",
+          "mark": "★"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "シークレットロゴ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "マーゴットクリュグ",
+          "mark": "○"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T16:15:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              12
+            ],
+            "amount": 3000,
+            "label": "ワイド 9-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              9
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              10
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              12
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=27",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=12&k_babaCode=27",
+        "finish": [
+          9,
+          10,
+          1
+        ],
+        "values": {
+          "wide:9-10": 4
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4a7c6d1c49f95e92408718cd3c6fd357c7f97103",
+        "recorded_at": "2026-12-03T16:17:17+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-5r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T16:40:00",
+      "basho": "大井",
+      "race_number": 5,
+      "race_name": "２歳二 三",
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ルヴァンペルデュ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ユウユウベンチャー",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ミヤコノセイホク",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "チミモウリョウ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ハリヤード",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "アルレーヴ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ウズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "チャトラン",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ナンデデルマ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "トーケンリッキー",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ポッドマデラ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "トニーブライアン",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ディアウェンディ",
+          "mark": ""
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T16:17:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              4
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              9
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              11
+            ],
+            "amount": 1500,
+            "label": "ワイド 4-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 9-11"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=5&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=5&k_babaCode=20",
+        "finish": [
+          1,
+          9,
+          4
+        ],
+        "values": {
+          "wide:1-4": 1.3,
+          "wide:1-9": 2.3
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "87c8f88c887c06e3b198a92a4a02b4c4e71b3420",
+        "recorded_at": "2026-12-03T16:19:35+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-6r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T17:12:00",
+      "basho": "大井",
+      "race_number": 6,
+      "race_name": "２歳二 三",
+      "entries": [
+        {
+          "horse_number": 2,
+          "horse_name": "ナナラ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ラインホープ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "セラビーンズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "フリートブラック",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "アイローサ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "バイナリーパルサー",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "クレイファントム",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "イイデトワイライト",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ベイビーノンチャン",
+          "mark": "★"
+        }
+      ],
+      "ticket_plan": {
+        "locked_at": "2026-12-03T16:19:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              5
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              10
+            ],
+            "amount": 2000,
+            "label": "ワイド 5-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 1500,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-10"
+          }
+        ]
+      },
+      "provisional": true,
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=6&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=6&k_babaCode=20",
+        "finish": [
+          2,
+          3,
+          5
+        ],
+        "values": {
+          "wide:2-3": 1.7,
+          "wide:2-5": 1.7,
+          "wide:3-5": 1.6
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "b92aa591ea3f654211f9b7a28d977abb19b1fabc",
+        "recorded_at": "2026-12-03T16:37:35+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-8r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T18:20:00+09:00",
+      "basho": "大井",
+      "race_number": 8,
+      "race_name": "プース・カフェ賞Ｃ２六 七 八",
+      "surface": "ダート",
+      "distance_m": 1400,
+      "head_count": 14,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ディサイドオンミー",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "オオサキサンダー",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "タツノウォリアー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "キューティーハード",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ジュアルエリモ",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ケンブリッジグレイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "テンユウ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "レンソイス",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "バルトロ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "レモンアイカー",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "フジパールマン",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "ヴァルディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ノブレスジャン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "シューゼウス",
+          "mark": ""
+        }
+      ],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T17:41:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              13
+            ],
+            "amount": 3000,
+            "label": "ワイド 3-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              10,
+              13
+            ],
+            "amount": 2500,
+            "label": "ワイド 10-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              13
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              10
+            ],
+            "amount": 1000,
+            "label": "ワイド 9-10"
+          }
+        ]
+      },
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=8&k_babaCode=20",
+        "finish": [
+          13,
+          3,
+          9
+        ],
+        "values": {
+          "wide:3-13": 1.3,
+          "wide:9-13": 2.4
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "9e994d8a362a67616d2b2bc0ad80cfb2cca2d0f9",
+        "recorded_at": "2026-12-03T17:43:45+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-9r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T18:55:00+09:00",
+      "basho": "大井",
+      "race_number": 9,
+      "race_name": "Ｃ２六 七 八",
+      "surface": "ダート",
+      "distance_m": 1200,
+      "head_count": 14,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "カガヤキスバル",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "マヒロ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "オテモヤン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "タイセイディエティ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ゴルトフラッシュ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "シルエットライド",
+          "mark": "★"
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "サブノマカナ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ジャスミン",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ワイドポティロン",
+          "mark": "○"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ショーンバローズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "エレパイオ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "ロジスカヤ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ショウサンレックス",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "ザレインソング",
+          "mark": ""
+        }
+      ],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T17:44:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              13
+            ],
+            "amount": 3000,
+            "label": "ワイド 9-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              13
+            ],
+            "amount": 2500,
+            "label": "ワイド 5-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              6,
+              13
+            ],
+            "amount": 2000,
+            "label": "ワイド 6-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              9
+            ],
+            "amount": 1500,
+            "label": "ワイド 5-9"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              6
+            ],
+            "amount": 1000,
+            "label": "ワイド 5-6"
+          }
+        ]
+      },
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=9&k_babaCode=20",
+        "finish": [
+          8,
+          6,
+          13
+        ],
+        "values": {
+          "wide:6-13": 3.2
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4ec05e9ccbeca0dbd77f77bd1cc41746caa7d382",
+        "recorded_at": "2026-12-03T17:44:31+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-10r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T19:30:00+09:00",
+      "basho": "大井",
+      "race_number": 10,
+      "race_name": "シトリン特別Ｃ１選抜牝馬",
+      "surface": "ダート",
+      "distance_m": 1400,
+      "head_count": 13,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "エリザベートバディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ハボタン",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "カナホゲラ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ピオニー",
+          "mark": "★"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "シュガーバイン",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "トップエアデール",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "フェスティヴハート",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "リオンプライム",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ジャストリアン",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "バイアホーン",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "カツノトキメキ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "ベルオーシャン",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ジュネスヒマリ",
+          "mark": ""
+        }
+      ],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-03T18:41:00+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 3-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 5-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              5
+            ],
+            "amount": 2000,
+            "label": "ワイド 4-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              11
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-11"
+          }
+        ]
+      },
+      "final_status": "確定",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=10&k_babaCode=20",
+      "result_version": 1,
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F03&k_raceNo=10&k_babaCode=20",
+        "finish": [
+          5,
+          11,
+          8
+        ],
+        "values": {
+          "wide:5-11": 2.8
+        }
+      },
+      "lock_verification": "verified",
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "150b79158828cf9d930b32e84190fb0423790b43",
+        "recorded_at": "2026-12-03T19:00:09+09:00"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261203-ohi-12r",
+      "race_date": "2026-12-03",
+      "post_time": "2026-12-03T20:50:00+09:00",
+      "basho": "大井",
+      "race_number": 12,
+      "race_name": "ゼームス坂賞Ｂ３二選抜特別",
+      "surface": "ダート",
+      "distance_m": 1650,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_babaCode=20&k_raceDate=2026%2F12%2F03&k_raceNo=12",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-1r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T14:30:00+09:00",
+      "basho": "大井",
+      "race_number": 1,
+      "race_name": "しながわデー開催賞Ｃ２二",
+      "distance_m": 1000,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-2r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:02:00+09:00",
+      "basho": "大井",
+      "race_number": 2,
+      "race_name": "ＳＤＧｓ未来都市しながわ賞Ｃ２三 四 五",
+      "distance_m": 1600,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-3r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:35:00+09:00",
+      "basho": "大井",
+      "race_number": 3,
+      "race_name": "２歳新馬",
+      "distance_m": 1400,
+      "head_count": 7,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-4r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T16:07:00+09:00",
+      "basho": "大井",
+      "race_number": 4,
+      "race_name": "２歳新馬",
+      "distance_m": 1200,
+      "head_count": 7,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-5r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T16:40:00+09:00",
+      "basho": "大井",
+      "race_number": 5,
+      "race_name": "しながわ防災区民憲章賞Ｃ２三 四 五",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-6r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T17:12:00+09:00",
+      "basho": "大井",
+      "race_number": 6,
+      "race_name": "しながわ水族館３５周年記念賞Ｃ２三 四 五",
+      "distance_m": 1200,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-7r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T17:45:00+09:00",
+      "basho": "大井",
+      "race_number": 7,
+      "race_name": "Ｊ指 はくたか特別２歳一選抜",
+      "distance_m": 1800,
+      "head_count": 6,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "アイビーフレイア",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ワイドヴァリエンテ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "オレンジルシファー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "イノセントワールド",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "モンタナマジック",
+          "mark": "★"
+        }
+      ],
+      "provisional": false,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:22:26+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              3
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-3"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              4
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              6
+            ],
+            "amount": 2000,
+            "label": "ワイド 2-6"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              4
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              6
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-6"
+          }
+        ]
+      },
+      "lock_verification": "verified",
+      "paper_lock_audit": {
+        "version": "local-market-rank-plan-f-v1",
+        "cutoff": "2026-12-04T17:30:00+09:00",
+        "captured_at": "2026-12-04T17:22:26+09:00",
+        "inputs": {
+          "date": "2026-12-04",
+          "track": "大井",
+          "race_number": 7,
+          "post_time": "2026-12-04T17:45:00+09:00",
+          "market_time": "2026-12-04T17:12:00+09:00",
+          "odds_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_OddsTan?k_babaCode=20&k_raceDate=2026%2F12%2F04&k_raceNo=7",
+          "entry_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_DebaTable?k_babaCode=20&k_raceDate=2026%2F12%2F04&k_raceNo=7",
+          "changes_source": "https://sp.keiba.go.jp/KeibaWebSP/TodayRaceInfo/S_HenkouInfo?k_babaCode=20&k_raceDate=2026%2F12%2F04",
+          "official": [
+            {
+              "horse_number": 1,
+              "horse_name": "アイビーフレイア",
+              "odds": 12.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 2,
+              "horse_name": "ワイドヴァリエンテ",
+              "odds": 1.1,
+              "cancelled": false
+            },
+            {
+              "horse_number": 3,
+              "horse_name": "オレンジルシファー",
+              "odds": 8.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 4,
+              "horse_name": "イノセントワールド",
+              "odds": 9.3,
+              "cancelled": false
+            },
+            {
+              "horse_number": 5,
+              "horse_name": "タリスマックス",
+              "odds": null,
+              "cancelled": true
+            },
+            {
+              "horse_number": 6,
+              "horse_name": "モンタナマジック",
+              "odds": 9.7,
+              "cancelled": false
+            }
+          ]
+        },
+        "input_sha256": "206419beef22d6fa78a638baf23ff6d43c549693fb9b6e78fefa28013fc88efe",
+        "plan_sha256": "01b433b9434843caca9ce7d671aab2124b42d02858ce486ecb6626778a617d19",
+        "hash_serialization": "UTF-8 compact JSON, insertion order"
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "4ee8289955635e3f26856e9e90ef67677b662068",
+        "recorded_at": "2026-12-04T08:22:27Z"
+      },
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=7&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=7&k_babaCode=20",
+        "finish": [
+          2,
+          6,
+          1
+        ],
+        "values": {
+          "wide:2-6": 2.9,
+          "wide:1-2": 1,
+          "wide:1-6": 6.1
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-8r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T18:20:00+09:00",
+      "basho": "大井",
+      "race_number": 8,
+      "race_name": "子どもの未来応援賞Ｃ１二 三 四",
+      "distance_m": 1600,
+      "head_count": 10,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "クアッズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "アズライトアスール",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ヴァンビー",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "シンエンドーツダ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "スカイイズユアーズ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "マイネルイージス",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ユウユウスターリー",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "アクアジェット",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "フクオトコ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "アフロライデル",
+          "mark": ""
+        }
+      ],
+      "provisional": false,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:32:39+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              5
+            ],
+            "amount": 3000,
+            "label": "ワイド 2-5"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              8
+            ],
+            "amount": 2500,
+            "label": "ワイド 2-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              4
+            ],
+            "amount": 2000,
+            "label": "ワイド 2-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              5,
+              8
+            ],
+            "amount": 1500,
+            "label": "ワイド 5-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              8
+            ],
+            "amount": 1000,
+            "label": "ワイド 4-8"
+          }
+        ]
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "b141a83b7f4e26378f802e1ecdeca0a0be40e572",
+        "recorded_at": "2026-12-04T08:32:53Z"
+      },
+      "lock_verification": "verified",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=8&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=8&k_babaCode=20",
+        "finish": [
+          2,
+          1,
+          8
+        ],
+        "values": {
+          "wide:1-2": 7.4,
+          "wide:2-8": 2.6,
+          "wide:1-8": 16.7
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-9r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T18:55:00+09:00",
+      "basho": "大井",
+      "race_number": 9,
+      "race_name": "しあわせ多彩区賞Ｃ１二 三 四",
+      "distance_m": 1400,
+      "head_count": 11,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ノベンバーステップ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ミライヘノヒーロー",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "サマニデンカ",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ガーベラフレイバー",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "カヴァス",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "エスピエグル",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ティーズリンク",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ディアシンバ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ユウトザアシゲ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "ミノコクシュタルク",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ファーストフォルテ",
+          "mark": "★"
+        }
+      ],
+      "provisional": false,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:33:16+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              8
+            ],
+            "amount": 3000,
+            "label": "ワイド 4-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              4
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-4"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              4,
+              11
+            ],
+            "amount": 2000,
+            "label": "ワイド 4-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              8
+            ],
+            "amount": 1500,
+            "label": "ワイド 1-8"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 1-11"
+          }
+        ]
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "9b5e0ba3c6594ca8a969787066a8e3ceb11cb1fb",
+        "recorded_at": "2026-12-04T08:54:04Z"
+      },
+      "lock_verification": "verified",
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=9&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=9&k_babaCode=20",
+        "finish": [
+          4,
+          8,
+          11
+        ],
+        "values": {
+          "wide:4-8": 1.8,
+          "wide:4-11": 2.5,
+          "wide:8-11": 3.5
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T20:58:03.946054+09:00",
+        "official_refund_html_sha256": "f83ec990be05c4e6f66175e2a4ece4e8e74822999ea4332672eeb8139f54bc9f"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-10r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T19:30:00+09:00",
+      "basho": "大井",
+      "race_number": 10,
+      "race_name": "しながわ魅力発掘賞Ｃ１二 三 四選抜特別",
+      "distance_m": 1200,
+      "head_count": 16,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ジュエルハウス",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "インペリオ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ボナーテソーロ",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "スタールビーピアス",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "アンモニャイト",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "エイシンネクタル",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ヤンノカステップ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "シュルーズベリー",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ビーンスモークモカ",
+          "mark": "★"
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "トップレジェンド",
+          "mark": "○"
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "ピコピンク",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "マドモアゼルレンヌ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "ヤマノウォーリア",
+          "mark": ""
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "ドピエッタ",
+          "mark": ""
+        },
+        {
+          "horse_number": 15,
+          "horse_name": "アートフォーム",
+          "mark": ""
+        },
+        {
+          "horse_number": 16,
+          "horse_name": "グラスコメット",
+          "mark": ""
+        }
+      ],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:54:33+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              10,
+              11
+            ],
+            "amount": 3000,
+            "label": "ワイド 10-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              11
+            ],
+            "amount": 2500,
+            "label": "ワイド 3-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              9,
+              11
+            ],
+            "amount": 2000,
+            "label": "ワイド 9-11"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              10
+            ],
+            "amount": 1500,
+            "label": "ワイド 3-10"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              3,
+              9
+            ],
+            "amount": 1000,
+            "label": "ワイド 3-9"
+          }
+        ]
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-11r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T20:10:00+09:00",
+      "basho": "大井",
+      "race_number": 11,
+      "race_name": "スマイルシティ・品川賞Ｂ３四選抜特別",
+      "distance_m": 1200,
+      "head_count": 14,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ルガルバンダ",
+          "mark": "◎"
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ヘイシリン",
+          "mark": "★"
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "コパノトーマス",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "コスモブライヤー",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ワールドエンパイア",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ジャスミンツー",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "リック",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "モンゲーキララ",
+          "mark": ""
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "ドライブミーホーム",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "アトモスフィア",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "フェスティヴルディ",
+          "mark": ""
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "スナイプフレイバー",
+          "mark": "○"
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "カセノタイガー",
+          "mark": ""
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "シャンデリアソング",
+          "mark": "▲"
+        }
+      ],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "経路検証ベースライン（モデル未実装）",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T17:55:22+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              12
+            ],
+            "amount": 3000,
+            "label": "ワイド 1-12"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              14
+            ],
+            "amount": 2500,
+            "label": "ワイド 1-14"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              1,
+              2
+            ],
+            "amount": 2000,
+            "label": "ワイド 1-2"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              12,
+              14
+            ],
+            "amount": 1500,
+            "label": "ワイド 12-14"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              2,
+              14
+            ],
+            "amount": 1000,
+            "label": "ワイド 2-14"
+          }
+        ]
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-ohi-12r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T20:50:00+09:00",
+      "basho": "大井",
+      "race_number": 12,
+      "race_name": "しながわウェルビーイング賞Ｂ３三選抜特別",
+      "distance_m": 1400,
+      "head_count": 15,
+      "entries": [
+        {
+          "horse_number": 1,
+          "horse_name": "ペルセイズ",
+          "mark": ""
+        },
+        {
+          "horse_number": 2,
+          "horse_name": "ドレインザスワンプ",
+          "mark": ""
+        },
+        {
+          "horse_number": 3,
+          "horse_name": "ジーティートレイン",
+          "mark": ""
+        },
+        {
+          "horse_number": 4,
+          "horse_name": "ラインフォルテ",
+          "mark": ""
+        },
+        {
+          "horse_number": 5,
+          "horse_name": "ティアード",
+          "mark": ""
+        },
+        {
+          "horse_number": 6,
+          "horse_name": "ヘニングセン",
+          "mark": ""
+        },
+        {
+          "horse_number": 7,
+          "horse_name": "ヨゾラノムコウニ",
+          "mark": ""
+        },
+        {
+          "horse_number": 8,
+          "horse_name": "ポアゾンノアール",
+          "mark": "★"
+        },
+        {
+          "horse_number": 9,
+          "horse_name": "アルティメットサガ",
+          "mark": ""
+        },
+        {
+          "horse_number": 10,
+          "horse_name": "コーゲンシルバー",
+          "mark": ""
+        },
+        {
+          "horse_number": 11,
+          "horse_name": "サヨノホーチュラス",
+          "mark": "▲"
+        },
+        {
+          "horse_number": 12,
+          "horse_name": "レジェンドウェイ",
+          "mark": ""
+        },
+        {
+          "horse_number": 13,
+          "horse_name": "リコーヒューズ",
+          "mark": "○"
+        },
+        {
+          "horse_number": 14,
+          "horse_name": "ウインアイリーン",
+          "mark": ""
+        },
+        {
+          "horse_number": 15,
+          "horse_name": "ミクニサンシャイン",
+          "mark": "◎"
+        }
+      ],
+      "provisional": false,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+      "notes": "市場順位ベースライン／経路検証用（モデル未実装・紙上運用のみ）。API着地時刻の照合前。",
+      "ticket_plan": {
+        "locked_at": "2026-12-04T20:28:54+09:00",
+        "tickets": [
+          {
+            "type": "wide",
+            "numbers": [
+              13,
+              15
+            ],
+            "amount": 3000,
+            "label": "ワイド 13-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              15
+            ],
+            "amount": 2500,
+            "label": "ワイド 11-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              15
+            ],
+            "amount": 2000,
+            "label": "ワイド 8-15"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              11,
+              13
+            ],
+            "amount": 1500,
+            "label": "ワイド 11-13"
+          },
+          {
+            "type": "wide",
+            "numbers": [
+              8,
+              11
+            ],
+            "amount": 1000,
+            "label": "ワイド 8-11"
+          }
+        ]
+      },
+      "lock_verification": "verified",
+      "paper_lock_audit": {
+        "version": "local-market-rank-history-plan-f-v1",
+        "cutoff": "2026-12-04T20:35:00+09:00",
+        "captured_at": "2026-12-04T20:28:54+09:00",
+        "inputs": {
+          "date": "2026-12-04",
+          "track": "大井",
+          "race_number": 12,
+          "post_time": "2026-12-04T20:50:00+09:00",
+          "market_time": "2026-12-04T20:28:00+09:00",
+          "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+          "entry_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/DebaTable?k_raceDate=2026%2F12%2F04&k_babaCode=20&k_raceNo=12",
+          "odds_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/OddsTanFuku?k_raceDate=2026%2F12%2F04&k_babaCode=20&k_raceNo=12",
+          "official_decoded_html_sha256": [
+            "41168b09d8559562af5c8daa8f5555b059ef8a7ea5ecf82a5990886b8c8c8391",
+            "183a8c127724db8776c6a4324c2d6bc85cf0e36f41afaeb196f19f3b0edd2c91",
+            "d6fa1403fc14576f11f361d63d0f0219a5b2af3696201bae296cedd90fc7bce0"
+          ],
+          "official_read_at": "2026-12-04T20:28:50.950272+09:00",
+          "official": [
+            {
+              "horse_number": 1,
+              "horse_name": "ペルセイズ",
+              "odds": 19.2,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "19.2"
+            },
+            {
+              "horse_number": 2,
+              "horse_name": "ドレインザスワンプ",
+              "odds": 42,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "42.0"
+            },
+            {
+              "horse_number": 3,
+              "horse_name": "ジーティートレイン",
+              "odds": 21.1,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "21.1"
+            },
+            {
+              "horse_number": 4,
+              "horse_name": "ラインフォルテ",
+              "odds": 90.3,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "90.3"
+            },
+            {
+              "horse_number": 5,
+              "horse_name": "ティアード",
+              "odds": 210.1,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "210.1"
+            },
+            {
+              "horse_number": 6,
+              "horse_name": "ヘニングセン",
+              "odds": 59.3,
+              "cancelled": false,
+              "last5_top3": 3,
+              "official_win_odds": "59.3"
+            },
+            {
+              "horse_number": 7,
+              "horse_name": "ヨゾラノムコウニ",
+              "odds": 112.2,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "112.2"
+            },
+            {
+              "horse_number": 8,
+              "horse_name": "ポアゾンノアール",
+              "odds": 38.1,
+              "cancelled": false,
+              "last5_top3": 5,
+              "official_win_odds": "38.1"
+            },
+            {
+              "horse_number": 9,
+              "horse_name": "アルティメットサガ",
+              "odds": 68.3,
+              "cancelled": false,
+              "last5_top3": 0,
+              "official_win_odds": "68.3"
+            },
+            {
+              "horse_number": 10,
+              "horse_name": "コーゲンシルバー",
+              "odds": 145.7,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "145.7"
+            },
+            {
+              "horse_number": 11,
+              "horse_name": "サヨノホーチュラス",
+              "odds": 7.7,
+              "cancelled": false,
+              "last5_top3": 4,
+              "official_win_odds": "7.7"
+            },
+            {
+              "horse_number": 12,
+              "horse_name": "レジェンドウェイ",
+              "odds": 58.2,
+              "cancelled": false,
+              "last5_top3": 1,
+              "official_win_odds": "58.2"
+            },
+            {
+              "horse_number": 13,
+              "horse_name": "リコーヒューズ",
+              "odds": 2.8,
+              "cancelled": false,
+              "last5_top3": 4,
+              "official_win_odds": "2.8"
+            },
+            {
+              "horse_number": 14,
+              "horse_name": "ウインアイリーン",
+              "odds": 39.3,
+              "cancelled": false,
+              "last5_top3": 2,
+              "official_win_odds": "39.3"
+            },
+            {
+              "horse_number": 15,
+              "horse_name": "ミクニサンシャイン",
+              "odds": 1.9,
+              "cancelled": false,
+              "last5_top3": 5,
+              "official_win_odds": "1.9"
+            }
+          ]
+        },
+        "input_sha256": "b0f9c9f00d09d14372f9834b38e523e6edac26d61ddda1912eb736b114dc8a0c",
+        "plan_sha256": "0ef856052a7791000193c2b11e4289048fe6383f00640221e34f8d032e08bc02",
+        "hash_serialization": "UTF-8 compact JSON, insertion order"
+      },
+      "lock_receipt": {
+        "source": "github_api_commit",
+        "commit": "17cf8cfe59b857d241b5cdc9d886261405da4271",
+        "recorded_at": "2026-12-04T11:28:55Z"
+      },
+      "official_result_id": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=12&k_babaCode=20",
+      "result_version": 1,
+      "final_status": "確定",
+      "final_ticket_odds": {
+        "source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceMarkTable?k_raceDate=2026%2F12%2F04&k_raceNo=12&k_babaCode=20",
+        "finish": [
+          3,
+          15,
+          13
+        ],
+        "values": {
+          "wide:3-15": 5.2,
+          "wide:3-13": 5.7,
+          "wide:13-15": 1.5
+        }
+      },
+      "paper_result_audit": {
+        "official_refund_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RefundMoneyList?k_raceDate=2026%2F12%2F04&k_babaCode=20",
+        "read_at": "2026-12-04T21:42:05.886906+09:00",
+        "official_refund_html_sha256": "6704072b6b5bcd8c34bf0d0cea266ec3a26d70433536203b1a128719c7fead27"
+      }
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-1r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T10:30:00+09:00",
+      "basho": "笠松",
+      "race_number": 1,
+      "race_name": "Ｃ１１組",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-2r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T11:00:00+09:00",
+      "basho": "笠松",
+      "race_number": 2,
+      "race_name": "Ｃ１０組",
+      "distance_m": 1580,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-3r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T11:30:00+09:00",
+      "basho": "笠松",
+      "race_number": 3,
+      "race_name": "秋ちゃん１歳おめでとう記念Ｃ９",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-4r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T12:00:00+09:00",
+      "basho": "笠松",
+      "race_number": 4,
+      "race_name": "夢見ルビィ配信一周年記念Ｃ８",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-5r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T12:30:00+09:00",
+      "basho": "笠松",
+      "race_number": 5,
+      "race_name": "師走特別Ａ３",
+      "distance_m": 1400,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-6r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T13:00:00+09:00",
+      "basho": "笠松",
+      "race_number": 6,
+      "race_name": "笠松けいば重賞開催日は笠ちゅーぶ！Ｃ７",
+      "distance_m": 1580,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-7r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T13:30:00+09:00",
+      "basho": "笠松",
+      "race_number": 7,
+      "race_name": "よし金太郎！午年記念Ｃ６",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-8r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T14:00:00+09:00",
+      "basho": "笠松",
+      "race_number": 8,
+      "race_name": "ゆき子と良子のパッパカ杯Ｃ５",
+      "distance_m": 1400,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-9r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T14:35:00+09:00",
+      "basho": "笠松",
+      "race_number": 9,
+      "race_name": "Ｃ４組",
+      "distance_m": 1580,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-10r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:10:00+09:00",
+      "basho": "笠松",
+      "race_number": 10,
+      "race_name": "湯の華特別Ａ２",
+      "distance_m": 1580,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-11r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:45:00+09:00",
+      "basho": "笠松",
+      "race_number": 11,
+      "race_name": "レジェンドハンター記念３歳以上・オープン",
+      "distance_m": 1900,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-kasamatsu-12r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T16:20:00+09:00",
+      "basho": "笠松",
+      "race_number": 12,
+      "race_name": "Ｃ級サバイバル選抜",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=23",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-1r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T10:40:00+09:00",
+      "basho": "園田",
+      "race_number": 1,
+      "race_name": "Ｃ３二３歳以上",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-2r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T11:10:00+09:00",
+      "basho": "園田",
+      "race_number": 2,
+      "race_name": "ＮｅｗＢｅｇｉｎｎｉｎｇ ２歳初出走",
+      "distance_m": 820,
+      "head_count": 5,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-3r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T11:40:00+09:00",
+      "basho": "園田",
+      "race_number": 3,
+      "race_name": "２歳未勝利",
+      "distance_m": 1400,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-4r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T12:10:00+09:00",
+      "basho": "園田",
+      "race_number": 4,
+      "race_name": "ハマル賞Ｃ３一３歳以上",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-5r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T12:40:00+09:00",
+      "basho": "園田",
+      "race_number": 5,
+      "race_name": "アルファ賞Ｃ３ ３歳以上",
+      "distance_m": 1230,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-6r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T13:10:00+09:00",
+      "basho": "園田",
+      "race_number": 6,
+      "race_name": "Ｃ２ ３歳以上",
+      "distance_m": 820,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-7r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T13:40:00+09:00",
+      "basho": "園田",
+      "race_number": 7,
+      "race_name": "Ｃ２二３歳以上",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-8r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T14:10:00+09:00",
+      "basho": "園田",
+      "race_number": 8,
+      "race_name": "Ｃ２一３歳以上",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-9r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T14:45:00+09:00",
+      "basho": "園田",
+      "race_number": 9,
+      "race_name": "Ｃ１ ３歳以上特別",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-10r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:20:00+09:00",
+      "basho": "園田",
+      "race_number": 10,
+      "race_name": "Ｃ１ ３歳以上特別",
+      "distance_m": 1700,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-11r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T15:55:00+09:00",
+      "basho": "園田",
+      "race_number": 11,
+      "race_name": "香美町ふるさと納税特別Ａ２Ｂ１ ３歳以上",
+      "distance_m": 1230,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261204-sonoda-12r",
+      "race_date": "2026-12-04",
+      "post_time": "2026-12-04T16:30:00+09:00",
+      "basho": "園田",
+      "race_number": 12,
+      "race_name": "Ｂ２ ３歳以上特別",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F04&k_babaCode=27",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-1r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T14:50:00+09:00",
+      "basho": "高知",
+      "race_number": 1,
+      "race_name": "ＡＢ混合",
+      "distance_m": 1600,
+      "head_count": 8,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-2r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T15:25:00+09:00",
+      "basho": "高知",
+      "race_number": 2,
+      "race_name": "Ｃ３－１２",
+      "distance_m": 1600,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-3r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T16:05:00+09:00",
+      "basho": "高知",
+      "race_number": 3,
+      "race_name": "Ｃ３－１１",
+      "distance_m": 1300,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-4r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T16:40:00+09:00",
+      "basho": "高知",
+      "race_number": 4,
+      "race_name": "酒盗特別Ｃ３－１０",
+      "distance_m": 1300,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-5r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T17:15:00+09:00",
+      "basho": "高知",
+      "race_number": 5,
+      "race_name": "長浜特別３歳以上",
+      "distance_m": 1800,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-6r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T17:45:00+09:00",
+      "basho": "高知",
+      "race_number": 6,
+      "race_name": "Ｃ３－９",
+      "distance_m": 1300,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-7r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T18:20:00+09:00",
+      "basho": "高知",
+      "race_number": 7,
+      "race_name": "Ｃ３－８",
+      "distance_m": 1300,
+      "head_count": 8,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-8r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T18:50:00+09:00",
+      "basho": "高知",
+      "race_number": 8,
+      "race_name": "Ｃ３－７",
+      "distance_m": 1300,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-9r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T19:20:00+09:00",
+      "basho": "高知",
+      "race_number": 9,
+      "race_name": "Ｂ－３",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-10r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T19:50:00+09:00",
+      "basho": "高知",
+      "race_number": 10,
+      "race_name": "Ｂ－２",
+      "distance_m": 1400,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-11r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T20:20:00+09:00",
+      "basho": "高知",
+      "race_number": 11,
+      "race_name": "新川川特別Ｂ－１選抜馬",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-31-12r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T20:50:00+09:00",
+      "basho": "高知",
+      "race_number": 12,
+      "race_name": "ファイナルレースＢ－４記者選抜",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=31",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-1r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T14:45:00+09:00",
+      "basho": "佐賀",
+      "race_number": 1,
+      "race_name": "パッカルくんのおとしもの賞Ｃ２－１６組",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-2r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T15:20:00+09:00",
+      "basho": "佐賀",
+      "race_number": 2,
+      "race_name": "Ｃ２－１９組",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-3r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T15:55:00+09:00",
+      "basho": "佐賀",
+      "race_number": 3,
+      "race_name": "Ｃ２－１８組",
+      "distance_m": 1300,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-4r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T16:25:00+09:00",
+      "basho": "佐賀",
+      "race_number": 4,
+      "race_name": "長崎街道北方宿特選Ｃ１",
+      "distance_m": 1300,
+      "head_count": 10,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-5r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T17:00:00+09:00",
+      "basho": "佐賀",
+      "race_number": 5,
+      "race_name": "アルデバラン特別２歳",
+      "distance_m": 1750,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-6r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T17:35:00+09:00",
+      "basho": "佐賀",
+      "race_number": 6,
+      "race_name": "ひむかのくろうま賞Ｃ２",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-7r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T18:05:00+09:00",
+      "basho": "佐賀",
+      "race_number": 7,
+      "race_name": "Ｃ１－４組",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-8r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T18:35:00+09:00",
+      "basho": "佐賀",
+      "race_number": 8,
+      "race_name": "ＳＡＧＡリベンジャーズドリームＣ２－２０",
+      "distance_m": 1400,
+      "head_count": 12,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-9r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T19:05:00+09:00",
+      "basho": "佐賀",
+      "race_number": 9,
+      "race_name": "ＫＹＵＳＨＵ ＤＲＥＡＭ賞Ｃ１－３組",
+      "distance_m": 1400,
+      "head_count": 9,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-10r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T19:35:00+09:00",
+      "basho": "佐賀",
+      "race_number": 10,
+      "race_name": "サガデーナイト競馬賞Ｂ－３組",
+      "distance_m": 1400,
+      "head_count": 11,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-11r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T20:10:00+09:00",
+      "basho": "佐賀",
+      "race_number": 11,
+      "race_name": "国際ボランティア・デー賞Ａ２・Ｂ",
+      "distance_m": 1400,
+      "head_count": 8,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
+    },
+    {
+      "stream_id": "LOCAL",
+      "race_id": "20261205-nar-32-12r",
+      "race_date": "2026-12-05",
+      "post_time": "2026-12-05T20:40:00+09:00",
+      "basho": "佐賀",
+      "race_number": 12,
+      "race_name": "ＳＡＧＡリベＦＥＶＥＲ１４Ｃ２－１７組",
+      "distance_m": 1400,
+      "head_count": 14,
+      "entries": [],
+      "provisional": true,
+      "cancelled": false,
+      "program_source": "https://www.keiba.go.jp/KeibaWeb/TodayRaceInfo/RaceList?k_raceDate=2026%2F12%2F05&k_babaCode=32",
+      "notes": "出走予定のみ／未ロック・未精算（経路検証、モデル未実装）"
     }
-  ]
+  ],
+  "local_program_coverage": {
+    "2026-12-05": {
+      "race_ids": [
+        "20261205-nar-31-10r",
+        "20261205-nar-31-11r",
+        "20261205-nar-31-12r",
+        "20261205-nar-31-1r",
+        "20261205-nar-31-2r",
+        "20261205-nar-31-3r",
+        "20261205-nar-31-4r",
+        "20261205-nar-31-5r",
+        "20261205-nar-31-6r",
+        "20261205-nar-31-7r",
+        "20261205-nar-31-8r",
+        "20261205-nar-31-9r",
+        "20261205-nar-32-10r",
+        "20261205-nar-32-11r",
+        "20261205-nar-32-12r",
+        "20261205-nar-32-1r",
+        "20261205-nar-32-2r",
+        "20261205-nar-32-3r",
+        "20261205-nar-32-4r",
+        "20261205-nar-32-5r",
+        "20261205-nar-32-6r",
+        "20261205-nar-32-7r",
+        "20261205-nar-32-8r",
+        "20261205-nar-32-9r"
+      ],
+      "official_count": 24,
+      "recorded_at": "2026-12-05T10:14:05+09:00",
+      "source": "manual_official_program_recovery"
+    }
+  }
 }

@@ -708,6 +708,22 @@ TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
    旧定義（履歴。判定には使わない）: 2週間、運用経路に人も AI セッションも触らずに回ること。
 - 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
 
+T-001-5 / 2026-12-05 朝 / cx担当=土曜2競走ロック・モニター配信 / 宣言版=#230 / 出馬表・単勝=JRA阪神07:59、中山08:04 JST / 代替=承認済市場順位方式 / 歴史資産=alpha-factory-data-v1（2023-01〜2025-12、10,221競走。#89・#144で公開確認、run #69以降の個別全run未照合） / 不足=独立モデル・直前軌跡・ワイド実勢 / 正本=monitor/src/provisional-2026-12-05.json / 最終照合=Muse
+
+T-001-5 lock=08:07:51.884JST 発走前=2/2 案F=各5点10000円 注記=中山△12と1は単勝11.5倍同率、3着内率浮動小数丸め差で12を選択。同率馬番順との不整合は△のみ。原ロック保存・案F使用印への影響0。最終判定=Muse
+
+T-001-5 claim=cx scope=12/5土曜2競走の夕方精算 lock=#233
+
+T-001-5 2026-12-05 夕方精算 lock=#233 blob=5ec30192095d014cdfe59cc92909db29d9824e56 鳴尾=5-1-10 中山=9-8-12 案F=各5点/各10000円/払戻各0円 合計損益=-20000円 仮想回収率=0% 対数損失差(朝−市場)=鳴尾-0.12806039/中山+0.20109572/単純平均+0.03651767 対象=経路試験2競走 Lockbox対象外 確定単勝=JRA全18/15頭 資料・計算=monitor/public/historical_supplement.json 最終実画面・ロック時刻判定=Muse
+
+T-001-5 claim=cx scope=12/6中京チャンピオンズC朝ロック source=#230
+
+T-001-5 12/6 中京11R lock=07:57:26JST post=15:40JST commit=86586effe8b476a2d2e29f498c7431fcababf9f1 正本=monitor/src/provisional-2026-12-06.json 宣言版=#230 公式表示照合=16/16 馬番・馬名・斤量・騎手略称一致、取消表示0、発走時刻一致。単勝=発走前取得・公式更新時刻不明。構築=公開資産alpha-factory-data-v1（#89、2025-12まで）、run #69以降全履歴未照合。代替=Phase0-market-v1 不足=独立モデル・直前軌跡・朝ワイド。案F=5点10000円。暫定版（未検証のパイプライン実地テスト）。最終照合=Muse。
+
+T-001-5 claim=cx scope=12/6夕方仮想精算 lock=#240
+
+T-001-5 12/6夕方 lock=#240 blob=fa8e173edfe32680940a20748e984a99ff903f4f 着順=11-12-4 案F=ワイド5点 的中=11-12(2000円×3.2) 投資=10000円 払戻=6400円 損益=-3600円 回収率=64% 対数損失=朝1.02468226/市場0.88301279 差=+0.14166946 対象=暫定経路試験1競走 本番判定=対象外 出典=JRA確定単勝16頭・公式払戻 記録=monitor/public/historical_supplement.json 最終実画面・ロック時刻照合=Muse PR=#241
+
 
 task=T-026 claim=cx src=PR191@98bd6c0 scope=独立合成再検証
 
@@ -728,3 +744,7 @@ task=T-026 target=PR191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b mode=selftest �
 task=T-026 claim=cx scope=PR194競合解消 src=86ad62c CI=pull_request実行0 main=18d5a64c6a9ae706daa3a739dd2ba832d3824806 reviewer=Muse
 
 task=T-026 scope=PR194-CI再確認 tested_head=49372fcb81817efa08e54b367eebbd50735d9c33 status=3/3成功 runs=47022336369,47022336352,47022336346 src=GitHub-Actions reviewer=Muse
+
+task=T-026 claim=cx scope=PR194 BOARD競合解消 main=550ab3157296eb7669cca730ec4277a18be27d6a prior=a2a297f4659aabe17c1250681ba056c87402a084
+
+task=T-026 PR194 旧BOARD追記を保存しmain末尾へ統合。合成試験3本は旧blob維持。#191 e537eb6・#212 a39386a 変更なし、再試験なし。#212の族縮小受理は統合後に再検証。旧CI結果は新headに流用しない。reviewer=Muse,cc
