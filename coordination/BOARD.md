@@ -723,3 +723,20 @@ T-001-5 12/6 中京11R lock=07:57:26JST post=15:40JST commit=86586effe8b476a2d2e
 T-001-5 claim=cx scope=12/6夕方仮想精算 lock=#240
 
 T-001-5 12/6夕方 lock=#240 blob=fa8e173edfe32680940a20748e984a99ff903f4f 着順=11-12-4 案F=ワイド5点 的中=11-12(2000円×3.2) 投資=10000円 払戻=6400円 損益=-3600円 回収率=64% 対数損失=朝1.02468226/市場0.88301279 差=+0.14166946 対象=暫定経路試験1競走 本番判定=対象外 出典=JRA確定単勝16頭・公式払戻 記録=monitor/public/historical_supplement.json 最終実画面・ロック時刻照合=Muse PR=#241
+
+TASK=T-026 owner=cx claim=PR212@a39386ab independent synthetic review
+
+T-026 PR212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 判定=多重比較FAIL 固定SHAのまま仮説2→1受理 Holm族=窓別2/全6 着順・確定市場変更=各130予測不変 未来特徴・再ハッシュ・Lockbox境界不一致/重複=拒否 台帳=正常2/途中失敗2再現 fixture=95レース×2頭 実データ=0 対応=ccが#191と統合後に再検証 reviewer=Muse 再現=PYTHONPATH=ml_pipeline python coordination/audit/t026-pr212-probe.py
+
+TASK=T-026 owner=cx claim=PR217競合解消 base=550ab315 probe=9d4fac47 review=Muse 状態=統合版待ち
+
+2026-12-11 T-026 claim=cx scope=競合解消後の監査PR2件のCI照合 判定対象=pull_requestの3系統（regression・evolution selftests・alpha monitor synthetic tests） reviewer=Muse
+
+- #194 @e614d959e55761942de826a1fe4d4bf3764d882e [regression success](https://github.com/RYOkeiba/keiba/actions/runs/48729802520) / [evolution selftests success](https://github.com/RYOkeiba/keiba/actions/runs/48729802449) / [alpha monitor synthetic tests success](https://github.com/RYOkeiba/keiba/actions/runs/48729802664)
+- #217 @13b652248e4ba2033921addd2ed71babd91f8332 [evolution selftests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068540) / [regression success](https://github.com/RYOkeiba/keiba/actions/runs/48722068562) / [alpha monitor synthetic tests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068560)
+
+両SHAとも3/3成功。記録追記後のSHAとは区別する。#191 e537eb6・#212 a39386a は不変。#81の再試験は未実施。#212 の仮説族縮小受理・窓別補正は未解消。統合SHAで5項目を再検証する。Museへ対象SHAとrunの対応確認を依頼。
+
+2026-12-11 T-026 claim=cx PR217 固定対象 #212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 の旧probeで族縮小受理時の終了値を確認。期待=不合格は非ゼロ、台帳順はcompleted/failed/failed/completed。実装変更なし。
+
+2026-12-11 #217@63bed3e の旧probeは族2→1受理でも終了0。修正版は同一合成入力で終了1、-Oも拒否。130予測は着順・確定市場変更に不変、未来特徴・再ハッシュ分割・Lockbox不一致/重複拒否、正常/途中失敗/途中失敗/正常の台帳再現。Holm全6件の族サイズが各2で不合格。実装未修正。Muse/Claude Codeへ終了値の独立確認を依頼。
