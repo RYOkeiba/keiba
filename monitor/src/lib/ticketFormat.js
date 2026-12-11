@@ -109,10 +109,89 @@ export function stampFor(race) {
   return { hit: s.payout > 0, skipped: false };
 }
 
+// 的中の内訳: 'hit'=払戻が投資以上 / 'torigami'=的中したが払戻が投資未満 / 'miss'=払戻なし。
+// 見送り・精算不可は null。
+export function hitKindOf(race) {
+  const plan = getTicketPlan(race);
+  if (plan.reason) return null;
+  const s = settleHistory(race, plan);
+  if (typeof s.stake !== 'number' || s.stake <= 0) return null;
+  if (s.payout <= 0) return 'miss';
+  return s.payout < s.stake ? 'torigami' : 'hit';
+}
+
+const markOfNumber = (race, u) => {
+  const e = (race.entries ?? []).find((x) => Number(x.horse_number ?? x.umaban) === u && x.mark);
+  if (e) return e.mark;
+  const archived = race.final_ticket_odds?.marks ?? {};
+  for (const m of Object.keys(archived)) if ((archived[m] ?? []).map(Number).includes(u)) return m;
+  return String(u);
+};
+
+// 的中した買い目の一覧（券種・組み合わせ・金額・確定倍率・払戻）。精算できない場合は []。
+export function winningTicketsOf(race, plan = getTicketPlan(race)) {
+  const prices = race.final_ticket_odds;
+  if (!plan.tickets || !prices?.values) return [];
+  const finish = finishOf(race);
+  if (!finish) return [];
+  const out = [];
+  for (const t of plan.tickets) {
+    const won = t.type === 'win' ? t.numbers[0] === finish[0] :
+      t.type === 'place' ? finish.includes(t.numbers[0]) :
+      t.type === 'umaren' ? t.numbers.every((v) => finish.slice(0, 2).includes(v)) :
+      t.numbers.every((v) => finish.includes(v));
+    if (!won) continue;
+    const odds = prices.values[key(t.type, t.numbers)];
+    if (!(odds > 0)) continue;
+    const label = t.type === 'wide' ? `ワイド ${t.numbers.map((u) => markOfNumber(race, u)).join('-')}` : `${t.type} ${t.numbers.join('-')}`;
+    out.push({ label, numbers: t.numbers, amount: t.amount, odds, payout: Math.round(t.amount * odds) });
+  }
+  return out;
+}
+
+// トリガミの考察（事後試算）。トリガミでないレースは null。
+// shift: 的中した買い目の中で最低倍率→最高倍率へ金額を移した場合に、投資と同額まで戻る最小の移動額（100円単位）。
+// 的中が1点のみの場合は組み替えでは試算できないため、その買い目単体で同額まで戻るのに必要だった金額を参考値として返す。
+export function torigamiAnalysis(race) {
+  const plan = getTicketPlan(race);
+  if (plan.reason) return null;
+  const s = settleHistory(race, plan);
+  if (typeof s.stake !== 'number' || s.stake <= 0 || s.payout <= 0 || s.payout >= s.stake) return null;
+  const hits = winningTicketsOf(race, plan);
+  if (hits.length === 0) return null;
+  const shortfall = s.stake - s.payout;
+  const main = hits.reduce((a, b) => (b.amount > a.amount ? b : a), hits[0]);
+  let shift;
+  if (hits.length === 1) {
+    shift = { possible: false, single: true, needed_stake: Math.ceil(s.stake / hits[0].odds / 100) * 100, actual_stake: hits[0].amount };
+  } else {
+    const from = hits.reduce((a, b) => (b.odds < a.odds ? b : a), hits[0]);
+    const to = hits.reduce((a, b) => (b.odds > a.odds ? b : a), hits[0]);
+    const diff = Math.round((to.odds - from.odds) * 10) / 10;
+    if (diff <= 0) {
+      shift = { possible: false, single: false };
+    } else {
+      const need = Math.ceil(shortfall / (diff * 100)) * 100;
+      if (need <= from.amount) {
+        shift = { possible: true, from_label: from.label, to_label: to.label, amount: need, payout_after: s.payout + Math.round(need * diff) };
+      } else {
+        shift = { possible: false, single: false, max_payout: s.payout + Math.round(from.amount * diff) };
+      }
+    }
+  }
+  return {
+    stake: s.stake, payout: s.payout, shortfall,
+    roi_pct: Math.round((s.payout / s.stake) * 1000) / 10,
+    hits,
+    cause: { label: main.label, amount: main.amount, odds: main.odds, payout: main.payout },
+    shift,
+  };
+}
+
 // 案Fでの累計（レース単位で重複を除き、精算できたレースだけを集計）。見送り・精算不可は件数を分けて返す。
 export function ladderTotals(races) {
   const seen = new Set();
-  const t = { n_races: 0, n_skipped: 0, n_unsettled: 0, total_stake: 0, total_payout: 0, n_hit: 0, net_profit: 0, roi_pct: null, hit_rate_pct: null };
+  const t = { n_races: 0, n_skipped: 0, n_unsettled: 0, total_stake: 0, total_payout: 0, n_hit: 0, n_clean_hit: 0, n_torigami: 0, n_miss: 0, net_profit: 0, roi_pct: null, hit_rate_pct: null };
   for (const race of races) {
     if (!race?.race_id || seen.has(race.race_id)) continue;
     seen.add(race.race_id);
@@ -124,6 +203,9 @@ export function ladderTotals(races) {
     t.total_stake += s.stake;
     t.total_payout += s.payout;
     if (s.payout > 0) t.n_hit += 1;
+    if (s.payout >= s.stake && s.payout > 0) t.n_clean_hit += 1;
+    else if (s.payout > 0) t.n_torigami += 1;
+    else t.n_miss += 1;
   }
   t.net_profit = t.total_payout - t.total_stake;
   t.roi_pct = t.total_stake ? Math.round((t.total_payout / t.total_stake) * 1000) / 10 : null;

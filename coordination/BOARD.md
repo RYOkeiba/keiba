@@ -708,6 +708,24 @@ TASK=DECISION-2026-12-03-0831 ACT=priority st=指揮官判断3件の記録
    旧定義（履歴。判定には使わない）: 2週間、運用経路に人も AI セッションも触らずに回ること。
 - 事実確認: PR #192 はマージ済み（main head 2112ee5c）。PR #191 の check runs は現在すべて success/skipped（08:06・08:12 の失敗は古い状態）。#191 は引き続きマージ保留、第4ラウンド修正への応答を進める。
 
+T-001-5 / 2026-12-05 朝 / cx担当=土曜2競走ロック・モニター配信 / 宣言版=#230 / 出馬表・単勝=JRA阪神07:59、中山08:04 JST / 代替=承認済市場順位方式 / 歴史資産=alpha-factory-data-v1（2023-01〜2025-12、10,221競走。#89・#144で公開確認、run #69以降の個別全run未照合） / 不足=独立モデル・直前軌跡・ワイド実勢 / 正本=monitor/src/provisional-2026-12-05.json / 最終照合=Muse
+
+T-001-5 lock=08:07:51.884JST 発走前=2/2 案F=各5点10000円 注記=中山△12と1は単勝11.5倍同率、3着内率浮動小数丸め差で12を選択。同率馬番順との不整合は△のみ。原ロック保存・案F使用印への影響0。最終判定=Muse
+
+T-001-5 claim=cx scope=12/5土曜2競走の夕方精算 lock=#233
+
+T-001-5 2026-12-05 夕方精算 lock=#233 blob=5ec30192095d014cdfe59cc92909db29d9824e56 鳴尾=5-1-10 中山=9-8-12 案F=各5点/各10000円/払戻各0円 合計損益=-20000円 仮想回収率=0% 対数損失差(朝−市場)=鳴尾-0.12806039/中山+0.20109572/単純平均+0.03651767 対象=経路試験2競走 Lockbox対象外 確定単勝=JRA全18/15頭 資料・計算=monitor/public/historical_supplement.json 最終実画面・ロック時刻判定=Muse
+
+T-001-5 claim=cx scope=12/6中京チャンピオンズC朝ロック source=#230
+
+T-001-5 12/6 中京11R lock=07:57:26JST post=15:40JST commit=86586effe8b476a2d2e29f498c7431fcababf9f1 正本=monitor/src/provisional-2026-12-06.json 宣言版=#230 公式表示照合=16/16 馬番・馬名・斤量・騎手略称一致、取消表示0、発走時刻一致。単勝=発走前取得・公式更新時刻不明。構築=公開資産alpha-factory-data-v1（#89、2025-12まで）、run #69以降全履歴未照合。代替=Phase0-market-v1 不足=独立モデル・直前軌跡・朝ワイド。案F=5点10000円。暫定版（未検証のパイプライン実地テスト）。最終照合=Muse。
+
+T-001-5 claim=cx scope=12/6夕方仮想精算 lock=#240
+
+T-001-5 12/6夕方 lock=#240 blob=fa8e173edfe32680940a20748e984a99ff903f4f 着順=11-12-4 案F=ワイド5点 的中=11-12(2000円×3.2) 投資=10000円 払戻=6400円 損益=-3600円 回収率=64% 対数損失=朝1.02468226/市場0.88301279 差=+0.14166946 対象=暫定経路試験1競走 本番判定=対象外 出典=JRA確定単勝16頭・公式払戻 記録=monitor/public/historical_supplement.json 最終実画面・ロック時刻照合=Muse PR=#241
+
 TASK=T-026 owner=cx claim=PR212@a39386ab independent synthetic review
 
 T-026 PR212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 判定=多重比較FAIL 固定SHAのまま仮説2→1受理 Holm族=窓別2/全6 着順・確定市場変更=各130予測不変 未来特徴・再ハッシュ・Lockbox境界不一致/重複=拒否 台帳=正常2/途中失敗2再現 fixture=95レース×2頭 実データ=0 対応=ccが#191と統合後に再検証 reviewer=Muse 再現=PYTHONPATH=ml_pipeline python coordination/audit/t026-pr212-probe.py
+
+TASK=T-026 owner=cx claim=PR217競合解消 base=550ab315 probe=9d4fac47 review=Muse 状態=統合版待ち

@@ -1,29 +1,25 @@
 import { useEffect, useState } from "react";
 import { mergeMonitorData } from "./data.js";
+import { createDashboardLoader, startVisibleRefresh } from "./dashboardRefresh.js";
 
 const forecasts = Object.values(import.meta.glob("../provisional-*.json", { eager: true, import: "default" }));
-
-function optionalJson(file) {
-  return fetch("./" + file, { cache: "no-store" })
-    .then((response) => (response.ok ? response.json() : null))
-    .catch(() => null);
-}
+const initial = { data: null, error: null, checkedAt: null, publication: null, cycle: null };
 
 export function useDashboardData() {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-
+  const [snapshot, setSnapshot] = useState(initial);
   useEffect(() => {
-    Promise.all([
-      fetch("./dashboard_data.json", { cache: "no-store" }).then((response) => {
-        if (!response.ok) throw new Error("dashboard_data.json HTTP " + response.status);
-        return response.json();
-      }),
-      optionalJson("historical_supplement.json"),
-      optionalJson("local_races.json"),
-    ])
-      .then(([base, supplement, local]) => setData({ ...mergeMonitorData(base, supplement, forecasts, local), fetched_at: new Date().toISOString() }))
-      .catch((err) => setError(err.message));
+    const load = createDashboardLoader({
+      merge: (base, supplement, local, localCycleReceipts) =>
+        mergeMonitorData(base, supplement, forecasts, local, localCycleReceipts),
+    });
+    return startVisibleRefresh({
+      load,
+      onSuccess: (next) => setSnapshot({ ...next, error: null, checkedAt: new Date().toISOString() }),
+      onError: (err) => {
+        const error = err instanceof Error ? err.message : "取得できませんでした";
+        setSnapshot((last) => last.error === error ? last : { ...last, error });
+      },
+    });
   }, []);
-  return { data, error };
+  return snapshot;
 }
