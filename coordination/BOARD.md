@@ -750,3 +750,5 @@ task=T-026 claim=cx scope=PR194 BOARD競合解消 main=550ab3157296eb7669cca730e
 task=T-026 PR194 旧BOARD追記を保存しmain末尾へ統合。合成試験3本は旧blob維持。#191 e537eb6・#212 a39386a 変更なし、再試験なし。#212の族縮小受理は統合後に再検証。旧CI結果は新headに流用しない。reviewer=Muse,cc
 
 2026-12-11 T-026 claim=cx #194 probe@e614d959e55761942de826a1fe4d4bf3764d882e #191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b 合成対照。失敗2件を読込後にcompletedへ置換した場合は非ゼロ、通常は130予測・2仮説×3窓・終了順completed/failed/failed/completedを要求。最適化実行は拒否。
+
+2026-12-11 #194 旧probeは途中失敗2件を成功に置換してもPASS終了0。修正版は同じ負例で状態不一致終了1。通常版は4 run ID一意・終了順一致、130予測不変、未来特徴・再ハッシュ・Lockbox重複・族縮小拒否、Holm6値一致。quarter合成99件false/100件true。両試験とも-O拒否。#212統合未確認。Muse/Claude Codeへ負例再現を依頼。

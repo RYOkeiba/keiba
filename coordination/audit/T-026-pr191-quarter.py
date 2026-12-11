@@ -1,3 +1,6 @@
+if not __debug__:
+    raise SystemExit("Assertions required: disable Python optimization")
+
 from datetime import date, timedelta
 import backtest_batch as bt
 

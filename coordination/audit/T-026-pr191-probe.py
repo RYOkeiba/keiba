@@ -1,4 +1,7 @@
-"""Run with PYTHONPATH=ml_pipeline against 98bd6c0."""
+"""Run with PYTHONPATH=ml_pipeline against e537eb6."""
+if not __debug__:
+    raise SystemExit("Assertions required: disable Python optimization")
+
 from copy import deepcopy
 from datetime import date, timedelta
 from pathlib import Path
@@ -102,16 +105,23 @@ with TemporaryDirectory() as tmp:
     def stable(row):
         return {k:v for k,v in row.items() if k not in {"run_id","started_at","ended_at"}}
     assert stable(data[1]) == stable(data[7]) and stable(data[3]) == stable(data[5])
-    print("PASS traces",len(first),"ledger", [r["status"] for r in data[1::2]])
+    statuses = [r["status"] for r in data[1::2]]
+    assert statuses == ["completed", "failed", "failed", "completed"], statuses
+    assert len({r["run_id"] for r in data[::2]}) == 4
+    assert len(first) == 130
+    assert data[1]["family_size"] == 2 and data[1]["correction_method"] == "holm"
     print("family",data[1]["family_size"],"method",data[1]["correction_method"],
           "window stats",sorted(original["A"][0]["stats"]))
 
     rejects(lambda: run(models={"A":predict}), ValueError, "仮説族")
     stats=[w["stats"] for windows in original.values() for w in windows if w["stats"]]
     ordered=sorted(stats,key=lambda w:w["p_one_sided"])
+    assert set(original) == {"A", "B"} and all(len(v) == 3 for v in original.values())
+    assert len(ordered) == 6
     adjusted=0
     for i,w in enumerate(ordered):
         adjusted=max(adjusted,min(1,(len(ordered)-i)*w["p_one_sided"]))
         assert w["holm_family_size"]==len(ordered) and abs(w["p_holm"]-adjusted)<1e-12
         assert not w["promotion_pass"]
     print("Holm entries",len(ordered))
+    print("PASS traces", len(first), "ledger", statuses)
