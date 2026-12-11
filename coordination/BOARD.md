@@ -748,3 +748,5 @@ task=T-026 scope=PR194-CI再確認 tested_head=49372fcb81817efa08e54b367eebbd507
 task=T-026 claim=cx scope=PR194 BOARD競合解消 main=550ab3157296eb7669cca730ec4277a18be27d6a prior=a2a297f4659aabe17c1250681ba056c87402a084
 
 task=T-026 PR194 旧BOARD追記を保存しmain末尾へ統合。合成試験3本は旧blob維持。#191 e537eb6・#212 a39386a 変更なし、再試験なし。#212の族縮小受理は統合後に再検証。旧CI結果は新headに流用しない。reviewer=Muse,cc
+
+2026-12-11 T-026 claim=cx #194 probe@e614d959e55761942de826a1fe4d4bf3764d882e #191@e537eb6f7ff24e8938a3db1f6e0db3bd9f02676b 合成対照。失敗2件を読込後にcompletedへ置換した場合は非ゼロ、通常は130予測・2仮説×3窓・終了順completed/failed/failed/completedを要求。最適化実行は拒否。
