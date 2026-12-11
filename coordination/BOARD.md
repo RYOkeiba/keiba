@@ -729,3 +729,10 @@ TASK=T-026 owner=cx claim=PR212@a39386ab independent synthetic review
 T-026 PR212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 判定=多重比較FAIL 固定SHAのまま仮説2→1受理 Holm族=窓別2/全6 着順・確定市場変更=各130予測不変 未来特徴・再ハッシュ・Lockbox境界不一致/重複=拒否 台帳=正常2/途中失敗2再現 fixture=95レース×2頭 実データ=0 対応=ccが#191と統合後に再検証 reviewer=Muse 再現=PYTHONPATH=ml_pipeline python coordination/audit/t026-pr212-probe.py
 
 TASK=T-026 owner=cx claim=PR217競合解消 base=550ab315 probe=9d4fac47 review=Muse 状態=統合版待ち
+
+2026-12-11 T-026 claim=cx scope=競合解消後の監査PR2件のCI照合 判定対象=pull_requestの3系統（regression・evolution selftests・alpha monitor synthetic tests） reviewer=Muse
+
+- #194 @e614d959e55761942de826a1fe4d4bf3764d882e [regression success](https://github.com/RYOkeiba/keiba/actions/runs/48729802520) / [evolution selftests success](https://github.com/RYOkeiba/keiba/actions/runs/48729802449) / [alpha monitor synthetic tests success](https://github.com/RYOkeiba/keiba/actions/runs/48729802664)
+- #217 @13b652248e4ba2033921addd2ed71babd91f8332 [evolution selftests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068540) / [regression success](https://github.com/RYOkeiba/keiba/actions/runs/48722068562) / [alpha monitor synthetic tests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068560)
+
+両SHAとも3/3成功。記録追記後のSHAとは区別する。#191 e537eb6・#212 a39386a は不変。#81の再試験は未実施。#212 の仮説族縮小受理・窓別補正は未解消。統合SHAで5項目を再検証する。Museへ対象SHAとrunの対応確認を依頼。
