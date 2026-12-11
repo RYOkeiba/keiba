@@ -736,3 +736,5 @@ TASK=T-026 owner=cx claim=PR217競合解消 base=550ab315 probe=9d4fac47 review=
 - #217 @13b652248e4ba2033921addd2ed71babd91f8332 [evolution selftests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068540) / [regression success](https://github.com/RYOkeiba/keiba/actions/runs/48722068562) / [alpha monitor synthetic tests success](https://github.com/RYOkeiba/keiba/actions/runs/48722068560)
 
 両SHAとも3/3成功。記録追記後のSHAとは区別する。#191 e537eb6・#212 a39386a は不変。#81の再試験は未実施。#212 の仮説族縮小受理・窓別補正は未解消。統合SHAで5項目を再検証する。Museへ対象SHAとrunの対応確認を依頼。
+
+2026-12-11 T-026 claim=cx PR217 固定対象 #212@a39386ab5a7dd132e34085162b1f1b0e5d1e7c01 の旧probeで族縮小受理時の終了値を確認。期待=不合格は非ゼロ、台帳順はcompleted/failed/failed/completed。実装変更なし。
