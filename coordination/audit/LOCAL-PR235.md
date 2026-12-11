@@ -3,3 +3,7 @@
 2026-12-05 11:13 JST PR235=merged main監視対象=monitor/public/local_races.json main・監査対象blob一致=521c7a1e1a79f4755bbee82969735483c99bceb4 番組差分本線反映=済 自動書込復旧=未確認 issue=#234 診断PR=#237
 
 2026-12-05 LOCAL scope=自動経路の追跡 #239=missing_heartbeat slot=17:10JST watchdog=https://github.com/RYOkeiba/keiba/actions/runs/47503210810 番組復旧=#235済 定期実行自体の成否=未確定 自動復旧判定=保留 reviewer=Muse
+
+2026-12-11 LOCAL claim=cx scope=PR236のBOARD競合解消 prior=a6aaf150e619f76ea04799a4f67b69868393fd39 main=550ab3157296eb7669cca730ec4277a18be27d6a
+
+旧監査記録を両ファイルに保持し、mainのBOARD末尾に旧PRの追記8行を移した。#234・#239の復旧判定は保留。Museへ履歴の欠落・重複の確認を依頼。

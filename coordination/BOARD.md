@@ -712,6 +712,18 @@ T-001-5 / 2026-12-05 朝 / cx担当=土曜2競走ロック・モニター配信 
 
 T-001-5 lock=08:07:51.884JST 発走前=2/2 案F=各5点10000円 注記=中山△12と1は単勝11.5倍同率、3着内率浮動小数丸め差で12を選択。同率馬番順との不整合は△のみ。原ロック保存・案F使用印への影響0。最終判定=Muse
 
+T-001-5 claim=cx scope=12/5土曜2競走の夕方精算 lock=#233
+
+T-001-5 2026-12-05 夕方精算 lock=#233 blob=5ec30192095d014cdfe59cc92909db29d9824e56 鳴尾=5-1-10 中山=9-8-12 案F=各5点/各10000円/払戻各0円 合計損益=-20000円 仮想回収率=0% 対数損失差(朝−市場)=鳴尾-0.12806039/中山+0.20109572/単純平均+0.03651767 対象=経路試験2競走 Lockbox対象外 確定単勝=JRA全18/15頭 資料・計算=monitor/public/historical_supplement.json 最終実画面・ロック時刻判定=Muse
+
+T-001-5 claim=cx scope=12/6中京チャンピオンズC朝ロック source=#230
+
+T-001-5 12/6 中京11R lock=07:57:26JST post=15:40JST commit=86586effe8b476a2d2e29f498c7431fcababf9f1 正本=monitor/src/provisional-2026-12-06.json 宣言版=#230 公式表示照合=16/16 馬番・馬名・斤量・騎手略称一致、取消表示0、発走時刻一致。単勝=発走前取得・公式更新時刻不明。構築=公開資産alpha-factory-data-v1（#89、2025-12まで）、run #69以降全履歴未照合。代替=Phase0-market-v1 不足=独立モデル・直前軌跡・朝ワイド。案F=5点10000円。暫定版（未検証のパイプライン実地テスト）。最終照合=Muse。
+
+T-001-5 claim=cx scope=12/6夕方仮想精算 lock=#240
+
+T-001-5 12/6夕方 lock=#240 blob=fa8e173edfe32680940a20748e984a99ff903f4f 着順=11-12-4 案F=ワイド5点 的中=11-12(2000円×3.2) 投資=10000円 払戻=6400円 損益=-3600円 回収率=64% 対数損失=朝1.02468226/市場0.88301279 差=+0.14166946 対象=暫定経路試験1競走 本番判定=対象外 出典=JRA確定単勝16頭・公式払戻 記録=monitor/public/historical_supplement.json 最終実画面・ロック時刻照合=Muse PR=#241
+
 claim=cx scope=PR235旧行保存・当日番組差分の独立照合 issue=234 owner_recovery=FRIDAY
 
 対象=PR235@5a61198e1e8b0d41145782f1dc153ec51e932a5b base=79bc303c34228ca80dcc1950b132a9d2e6af112f source=monitor/public/local_races.json 方法=race_id対応・全旧行JSON比較 旧行一致=55/55 ID一意=79/79 追加=24 高知=1〜12R 佐賀=1〜12R 日付=2026-12-05 stream=全LOCAL entries空=24 ticket_plan/locked_at/settlement追加=0 判定=番組差分PASS 自動書込復旧=未検証 公式各行再照合=対象外 reviewer=Muse
@@ -719,3 +731,7 @@ claim=cx scope=PR235旧行保存・当日番組差分の独立照合 issue=234 o
 2026-12-05 11:13 JST PR235=merged main監視対象=monitor/public/local_races.json main・監査対象blob一致=521c7a1e1a79f4755bbee82969735483c99bceb4 番組差分本線反映=済 自動書込復旧=未確認 issue=#234 診断PR=#237
 
 2026-12-05 LOCAL scope=自動経路の追跡 #239=missing_heartbeat slot=17:10JST watchdog=https://github.com/RYOkeiba/keiba/actions/runs/47503210810 番組復旧=#235済 定期実行自体の成否=未確定 自動復旧判定=保留 reviewer=Muse
+
+2026-12-11 LOCAL claim=cx scope=PR236のBOARD競合解消 prior=a6aaf150e619f76ea04799a4f67b69868393fd39 main=550ab3157296eb7669cca730ec4277a18be27d6a
+
+旧監査記録を両ファイルに保持し、mainのBOARD末尾に旧PRの追記8行を移した。#234・#239の復旧判定は保留。Museへ履歴の欠落・重複の確認を依頼。
